@@ -29,8 +29,10 @@ export async function POST(req: NextRequest) {
     const backendFormData = new FormData();
     backendFormData.append("file", file);
 
+    const backendBase = process.env.URL_BACK ?? "http://185.239.50.78";
+
     const res = await fetch(
-      `${process.env.URL_BACK}/finapi/TransactionLog/ImportExcel`,
+      `${backendBase}/finapi/TransactionLog/ImportExcel`,
       {
         method: "POST",
         headers: {

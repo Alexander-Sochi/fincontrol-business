@@ -334,4 +334,22 @@ export const importTransactionExcel = async (file: File): Promise<void> => {
   toast.success("Excel файл успешно импортирован");
 };
 
+export const importTransactionTxt = async (file: File): Promise<void> => {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const res = await fetch("/api/transaction/import-txt", {
+    method: "POST",
+    body: formData,
+  });
+
+  if (!res.ok) {
+    const data: { error?: string } = await res.json().catch(() => ({}));
+    toast.error(data.error ?? "Ошибка импорта TXT");
+    throw new Error(data.error ?? "Ошибка импорта TXT");
+  }
+
+  toast.success("TXT файл успешно импортирован");
+};
+
 
