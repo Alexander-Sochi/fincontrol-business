@@ -1,0 +1,81 @@
+import { toast } from "sonner";
+import { TreeItemData } from "@/types/types";
+import { Guid } from "guid-typescript";
+
+export const fetchDDSDirectory = async () => {
+  try {
+    const res = await fetch("/api/DDSDirectory", {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    if (!res.ok) {
+      throw new Error("Не удалось получить данные");
+    }
+
+    const data = await res.json();
+    return data;
+  } catch (error) {
+    toast.error("Не удалось получить данные ДДС");
+    console.error("fetchDDS error: ", error);
+    throw error;
+  }
+};
+
+const generateGuidForTree = (items: TreeItemData[]): TreeItemData[] => {
+  return items.map(item => ({
+    ...item,
+    id: item.id.startsWith('TEMP_ID') ? Guid.create().toString() : item.id,
+    children: item.children.length > 0 ? generateGuidForTree(item.children) : []
+  }));
+};
+
+export const saveDDSDirectory = async (data: TreeItemData[], isInitialData: boolean = false) => {
+  let result = "success";
+  try {
+    const dataWithGuids = generateGuidForTree(data);
+
+    if (isInitialData || data.every(item => item.id.startsWith('TEMP_ID'))) {
+      const postRes = await fetch("/api/DDSDirectory", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(dataWithGuids),
+      });
+
+      if (!postRes.ok) {
+        result = "error";
+        throw new Error("Не удалось сохранить данные");
+      }
+    } else {
+      const putRes = await fetch("/api/DDSDirectory", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(dataWithGuids),
+      });
+
+      if (!putRes.ok) {
+        result = "error";
+        throw new Error("Не удалось сохранить данные");
+      }
+    }
+  
+    toast.success("Данные успешно сохранены!");
+  } catch (error) {
+    console.error("saveDDS error: ", error);
+    result = "error";
+    toast.error("Не удалось сохранить данные ДДС");
+    throw error;
+  } finally {
+    return result;
+  }
+};
+
+// function setChanged(arg0: boolean) {
+//   throw new Error("Function not implemented.");
+// }

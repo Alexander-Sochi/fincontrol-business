@@ -1,0 +1,18 @@
+li .dnd-sortable-tree_simple_tree-item {
+  padding-top: 0;
+  padding-bottom: 0;
+  border: 1px solid #fff;
+}
+
+li > div {
+  border-radius: 10px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+li.parent > div {
+  background-color: rgb(226 232 240 / 0.7); /*slate-200 more opacity*/
+}
+li.child > div {
+  background-color: #bfdbfe; /*blue-200 */
+}

@@ -1,0 +1,49 @@
+"use client";
+
+import { ApiKeysDataWb } from "@/types/types";
+import { ApiKeyCard } from "@/components/Cards/ApiKeyCard";
+
+interface Props {
+  data: ApiKeysDataWb[];
+  onDeleteKey: (id: string) => void;
+  onChange: (
+    id: string,
+    field: keyof ApiKeysDataWb,
+    value: string
+  ) => void;
+}
+
+export default function WildberriesCards({
+  data,
+  onDeleteKey,
+  onChange,
+}: Props) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+      {data.map((item) => (
+       <ApiKeyCard<keyof ApiKeysDataWb>
+        key={item.id}
+        id={item.id}
+        cardTitle={item.name || "Wildberries API"}
+        onDelete={onDeleteKey}
+        onChange={onChange}
+        fields={[
+            {
+            key: "name",
+            label: "Именование",
+            value: item.name,
+            placeholder: "Название ключа",
+            },
+            {
+            key: "token",
+            label: "API ключ",
+            value: item.token,
+            placeholder: "API ключ",
+            },
+        ]}
+        />
+
+      ))}
+    </div>
+  );
+}

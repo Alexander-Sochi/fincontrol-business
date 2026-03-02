@@ -1,0 +1,94 @@
+
+    @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap');
+    .not-found-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      font-family: 'Montserrat', sans-serif;
+      color: #333;
+      text-align: center;
+      padding: 20px;
+    }
+    .not-found-content {
+    max-width: 600px;
+    animation: fadeIn 1.5s ease-in-out;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    }
+    .not-found-image {
+      width: 100%;
+      max-width: 400px;
+      height: auto;
+      margin-bottom: 40px;
+      animation: float 4s ease-in-out infinite;
+    }
+
+    .not-found-title {
+      font-size: 3rem;
+      font-weight: 700;
+      margin-bottom: 20px;
+      color: #2c3e50;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+    }
+
+    .not-found-text {
+      font-size: 1.125rem;
+      line-height: 1.6;
+      margin-bottom: 40px;
+      color: #555;
+    }
+
+    .not-found-button {
+      display: inline-block;
+      padding: 15px 30px;
+      background-color: #3498db;
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      text-decoration: none;
+      border-radius: 50px;
+      transition: background-color 0.3s ease, transform 0.3s ease, box-shadow 0.3s ease;
+      box-shadow: 0 4px 15px rgba(52, 152, 219, 0.4);
+    }
+
+    .not-found-button:hover {
+      background-color: #2980b9;
+      transform: translateY(-3px);
+      box-shadow: 0 6px 20px rgba(52, 152, 219, 0.5);
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes float {
+      0% {
+        transform: translateY(0px);
+      }
+      50% {
+        transform: translateY(-20px);
+      }
+      100% {
+        transform: translateY(0px);
+      }
+    }
+
+    @media (max-width: 768px) {
+      .not-found-title {
+        font-size: 2.5rem;
+      }
+      .not-found-text {
+        font-size: 1rem;
+      }
+    }
+  

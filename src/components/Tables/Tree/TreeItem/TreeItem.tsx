@@ -1,0 +1,77 @@
+"use client";
+
+import React from "react";
+import { Button } from "@/components/ui/button";
+import { X, Pencil } from "lucide-react";
+import {
+  SimpleTreeItemWrapper,
+  TreeItemComponentProps,
+} from "dnd-kit-sortable-tree";
+import {
+  TreeItemData,
+  ActivityTypeLabels,TypeOfPaymentLabels,
+  IncomeStatementLabels,
+} from "@/types/types";
+import "./TreeItem.css";
+
+interface ExtendedTreeItemProps
+  extends TreeItemComponentProps<TreeItemData> {
+  onEdit?: (item: TreeItemData) => void;
+  onDelete?: (item: TreeItemData) => void;
+}
+
+const TreeItem = React.forwardRef<HTMLDivElement, ExtendedTreeItemProps>(
+  ({ onEdit, onDelete, ...props }, ref) => {
+    if (props.item.isDeleted) return null;
+
+    return (
+      <SimpleTreeItemWrapper
+        {...props}
+        ref={ref}
+        className={props.depth === 0 ? "parent" : "child"}
+      >
+        <div className="flex min-h-[50px] w-full items-center gap-2">
+
+          {/* Название */}
+          <div className="w-2/5 truncate">{props.item.name}</div>
+
+          {/* Вид деятельности */}
+        <div className="w-1/6 text-center">
+          {props.item.activityType !== undefined
+            ? ActivityTypeLabels[props.item.activityType]
+            : "—"}
+        </div>
+          {/* ОПиУ */}
+        <div className="w-1/6 text-center">
+          {props.item.parentId &&
+          props.item.incomeStatementSection !== undefined
+            ? IncomeStatementLabels[props.item.incomeStatementSection]
+            : "—"}
+        </div>
+
+         {/* Тип платежа */}
+        <div className="w-1/6 text-center">
+          {props.item.parentId && props.item.typeOfPayment !== undefined
+            ? TypeOfPaymentLabels[props.item.typeOfPayment]
+            : "—"}
+        </div>
+          
+
+          {/* Кнопки */}
+          <div className="flex w-1/5 justify-end gap-2">
+            <Button variant="ghost" size="icon" onClick={() => onEdit?.(props.item)}>
+              <Pencil className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" size="icon" onClick={() => onDelete?.(props.item)}>
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+
+        </div>
+      </SimpleTreeItemWrapper>
+    );
+  }
+);
+
+TreeItem.displayName = "TreeItem";
+export default TreeItem;

@@ -1,0 +1,23 @@
+export enum ButtonsValues {
+  monthlyCashFlow = "monthlyCashFlow",
+  quarterlyCashFlow = "quarterlyCashFlow",
+}
+
+export interface ArticlesButton {
+  id: number;
+  value: ButtonsValues;
+  buttonName: string;
+}
+
+export const BUTTONS: ArticlesButton[] = [
+  {
+    id: 1,
+    value: ButtonsValues.monthlyCashFlow,
+    buttonName: "Основной отчет"
+  },
+  {
+    id: 2,
+    value: ButtonsValues.quarterlyCashFlow,
+    buttonName: "Вторичный отчет",
+  }
+];
