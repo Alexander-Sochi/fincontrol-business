@@ -430,6 +430,21 @@ export default function TransactionLog() {
         }}
         additionalData={additionalData}
       />
+      {/* Hidden file inputs for imports */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+        onChange={handleFileChange}
+        style={{ display: "none" }}
+      />
+      <input
+        ref={txtFileInputRef}
+        type="file"
+        accept=".txt,text/plain"
+        onChange={handleTxtFileChange}
+        style={{ display: "none" }}
+      />
     </>
   );
 }
