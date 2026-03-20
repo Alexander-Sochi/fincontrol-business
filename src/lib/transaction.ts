@@ -3,21 +3,35 @@ import {
   TransactionLogDataModifyState,
   DirectionItemData,
   TreeItemData,
-  AdditionalDataTransaction
+  AdditionalDataTransaction,
 } from "@/types/types";
 import { toast } from "sonner";
 import { Guid } from "guid-typescript";
-import { statusData } from "@/app/data-input/journal/TransactionLog/TransactionLog"
+import { statusData } from "@/app/data-input/journal/TransactionLog/TransactionLog";
+
+const TOAST_IDS = {
+  fetchTransactionData: "fetch-transaction-data",
+  fetchTransactionDataWithDate: "fetch-transaction-data-with-date",
+  fetchAdditionalDataTransactions: "fetch-additional-data-transactions",
+  sendTransactionData: "send-transaction-data",
+  importTransactionExcel: "transaction-import-excel",
+  importTransactionTxt: "transaction-import-txt",
+} as const;
 
 const flattenDDSDirectory = (arr: TreeItemData[]): TreeItemData[] => {
   const result: TreeItemData[] = [];
 
-  const flatten = (items: TreeItemData[], depth: number = 0) => {
-    items.forEach(item => {
+  const flatten = (items: TreeItemData[], depth = 0) => {
+    items.forEach((item) => {
       const { children = [], ...rest } = item;
 
       if (depth > 0) {
-        result.push({ ...rest, children: [], activityType: rest.activityType, typeOfPayment: rest.typeOfPayment });
+        result.push({
+          ...rest,
+          children: [],
+          activityType: rest.activityType,
+          typeOfPayment: rest.typeOfPayment,
+        });
       }
 
       if (children.length > 0) {
@@ -34,7 +48,7 @@ const flattenDirections = (arr: DirectionItemData[]): DirectionItemData[] => {
   const result: DirectionItemData[] = [];
 
   const flatten = (items: DirectionItemData[]) => {
-    items.forEach(item => {
+    items.forEach((item) => {
       const { children = [], ...rest } = item;
       result.push({ ...rest, children: [] });
 
@@ -48,7 +62,9 @@ const flattenDirections = (arr: DirectionItemData[]): DirectionItemData[] => {
   return result;
 };
 
-const callbackDeleteKeys = (transaction: TransactionLogDataModifyState): TransactionLogData => {
+const callbackDeleteKeys = (
+  transaction: TransactionLogDataModifyState
+): TransactionLogData => {
   const {
     id,
     paymentDate,
@@ -64,11 +80,13 @@ const callbackDeleteKeys = (transaction: TransactionLogDataModifyState): Transac
     isDeleted,
     status,
   } = transaction;
+
   let sendId = id;
+
   if (status === statusData.added) {
     sendId = Guid.create().toString();
   }
-  
+
   return {
     id: sendId,
     paymentDate,
@@ -81,8 +99,49 @@ const callbackDeleteKeys = (transaction: TransactionLogDataModifyState): Transac
     contractorsId,
     whatPayingFor,
     comment,
-    isDeleted
+    isDeleted,
+  };
+};
+
+const getErrorMessage = (error: unknown, fallback: string) => {
+  if (error instanceof Error && error.message) {
+    return error.message;
   }
+
+  if (typeof error === "string" && error.trim()) {
+    return error;
+  }
+
+  return fallback;
+};
+
+const showErrorToast = (
+  title: string,
+  description: string,
+  id?: string
+) => {
+  toast.error(title, {
+    id,
+    description,
+  });
+};
+
+const showSuccessToast = (
+  title: string,
+  description: string,
+  id?: string
+) => {
+  toast.success(title, {
+    id,
+    description,
+  });
+};
+
+const formatDateOnly = (date: Date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 };
 
 export const fetchTransactionData = async () => {
@@ -98,47 +157,65 @@ export const fetchTransactionData = async () => {
       throw new Error("Не удалось получить данные журнала операций.");
     }
 
-    const data = await res.json();
-    return data;
+    return await res.json();
   } catch (error) {
-    toast.error("Не удалось получить данные журнала операций.");
-    console.error("fetchTransactionData error: ", error);
+    console.error("fetchTransactionData error:", error);
+
+    const message = getErrorMessage(
+      error,
+      "Не удалось получить данные журнала операций."
+    );
+
+    showErrorToast("Ошибка загрузки", message, TOAST_IDS.fetchTransactionData);
     throw error;
   }
-};
-const formatDateOnly = (date: Date) => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
 };
 
 export const fetchTransactionDataWithDate = async (
   dateFrom: Date,
   dateTo: Date
 ) => {
-  const formattedDateFrom = formatDateOnly(dateFrom);
-  const formattedDateTo = formatDateOnly(dateTo);
+  try {
+    const formattedDateFrom = formatDateOnly(dateFrom);
+    const formattedDateTo = formatDateOnly(dateTo);
 
-  const res = await fetch(
-    `/api/transaction/GetDate/${formattedDateFrom}/${formattedDateTo}`,
-    {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-      },
+    const res = await fetch(
+      `/api/transaction/GetDate/${formattedDateFrom}/${formattedDateTo}`,
+      {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }
+    );
+
+    if (!res.ok) {
+      throw new Error(
+        "Не удалось получить данные журнала операций за выбранный период."
+      );
     }
-  );
 
-  if (!res.ok) {
-    throw new Error("Не удалось получить данные журнала операций.");
+    return await res.json();
+  } catch (error) {
+    console.error("fetchTransactionDataWithDate error:", error);
+
+    const message = getErrorMessage(
+      error,
+      "Не удалось получить данные журнала операций за выбранный период."
+    );
+
+    showErrorToast(
+      "Ошибка загрузки",
+      message,
+      TOAST_IDS.fetchTransactionDataWithDate
+    );
+    throw error;
   }
-
-  return res.json();
 };
 
-
-export const fetchAdditionalDataTransactions = async (): Promise<Partial<AdditionalDataTransaction>> => {
+export const fetchAdditionalDataTransactions = async (): Promise<
+  Partial<AdditionalDataTransaction>
+> => {
   try {
     const resAccounts = await fetch("/api/accountsInformation", {
       method: "GET",
@@ -146,18 +223,18 @@ export const fetchAdditionalDataTransactions = async (): Promise<Partial<Additio
         "Content-Type": "application/json",
       },
     });
-  
+
     const resDDSDirectorys = await fetch("/api/DDSDirectory", {
       method: "GET",
       headers: {
         "Content-Type": "application/json",
       },
     });
-  
+
     const resDirections = await fetch("/api/directions", {
       method: "GET",
     });
-  
+
     const resTaxRate = await fetch("/api/taxRate", {
       method: "GET",
       headers: {
@@ -172,184 +249,245 @@ export const fetchAdditionalDataTransactions = async (): Promise<Partial<Additio
       },
     });
 
-    if (!resAccounts.ok || !resDDSDirectorys.ok || !resDirections.ok || !resTaxRate.ok) {
-      throw new Error("Не удалось получить дополнительные данные по журналу");
+    if (
+      !resAccounts.ok ||
+      !resDDSDirectorys.ok ||
+      !resDirections.ok ||
+      !resTaxRate.ok ||
+      !resContractors.ok
+    ) {
+      throw new Error("Не удалось получить дополнительные данные по журналу.");
     }
 
-    const [accounts, ddsDirectory, directions, taxRate, contractors] = await Promise.all([
-      resAccounts.json(),
-      resDDSDirectorys.json(),
-      resDirections.json(),
-      resTaxRate.json(),
-      resContractors.json()
-    ]);
+    const [accounts, ddsDirectory, directions, taxRate, contractors] =
+      await Promise.all([
+        resAccounts.json(),
+        resDDSDirectorys.json(),
+        resDirections.json(),
+        resTaxRate.json(),
+        resContractors.json(),
+      ]);
 
     const additionalData: Partial<AdditionalDataTransaction> = {
       accounts,
       taxRate,
       ddsDirectory: flattenDDSDirectory(ddsDirectory),
       directions: flattenDirections(directions),
-      contractors: contractors
+      contractors,
     };
 
     return additionalData;
-
   } catch (error) {
-    console.error("fetchAdditionalDataTransactions error: ", error);
+    console.error("fetchAdditionalDataTransactions error:", error);
+
+    const message = getErrorMessage(
+      error,
+      "Не удалось получить дополнительные данные по журналу."
+    );
+
+    showErrorToast(
+      "Ошибка загрузки",
+      message,
+      TOAST_IDS.fetchAdditionalDataTransactions
+    );
+
     throw error;
   }
-}
-export const sendTransactionData = async (transactionData: Array<TransactionLogDataModifyState>, setData: (data: TransactionLogDataModifyState[]) => void) => {
-  let result = "success";
+};
+
+export const sendTransactionData = async (
+  transactionData: Array<TransactionLogDataModifyState>,
+  setData: (data: TransactionLogDataModifyState[]) => void
+): Promise<"success" | "error"> => {
   try {
-    const changedTransactions = transactionData
+    let nextData = [...transactionData];
+
+    const changedTransactions = nextData
       .filter((transaction) => transaction.status === statusData.edited)
       .map(callbackDeleteKeys);
 
-    const addedTransactions = transactionData
+    const addedTransactions = nextData
       .filter((transaction) => transaction.status === statusData.added)
       .map(callbackDeleteKeys);
 
-    const deletedTransactions = transactionData
+    const deletedTransactions = nextData
       .filter((transaction) => transaction.status === statusData.deleted)
       .map((transaction) => transaction.id);
 
     if (changedTransactions.length) {
-      try {
-        const resPut = await fetch("/api/transaction", {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(changedTransactions)
-        });
-        if (!resPut.ok) {
-          console.error("PUT request failed with status:", resPut.status);
-          result = 'error';
-          throw new Error("Не удалось обновить существующие записи.");
-        }
-        const newReadyData = transactionData.map((item) => {
-          if (item.status === statusData.edited) {
-            return { ...item, status: statusData.unchanged };
-          }
-          return item;
-        });
-        setData(newReadyData);
+      const resPut = await fetch("/api/transaction", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(changedTransactions),
+      });
 
-
-      } catch (putError) {
-        console.error("PUT request error:", putError);
-        throw putError;
+      if (!resPut.ok) {
+        console.error("PUT request failed with status:", resPut.status);
+        throw new Error("Не удалось обновить существующие записи.");
       }
+
+      nextData = nextData.map((item) => {
+        if (item.status === statusData.edited) {
+          return { ...item, status: statusData.unchanged };
+        }
+        return item;
+      });
+
+      setData(nextData);
     }
 
     if (addedTransactions.length) {
-      try {
-        const resPost = await fetch("/api/transaction", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(addedTransactions)
-        });
+      const resPost = await fetch("/api/transaction", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(addedTransactions),
+      });
 
-        if (!resPost.ok) {
-          
-          console.error("POST request failed with status:", resPost.status);
-          result = 'error';
-          throw new Error("Не удалось добавить записи.");
-        }
-         const newReadyData = transactionData.map((item) => {
-          if (item.status === statusData.added) {
-              return { ...item, status: statusData.unchanged };
-          }
-          return item;
-           });
-       setData(newReadyData);
-
-
-      } catch (postError) {
-        console.error("POST request error:", postError);
-        throw postError;
+      if (!resPost.ok) {
+        console.error("POST request failed with status:", resPost.status);
+        throw new Error("Не удалось добавить записи.");
       }
+
+      nextData = nextData.map((item) => {
+        if (item.status === statusData.added) {
+          return { ...item, status: statusData.unchanged };
+        }
+        return item;
+      });
+
+      setData(nextData);
     }
 
     if (deletedTransactions.length) {
-      try {
-        const resDelete = await fetch("/api/transaction", {
-          method: "DELETE",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(deletedTransactions)
-        });
+      const resDelete = await fetch("/api/transaction", {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(deletedTransactions),
+      });
 
-        if (!resDelete.ok) {
-          console.error("DELETE request failed with status:", resDelete.status);
-          result = 'error';
-          throw new Error("Не удалось удалить записи.");
-        }
-        const newReadyData = transactionData.map((item) => {
-          if (item.status === statusData.deleted) {
-            return { ...item, status: statusData.unchanged };
-          }
-          return item;
-        });
-        setData(newReadyData);
-
-      } catch (deleteError) {
-        console.error("DELETE request error:", deleteError);
-        throw deleteError;
+      if (!resDelete.ok) {
+        console.error("DELETE request failed with status:", resDelete.status);
+        throw new Error("Не удалось удалить записи.");
       }
+
+      nextData = nextData.map((item) => {
+        if (item.status === statusData.deleted) {
+          return { ...item, status: statusData.unchanged };
+        }
+        return item;
+      });
+
+      setData(nextData);
     }
 
-    toast.success("Данные успешно отправлены!");
+    showSuccessToast(
+      "Изменения сохранены",
+      "Данные журнала операций успешно отправлены.",
+      TOAST_IDS.sendTransactionData
+    );
+
+    return "success";
   } catch (error) {
-    console.error("sendTransaction: ", error);
-    result = 'error';
-    toast.error("Не удалось сохранить изменения.");
-    throw error;
-  } finally {
-    return result;
+    console.error("sendTransaction error:", error);
+
+    const message = getErrorMessage(
+      error,
+      "Произошла ошибка при сохранении данных."
+    );
+
+    showErrorToast(
+      "Не удалось сохранить изменения",
+      message,
+      TOAST_IDS.sendTransactionData
+    );
+
+    return "error";
   }
-}
-
-
+};
 
 export const importTransactionExcel = async (file: File): Promise<void> => {
   const formData = new FormData();
   formData.append("file", file);
 
-  const res = await fetch("/api/transaction/import", {
-    method: "POST",
-    body: formData,
-  });
+  try {
+    const res = await fetch("/api/transaction/import", {
+      method: "POST",
+      body: formData,
+    });
 
-  if (!res.ok) {
-    const data: { error?: string } = await res.json();
-    toast.error(data.error ?? "Ошибка импорта Excel");
-    throw new Error(data.error);
+    const data: { error?: string; message?: string } = await res
+      .json()
+      .catch(() => ({}));
+
+    if (!res.ok) {
+      throw new Error(
+        data.error ?? data.message ?? "Не удалось импортировать Excel файл."
+      );
+    }
+
+    toast.success(data.message ?? "Excel файл успешно импортирован.", {
+      id: TOAST_IDS.importTransactionExcel,
+    });
+  } catch (error) {
+    console.error("importTransactionExcel error:", error);
+
+    toast.error(getErrorMessage(error, "Не удалось импортировать Excel файл."), {
+      id: TOAST_IDS.importTransactionExcel,
+    });
   }
-
-  toast.success("Excel файл успешно импортирован");
 };
 
-export const importTransactionTxt = async (file: File): Promise<void> => {
+export const importTransactionTxt = async (
+  file: File
+): Promise<"success" | "error"> => {
   const formData = new FormData();
   formData.append("file", file);
 
-  const res = await fetch("/api/transaction/import-txt", {
-    method: "POST",
-    body: formData,
-  });
+  try {
+    const res = await fetch("/api/transaction/import-txt", {
+      method: "POST",
+      body: formData,
+    });
 
-  if (!res.ok) {
-    const data: { error?: string } = await res.json().catch(() => ({}));
-    toast.error(data.error ?? "Ошибка импорта TXT");
-    throw new Error(data.error ?? "Ошибка импорта TXT");
+    const data: { error?: string; message?: string } = await res
+      .json()
+      .catch(() => ({}));
+
+    if (!res.ok) {
+      const message =
+        data.error ?? data.message ?? "Не удалось импортировать TXT файл.";
+
+      toast.error("Ошибка импорта TXT", {
+        id: TOAST_IDS.importTransactionTxt,
+        description: message,
+      });
+
+      return "error";
+    }
+
+    toast.success("Импорт TXT завершён", {
+      id: TOAST_IDS.importTransactionTxt,
+      description: data.message ?? "TXT файл успешно импортирован.",
+    });
+
+    return "success";
+  } catch (error) {
+    console.error("importTransactionTxt error:", error);
+
+    toast.error("Ошибка импорта TXT", {
+      id: TOAST_IDS.importTransactionTxt,
+      description: getErrorMessage(
+        error,
+        "Не удалось импортировать TXT файл."
+      ),
+    });
+
+    return "error";
   }
-
-  toast.success("TXT файл успешно импортирован");
 };
-
-

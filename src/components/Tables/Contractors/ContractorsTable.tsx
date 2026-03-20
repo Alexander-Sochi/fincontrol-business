@@ -560,7 +560,7 @@ export default function TableContractors({
   };
 
   return (
-    <Table className="text-base">
+    <Table className="text-sm sm:text-base">
         {columnsHeaders && (
           <TableHeader>
           {table.getHeaderGroups().map((headerGroup) => (

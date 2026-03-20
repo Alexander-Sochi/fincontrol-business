@@ -11,7 +11,6 @@ export enum PagesPaths {
   "personal-settings" = "profile",
   "users" = "users",
   "journal" = "journal",
-  "cost" = "cost",
   "self-purchase" = "self-purchase",
   "WB-financial-reports" = "WB-financial-reports",
   "dds" = "cash-flow",
@@ -23,11 +22,24 @@ export enum PagesPaths {
   "data-input" = "data-input",
   "reports" = "reports",
   "api-keys" = "api-keys",
-  "advanced-settings"= "advanced-settings",
   "data-monitoring" = "data-monitoring",
-  
+  "desktop" = "desktop",
+  "bank-integration" = "bank-integration",
+  "automation-rules" = "automation-rules",
+  "automation-settings" = "automation-settings",
+  "payment-calendar" = "payment-calendar",
+  "budgets" = "budgets",
 }
-
+export const Planning = [
+  {
+    name: "Платежный календарь",
+    path: PagesPaths["payment-calendar"],
+  },
+  {
+    name: "Бюджеты",
+    path: PagesPaths["budgets"],
+  },
+];
 export const PAGES_CONTACT_CARD = [
   {
     name: "Пользовательское соглашение",
@@ -61,12 +73,16 @@ export const PAGES_SETTINGS = [
     path: PagesPaths["articles-settings"],
   },
   {
-    name: "API ключи",
-    path: PagesPaths["api-keys"],
+    name: "Интеграция с банками",
+    path: PagesPaths["bank-integration"],
   },
   {
-    name: "Расширенные настройки",
-    path: PagesPaths["advanced-settings"],
+    name: "Правила автоматизации",
+    path: PagesPaths["automation-rules"],
+  },
+  {
+    name: "Настройки автоматизации",
+    path: PagesPaths["automation-settings"],
   },
 ];
 export const PAGES_DATA_INPUT = [
@@ -90,6 +106,10 @@ export const PAGES_REPORTS = [
     path: PagesPaths["abc"],
   },
   {
+    name: "Баланс",
+    path: PagesPaths["balance"],
+  },
+  {
     name: "Мониторинг данных",
     path: PagesPaths["data-monitoring"],
   },
@@ -97,7 +117,7 @@ export const PAGES_REPORTS = [
 
 export const PAGES_KNOWLEDGE = [
   {
-    name: "Внесение данных",
+    name: "Операции",
     path: PagesPaths["data-input"],
   },
   {
@@ -123,4 +143,8 @@ export const PAGES_HEADER = [
 export const PAGE_RESET = {
   name: "Сбросить пароль",
   path: PagesPaths["reset-password"],
+};
+export const PAGE_DESKTOP = {
+  name: "Рабочий стол",
+  path: PagesPaths["desktop"],
 };

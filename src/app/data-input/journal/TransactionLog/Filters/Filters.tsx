@@ -1,18 +1,19 @@
 "use client";
 
-import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Search } from "lucide-react";
+import { useForm } from "react-hook-form";
 import { z } from "zod";
 
+import { Button } from "@/components/ui/button";
 import {
   Form,
+  FormControl,
   FormField,
   FormItem,
   FormLabel,
-  FormControl,
 } from "@/components/ui/form";
-
-import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -20,12 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-
-import {
-  AdditionalDataTransaction
-} from "@/types/types";
-
-/* ================= TYPES ================= */
+import { AdditionalDataTransaction } from "@/types/types";
 
 export interface TransactionFiltersUI {
   dateFrom: Date | null;
@@ -33,9 +29,11 @@ export interface TransactionFiltersUI {
   accountId: string | null;
   ddsDirectoryId: string | null;
   typeOfPayment: string | null;
+  searchQuery: string | null;
 }
 
 const filterSchema = z.object({
+  searchQuery: z.string(),
   accountId: z.string().nullable(),
   ddsDirectoryId: z.string().nullable(),
   typeOfPayment: z.enum(["None", "Incoming", "Outcoming"]).nullable(),
@@ -48,8 +46,6 @@ interface FiltersProps {
   onFiltersChange: (filters: Partial<TransactionFiltersUI>) => void;
 }
 
-/* ================= COMPONENT ================= */
-
 export default function Filters({
   additionalData,
   onFiltersChange,
@@ -57,29 +53,34 @@ export default function Filters({
   const form = useForm<FilterFormValues>({
     resolver: zodResolver(filterSchema),
     defaultValues: {
+      searchQuery: "",
       accountId: null,
       ddsDirectoryId: null,
       typeOfPayment: null,
     },
   });
 
-
-
-  /* ===== остальные фильтры ===== */
   const onSubmit = (data: FilterFormValues) => {
     onFiltersChange({
+      searchQuery: data.searchQuery.trim() || null,
       accountId: data.accountId === "all" ? null : data.accountId,
-      ddsDirectoryId:
-        data.ddsDirectoryId === "all" ? null : data.ddsDirectoryId,
+      ddsDirectoryId: data.ddsDirectoryId === "all" ? null : data.ddsDirectoryId,
       typeOfPayment: data.typeOfPayment?.toString() ?? null,
     });
   };
 
   const handleReset = () => {
-    form.reset();
+    form.reset({
+      searchQuery: "",
+      accountId: null,
+      ddsDirectoryId: null,
+      typeOfPayment: null,
+    });
+
     onFiltersChange({
       dateFrom: null,
       dateTo: null,
+      searchQuery: null,
       accountId: null,
       ddsDirectoryId: null,
       typeOfPayment: null,
@@ -88,24 +89,39 @@ export default function Filters({
 
   return (
     <div className="space-y-4 px-3">
-
-      {/* ===== Остальные фильтры ===== */}
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(onSubmit)}
-          className="flex flex-wrap gap-3"
+          className="flex flex-col gap-3 lg:flex-row lg:flex-wrap"
         >
-          {/* Счет */}
+          <FormField
+            control={form.control}
+            name="searchQuery"
+            render={({ field }) => (
+              <FormItem className="w-full lg:min-w-[260px] lg:flex-1">
+                <FormLabel className="text-gray-500">Поиск</FormLabel>
+                <FormControl>
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <Input
+                      {...field}
+                      value={field.value ?? ""}
+                      placeholder="Например: аренда офиса"
+                      className="h-10 rounded-3xl border-slate-200 bg-white pl-11"
+                    />
+                  </div>
+                </FormControl>
+              </FormItem>
+            )}
+          />
+
           <FormField
             control={form.control}
             name="accountId"
             render={({ field }) => (
-              <FormItem className="w-[180px]">
+              <FormItem className="w-full sm:w-[220px]">
                 <FormLabel className="text-gray-500">Счет</FormLabel>
-                <Select
-                  value={field.value ?? "all"}
-                  onValueChange={field.onChange}
-                >
+                <Select value={field.value ?? "all"} onValueChange={field.onChange}>
                   <FormControl>
                     <SelectTrigger className="h-10 rounded-3xl">
                       <SelectValue placeholder="Счет" />
@@ -113,9 +129,9 @@ export default function Filters({
                   </FormControl>
                   <SelectContent>
                     <SelectItem value="all">Все счета</SelectItem>
-                    {additionalData.accounts?.map(acc => (
-                      <SelectItem key={acc.id} value={acc.id}>
-                        {acc.name}
+                    {additionalData.accounts?.map((account) => (
+                      <SelectItem key={account.id} value={account.id}>
+                        {account.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -124,25 +140,21 @@ export default function Filters({
             )}
           />
 
-          {/* ДДС */}
           <FormField
             control={form.control}
             name="ddsDirectoryId"
             render={({ field }) => (
-              <FormItem className="w-[180px]">
-                <FormLabel className="text-gray-500">ДДС</FormLabel>
-                <Select
-                  value={field.value ?? "all"}
-                  onValueChange={field.onChange}
-                >
+              <FormItem className="w-full sm:w-[220px]">
+                <FormLabel className="text-gray-500">DDS</FormLabel>
+                <Select value={field.value ?? "all"} onValueChange={field.onChange}>
                   <FormControl>
                     <SelectTrigger className="h-10 rounded-3xl">
-                      <SelectValue placeholder="ДДС" />
+                      <SelectValue placeholder="DDS" />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    <SelectItem value="all">Все ДДС</SelectItem>
-                    {additionalData.ddsDirectory?.map(dds => (
+                    <SelectItem value="all">Все DDS</SelectItem>
+                    {additionalData.ddsDirectory?.map((dds) => (
                       <SelectItem key={dds.id} value={dds.id}>
                         {dds.name}
                       </SelectItem>
@@ -153,17 +165,16 @@ export default function Filters({
             )}
           />
 
-          {/* Тип платежа */}
           <FormField
             control={form.control}
             name="typeOfPayment"
             render={({ field }) => (
-              <FormItem className="w-[180px]">
+              <FormItem className="w-full sm:w-[220px]">
                 <FormLabel className="text-gray-500">Тип</FormLabel>
                 <Select
                   value={field.value ?? "all"}
-                  onValueChange={v =>
-                    field.onChange(v === "all" ? null : v)
+                  onValueChange={(value) =>
+                    field.onChange(value === "all" ? null : value)
                   }
                 >
                   <FormControl>
@@ -173,27 +184,22 @@ export default function Filters({
                   </FormControl>
                   <SelectContent>
                     <SelectItem value="all">Все</SelectItem>
-                    <SelectItem value="Incoming">
-                      Поступление
-                    </SelectItem>
-                    <SelectItem value="Outcoming">
-                      Расход
-                    </SelectItem>
+                    <SelectItem value="Incoming">Поступление</SelectItem>
+                    <SelectItem value="Outcoming">Расход</SelectItem>
                   </SelectContent>
                 </Select>
               </FormItem>
             )}
           />
 
-          {/* Кнопки */}
-          <div className="flex gap-2 items-end">
-            <Button type="submit" className="h-10 rounded-3xl">
+          <div className="flex flex-col gap-2 sm:flex-row lg:self-end">
+            <Button type="submit" className="h-10 w-full rounded-3xl sm:w-auto">
               Применить
             </Button>
             <Button
               type="button"
               variant="outline"
-              className="h-10 rounded-3xl"
+              className="h-10 w-full rounded-3xl sm:w-auto"
               onClick={handleReset}
             >
               Сбросить

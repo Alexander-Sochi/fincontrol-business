@@ -139,7 +139,7 @@ export const SelfBuyoutsTable: React.FC<SelfBuyoutsTableProps> = ({
   });
 
   return (
-    <Table className="text-base table-fill-height">
+    <Table className="table-fill-height text-sm sm:text-base">
       <TableHeader>
         {table.getHeaderGroups().map(headerGroup => (
           <TableRow key={headerGroup.id}>

@@ -1,15 +1,13 @@
-"use client";
+﻿"use client";
 
-import TransactionLog from "./TransactionLog/TransactionLog";
-import Heading from "@/components/Heading/Heading";
 import InstructionsButton from "@/components/Buttons/Instructions/Instructions";
+import TransactionLog from "./TransactionLog/TransactionLog";
 
 export default function Journal() {
   return (
     <div>
-      <div className="flex items-baseline gap-5 flex-col sm:flex-row md:flex-row lg:flex-row">
-        <Heading text="Журнал операций" headingLvl={2} />
-        <InstructionsButton />
+      <div className="mb-4 flex justify-end">
+        <InstructionsButton href="/knowledge-base/data-input" />
       </div>
       <TransactionLog />
     </div>

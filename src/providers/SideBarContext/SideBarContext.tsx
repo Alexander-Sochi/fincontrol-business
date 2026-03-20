@@ -1,6 +1,13 @@
 "use client";
 
-import { createContext, useContext, useState, ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 
 const SideBarContext = createContext<{
   isOpen: boolean;
@@ -18,24 +25,26 @@ export function SideBarProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
 
-  const toggleSideBar = () => {
+  const toggleSideBar = useCallback(() => {
     setIsOpen((prev) => !prev);
-  };
+  }, []);
 
-  const toggleCollapsed = (value?: boolean) => {
+  const toggleCollapsed = useCallback((value?: boolean) => {
     if (typeof value === "boolean") {
       setIsCollapsed(value);
-    } else {
-      setIsCollapsed((prev) => !prev);
+      return;
     }
-  };
+
+    setIsCollapsed((prev) => !prev);
+  }, []);
+
+  const value = useMemo(
+    () => ({ isOpen, toggleSideBar, isCollapsed, toggleCollapsed }),
+    [isCollapsed, isOpen, toggleCollapsed, toggleSideBar],
+  );
 
   return (
-    <SideBarContext.Provider
-      value={{ isOpen, toggleSideBar, isCollapsed, toggleCollapsed }}
-    >
-      {children}
-    </SideBarContext.Provider>
+    <SideBarContext.Provider value={value}>{children}</SideBarContext.Provider>
   );
 }
 

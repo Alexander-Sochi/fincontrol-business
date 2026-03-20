@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { COOKIE_NAMES } from '@/lib/cookieNames';
+import { COOKIE_NAMES } from "@/lib/cookieNames";
 
 const protectedPages: string[] = [
   "/settings",
@@ -16,28 +16,30 @@ const protectedPagesWithExpiredLicense: string[] = [
 ];
 
 const publicPaths = [
-  '/login',
-  '/register',
-  '/reset-password',
-  '/api/auth/login',
-  '/api/auth/registration',
+  "/login",
+  "/register",
+  "/reset-password",
+  "/api/auth/login",
+  "/api/auth/registration",
 ];
 
 const staticPaths = [
-  '/icons/',
-  '/images/',
-  '/assets/',
-  '.svg',
-  '.png',
-  '.jpg',
-  '.jpeg',
-  '.gif',
-  '.ico'
+  "/icons/",
+  "/images/",
+  "/assets/",
+  ".svg",
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".gif",
+  ".ico",
 ];
 
 export async function middleware(req: NextRequest) {
-  const isStaticResource = staticPaths.some(path =>
-    req.nextUrl.pathname.includes(path) || req.nextUrl.pathname.endsWith(path)
+  const isStaticResource = staticPaths.some(
+    (path) =>
+      req.nextUrl.pathname.includes(path) ||
+      req.nextUrl.pathname.endsWith(path),
   );
 
   if (isStaticResource) {
@@ -48,7 +50,9 @@ export async function middleware(req: NextRequest) {
   const refreshToken = req.cookies.get(COOKIE_NAMES.REFRESH)?.value;
   const licenseDateStop = req.cookies.get(COOKIE_NAMES.EXPIRES)?.value;
 
-  const isPublicPath = publicPaths.some(path => req.nextUrl.pathname.startsWith(path));
+  const isPublicPath = publicPaths.some((path) =>
+    req.nextUrl.pathname.startsWith(path),
+  );
 
   if (isPublicPath && token && refreshToken) {
     return NextResponse.redirect(new URL("/settings/profile", req.url));
@@ -65,7 +69,11 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (!token && !refreshToken && protectedPages.find((p) => req.nextUrl.pathname.startsWith(p))) {
+  if (
+    !token &&
+    !refreshToken &&
+    protectedPages.find((page) => req.nextUrl.pathname.startsWith(page))
+  ) {
     const loginUrl = new URL("/login", req.url);
     loginUrl.searchParams.set("from", req.nextUrl.pathname);
     return NextResponse.redirect(loginUrl);
@@ -75,26 +83,19 @@ export async function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
-  if (token && refreshToken) {
-    const res = NextResponse.next();
-    res.headers.set("authorization", `Bearer ${token}`);
-
-    if (
-      licenseDateStop &&
-      new Date(licenseDateStop) < new Date() &&
-      protectedPagesWithExpiredLicense.find((p) =>
-        req.nextUrl.pathname.startsWith(p),
-      )
-    ) {
-      return NextResponse.redirect(new URL("/subscription", req.url));
-    }
-    // TODO: проверить нужен ли редирект, если у юзера есть лицензия, но он пытается перейти на /subscription
-    return res;
+  if (
+    token &&
+    refreshToken &&
+    licenseDateStop &&
+    new Date(licenseDateStop) < new Date() &&
+    protectedPagesWithExpiredLicense.find((page) =>
+      req.nextUrl.pathname.startsWith(page),
+    )
+  ) {
+    return NextResponse.redirect(new URL("/subscription", req.url));
   }
 
-  const loginUrl = new URL("/login", req.url);
-  loginUrl.searchParams.set("from", req.nextUrl.pathname);
-  return NextResponse.redirect(loginUrl);
+  return NextResponse.next();
 }
 
 export const config = {

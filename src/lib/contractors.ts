@@ -60,3 +60,24 @@ export async function sendContractorsData(data: ContractorDataModifyState[]): Pr
     return false;
   }
 } 
+export async function createContractorByInn(inn: string): Promise<boolean> {
+  try {
+    const response = await fetch("/api/contractors/by-inn", {
+      method: "POST",
+      headers: {
+        inn,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error("Failed to create contractor by INN");
+    }
+
+    toast.success("Контрагент успешно создан по ИНН!");
+    return true;
+  } catch (error) {
+    console.error("Error creating contractor by INN:", error);
+    toast.error("Не удалось создать контрагента по ИНН");
+    return false;
+  }
+}

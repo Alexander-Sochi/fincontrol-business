@@ -1,16 +1,31 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Heading from "@/components/Heading/Heading";
+import { toast } from "sonner";
+import InstructionsButton from "@/components/Buttons/Instructions/Instructions";
+import {
+  ReportHero,
+  ReportMetricCard,
+  ReportMetricsGrid,
+  ReportPill,
+} from "@/components/Reports/FintechReportChrome";
+import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import ChangeRoleBtn from "./Buttons/ChangeRoleBtn";
-import ChangeAccessBtn from "./Buttons/ChangeAccessBtn";
-import AddNewUserBtn from "./Buttons/AddNewUserBtn";
-import { useStore } from "@/store/store";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ClipboardCopy, ClipboardCheck } from "lucide-react";
+import { useStore } from "@/store/store";
+import AddNewUserBtn from "./Buttons/AddNewUserBtn";
+import ChangeAccessBtn from "./Buttons/ChangeAccessBtn";
+import ChangeRoleBtn from "./Buttons/ChangeRoleBtn";
+import {
+  Building2,
+  ClipboardCheck,
+  ClipboardCopy,
+  ShieldCheck,
+  UserRound,
+  UsersRound,
+} from "lucide-react";
 
-const EmployeeListColumns = ["Имя", "Почта", "Роль", "", ""];
+const employeeListColumns = ["Имя", "Email", "Роль", "", ""];
 
 export default function Users() {
   const { users } = useStore((store) => store);
@@ -35,130 +50,234 @@ export default function Users() {
           setCompanyId(json.data.CompanyId);
         }
       } catch (err) {
-        console.error("Ошибка получения companyId:", err);
+        console.error("Ошибка получения данных компании:", err);
       }
     };
 
-    getData();
-  }, []);
+    void getData();
+  }, [fetchRoles, fetchUsers]);
 
   const handleCopy = async () => {
-  if (!companyId) return;
+    if (!companyId) return;
 
-  try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(companyId);
-    } else {
-      const textArea = document.createElement('textarea');
-      textArea.value = companyId;
-      document.body.appendChild(textArea);
-      textArea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textArea);
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(companyId);
+      } else {
+        const textArea = document.createElement("textarea");
+        textArea.value = companyId;
+        document.body.appendChild(textArea);
+        textArea.select();
+        document.execCommand("copy");
+        document.body.removeChild(textArea);
+      }
+
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (e) {
+      console.error("Ошибка при копировании companyId:", e);
+      toast.error(
+        "Не удалось скопировать Company ID. Пожалуйста, попробуйте еще раз.",
+      );
     }
+  };
 
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  } catch (e) {
-    console.error("Ошибка при копировании companyId:", e);
-    alert("Не удалось скопировать. Попробуйте вручную.");
-  }
-};
+  const usersCount = users?.length ?? 0;
+  const activeUsersCount = users?.filter((user) => user.IsActive).length ?? 0;
+
   return (
-    <div>
-      <div className="flex flex-wrap items-baseline justify-between gap-4">
-        <Heading text="Информация о компании" headingLvl={2} />
+    <div className="space-y-6 pb-12 pt-6">
+      <div className="flex justify-end">
+        <InstructionsButton />
       </div>
 
-      <Card className="mt-5 rounded-3xl bg-white p-4">
-        <div className="mt-4">
-          <table className="min-w-full rounded overflow-hidden">
-            <thead className="text-left">
-              <tr>
-                <th className="px-4 py-2 font-semibold text-gray-600">Название компании</th>
-                <th className="px-4 py-2 font-semibold text-gray-600">Id компании</th>
-                <th className="px-4 py-2 font-semibold text-gray-600">Действие</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr className="border-t">
-                 <td className="px-4 py-3 text-gray-800 text-lg font-medium">{companyName}</td>
-                <td className="px-4 py-3 font-mono text-black-600 break-all">{companyId}</td>
-                <td className="px-4 py-3">
-                  <button
-                    onClick={handleCopy}
-                    className="flex items-center gap-2 bg-blue-500 hover:bg-blue-600 text-white text-xs px-3 py-1.5 rounded-md transition"
-                  >
-                    {copied ? (
-                      <>
-                        <ClipboardCheck className="w-4 h-4" />
-                        Скопировано
-                      </>
-                    ) : (
-                      <>
-                        <ClipboardCopy className="w-4 h-4" />
-                        Скопировать
-                      </>
-                    )}
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </Card>
+      <ReportHero
+        eyebrow="Пользователи и доступы"
+        title="Команда компании"
+        description="Управляйте пользователями, ролями и параметрами доступа в одном разделе администрирования."
+        pills={
+          <>
+            <ReportPill
+              icon={<Building2 className="h-4 w-4" />}
+              label={companyName ? `Компания: ${companyName}` : "Компания"}
+            />
+            <ReportPill
+              icon={<UsersRound className="h-4 w-4" />}
+              label={`Сотрудников: ${usersCount}`}
+              accent="blue"
+            />
+          </>
+        }
+      />
 
-      <div className="flex flex-wrap items-baseline justify-between gap-4 mt-8">
-        <Heading text="Подключенные сотрудники" headingLvl={2} />
-        <AddNewUserBtn />
-      </div>
+      <ReportMetricsGrid>
+        <ReportMetricCard
+          label="Всего сотрудников"
+          value={String(usersCount)}
+          description="Пользователи, зарегистрированные в аккаунте компании."
+          icon={<UsersRound className="h-5 w-5" />}
+          tone="blue"
+        />
+        <ReportMetricCard
+          label="Активные доступы"
+          value={String(activeUsersCount)}
+          description="Сотрудники, у которых сейчас есть доступ к системе."
+          icon={<ShieldCheck className="h-5 w-5" />}
+          tone="emerald"
+        />
+        <ReportMetricCard
+          label="Company ID"
+          value={companyId ? "Скрыт" : "Недоступен"}
+          description="Идентификатор компании для подключения сотрудников и интеграций."
+          icon={<Building2 className="h-5 w-5" />}
+          tone="amber"
+        />
+      </ReportMetricsGrid>
 
-      <Card className="mt-5 rounded-3xl bg-white p-4">
-        <div className="mt-4">
-          {users ? (
-            <table className="min-w-full rounded overflow-hidden">
-              <thead className="text-left">
-                <tr>
-                  {EmployeeListColumns.map((header, index) => (
-                    <th key={index} className="px-4 py-2 font-semibold text-gray-600">{header}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {users.map((user, index) => (
-                  <tr key={index} className="border-t">
-                    <td className="px-4 py-3 text-gray-800">{user.FirstName + " " + user.LastName}</td>
-                    <td className="px-4 py-3 text-gray-800">{user.Email}</td>
-                    <td className="px-4 py-3 text-gray-800">{user.Roles.join(" ")}</td>
-                    <td className="px-4 py-3 text-gray-800">
-                      <ChangeRoleBtn
-                        
-                        userEmail={user.Email}
-                        role={user.Roles.join(" ")}
-                        isActive={user.IsActive}
-                
-                      />
+      <div className="grid gap-6">
+        <Card className="overflow-hidden rounded-[32px] border border-slate-200 bg-white/95 shadow-[0_30px_80px_-55px_rgba(15,23,42,0.36)] backdrop-blur">
+          <div className="border-b border-slate-200 bg-[radial-gradient(circle_at_top_left,_rgba(59,130,246,0.12),_transparent_58%),linear-gradient(180deg,rgba(248,250,252,0.9),rgba(255,255,255,0.98))] px-6 py-6">
+            <Badge className="rounded-full border-blue-200 bg-blue-50 px-3 py-1 text-[11px] uppercase tracking-[0.22em] text-blue-700">
+              Компания
+            </Badge>
+            <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950">
+              Реквизиты и доступ
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              Проверьте данные о компании, сохраните Company ID для подключения
+              новых пользователей и интеграций.
+            </p>
+          </div>
+
+          <div className="overflow-x-auto p-4 sm:p-6">
+            <div className="rounded-[26px] border border-slate-200 bg-white shadow-[0_18px_50px_-40px_rgba(15,23,42,0.24)]">
+              <table className="w-full min-w-[960px] overflow-hidden">
+                <thead className="text-left">
+                  <tr className="border-b border-slate-200 bg-slate-50/80 text-sm text-slate-500">
+                    <th className="px-4 py-4 font-semibold">
+                      Название компании
+                    </th>
+                    <th className="px-4 py-4 font-semibold">ID компании</th>
+                    <th className="px-4 py-4 font-semibold">Действие</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="border-t border-slate-100">
+                    <td className="px-4 py-4 text-base font-medium text-slate-900">
+                      {companyName ?? "Загрузка..."}
                     </td>
-                    <td className="px-4 py-3 text-gray-800">
-                      <ChangeAccessBtn
-                        isActive={user.IsActive}
-                        role={user.Roles.join(" ")}
-                        userEmail={user.Email}
-                      />
+                    <td className="break-all px-4 py-4 font-mono text-sm text-slate-700">
+                      {companyId ?? "Загрузка..."}
+                    </td>
+                    <td className="px-4 py-4">
+                      <button
+                        onClick={handleCopy}
+                        className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-700"
+                      >
+                        {copied ? (
+                          <>
+                            <ClipboardCheck className="h-4 w-4" />
+                            Скопировано
+                          </>
+                        ) : (
+                          <>
+                            <ClipboardCopy className="h-4 w-4" />
+                            Скопировать
+                          </>
+                        )}
+                      </button>
                     </td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : (
-            <>
-              <Skeleton className="my-3 h-10 w-full" />
-              <Skeleton className="my-3 h-10 w-full" />
-              <Skeleton className="my-3 h-10 w-full" />
-            </>
-          )}
-        </div>
-      </Card>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="overflow-hidden rounded-[32px] border border-slate-200 bg-white/95 shadow-[0_30px_80px_-55px_rgba(15,23,42,0.36)] backdrop-blur">
+          <div className="border-b border-slate-200 bg-[radial-gradient(circle_at_top_left,_rgba(16,185,129,0.12),_transparent_58%),linear-gradient(180deg,rgba(248,250,252,0.9),rgba(255,255,255,0.98))] px-6 py-6">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+              <div>
+                <Badge className="rounded-full border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] uppercase tracking-[0.22em] text-emerald-700">
+                  Сотрудники
+                </Badge>
+                <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950">
+                  Управление командой
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-slate-600">
+                  Добавляйте новых сотрудников, назначайте роли и управляйте
+                  доступом к разделам.
+                </p>
+              </div>
+
+              <AddNewUserBtn />
+            </div>
+          </div>
+
+          <div className="overflow-x-auto p-4 sm:p-6">
+            {users ? (
+              <div className="rounded-[26px] border border-slate-200 bg-white shadow-[0_18px_50px_-40px_rgba(15,23,42,0.24)]">
+                <table className="w-full min-w-[960px] overflow-hidden">
+                  <thead className="text-left">
+                    <tr className="border-b border-slate-200 bg-slate-50/80 text-sm text-slate-500">
+                      {employeeListColumns.map((header, index) => (
+                        <th key={index} className="px-4 py-4 font-semibold">
+                          {header}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {users.map((user, index) => (
+                      <tr
+                        key={index}
+                        className="border-t border-slate-100 transition hover:bg-slate-50/80"
+                      >
+                        <td className="px-4 py-4 text-slate-900">
+                          <div className="flex items-center gap-3">
+                            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-600">
+                              <UserRound className="h-4 w-4" />
+                            </div>
+                            <div className="font-medium">
+                              {user.FirstName + " " + user.LastName}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-4 text-slate-700">
+                          {user.Email}
+                        </td>
+                        <td className="px-4 py-4 text-slate-700">
+                          {user.Roles.join(" ")}
+                        </td>
+                        <td className="px-4 py-4 text-slate-800">
+                          <ChangeRoleBtn
+                            userEmail={user.Email}
+                            role={user.Roles.join(" ")}
+                            isActive={user.IsActive}
+                          />
+                        </td>
+                        <td className="px-4 py-4 text-slate-800">
+                          <ChangeAccessBtn
+                            isActive={user.IsActive}
+                            role={user.Roles.join(" ")}
+                            userEmail={user.Email}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <>
+                <Skeleton className="my-3 h-10 w-full" />
+                <Skeleton className="my-3 h-10 w-full" />
+                <Skeleton className="my-3 h-10 w-full" />
+              </>
+            )}
+          </div>
+        </Card>
+      </div>
     </div>
   );
 }

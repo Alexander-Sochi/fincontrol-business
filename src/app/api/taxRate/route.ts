@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { COOKIE_NAMES } from '@/lib/cookieNames';
+import { COOKIE_NAMES } from "@/lib/cookieNames";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET() {
@@ -7,12 +7,9 @@ export async function GET() {
     const token = (await cookies()).get(COOKIE_NAMES.ACCESS)?.value;
 
     if (!token) {
-      return NextResponse.json(
-        { error: "Не авторизован" },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "Не авторизован" }, { status: 401 });
     }
-    
+
     const res = await fetch(`${process.env.URL_BACK}/finapi/TaxRate/Get`, {
       headers: {
         Authorization: `Bearer ${token}`,
@@ -20,11 +17,11 @@ export async function GET() {
     });
 
     const data = await res.json();
-    
+
     if (!res.ok) {
       return NextResponse.json(
         { error: "Не удалось получить данные налоговых ставок" },
-        { status: res.status }
+        { status: res.status },
       );
     }
 
@@ -33,7 +30,7 @@ export async function GET() {
     console.error("API tax rate error:", error);
     return NextResponse.json(
       { error: "Внутренняя ошибка сервера" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -43,10 +40,7 @@ export async function PUT(req: NextRequest) {
     const token = (await cookies()).get(COOKIE_NAMES.ACCESS)?.value;
 
     if (!token) {
-      return NextResponse.json(
-        { error: "Не авторизован" },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "Не авторизован" }, { status: 401 });
     }
 
     const body = await req.json();
@@ -62,7 +56,7 @@ export async function PUT(req: NextRequest) {
     if (!res.ok) {
       return NextResponse.json(
         { error: "Не удалось обновить данные налоговой ставки" },
-        { status: res.status }
+        { status: res.status },
       );
     }
 
@@ -71,20 +65,17 @@ export async function PUT(req: NextRequest) {
     console.error("API tax rate PUT error:", error);
     return NextResponse.json(
       { error: "Внутренняя ошибка сервера" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
 
 export async function POST(req: NextRequest) {
   try {
-    const token = (await cookies()).get("access_token")?.value;
+    const token = (await cookies()).get(COOKIE_NAMES.ACCESS)?.value;
 
     if (!token) {
-      return NextResponse.json(
-        { error: "Не авторизован" },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "Не авторизован" }, { status: 401 });
     }
 
     const body = await req.json();
@@ -100,7 +91,7 @@ export async function POST(req: NextRequest) {
     if (!res.ok) {
       return NextResponse.json(
         { error: "Не удалось создать новую налоговую ставку" },
-        { status: res.status }
+        { status: res.status },
       );
     }
 
@@ -109,7 +100,7 @@ export async function POST(req: NextRequest) {
     console.error("API tax rate POST error:", error);
     return NextResponse.json(
       { error: "Внутренняя ошибка сервера" },
-      { status: 500 }
+      { status: 500 },
     );
   }
-} 
+}

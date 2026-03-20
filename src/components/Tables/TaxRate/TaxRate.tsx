@@ -368,7 +368,7 @@ export default function TaxRateTable({
   /* -------------------- RENDER -------------------- */
 
   return (
-    <Table className="text-base">
+    <Table className="text-sm sm:text-base">
       <TableHeader>
         {table.getHeaderGroups().map((hg) => (
           <TableRow key={hg.id}>

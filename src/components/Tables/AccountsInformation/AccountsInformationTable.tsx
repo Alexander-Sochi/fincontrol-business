@@ -75,54 +75,69 @@ export default function TableBalances({
     onCancelChangeAccount();
   };
 
-  const handleAddNewField = (field: string, value: string | number) => {
-    setAddedData(prev => ({
-      ...prev,
-      [field]: value
-    }));
-    setFormErrors(prev => ({
-      ...prev,
-      [field]: false
-    }));
-    setHasUnsavedChanges(true);
-  };
+const handleAddNewField = (field: string, value: string | number) => {
 
-  const validateForm = () => {
-    const errors: Record<string, boolean> = {};
-    let isValid = true;
+  let newValue = value;
 
-    if (!addedData.name) {
-      errors.name = true;
-      isValid = false;
-    }
-    if (!addedData.bankName) {
-      errors.bankName = true;
-      isValid = false;
-    }
-    if (!addedData.bic || addedData.bic.length < 9) {
-      errors.bic = true;
-      isValid = false;
-    }
-    if (!addedData.correspondentAccount) {
-      errors.correspondentAccount = true;
-      isValid = false;
-    }
-    if (!addedData.accountNumber || addedData.accountNumber.length < 18) {
-      errors.accountNumber = true;
-      isValid = false;
-    }
-    if (!addedData.balanceDate) {
-      errors.balanceDate = true;
-      isValid = false;
-    }
-    if (addedData.remainder < 0) {
-      errors.remainder = true;
-      isValid = false;
-    }
+  if (field === "accountNumber" || field === "correspondentAccount") {
+    newValue = String(value).replace(/\D/g, "");
+  }
 
-    setFormErrors(errors);
-    return isValid;
-  };
+  setAddedData(prev => ({
+    ...prev,
+    [field]: newValue
+  }));
+
+  setFormErrors(prev => ({
+    ...prev,
+    [field]: false
+  }));
+
+  setHasUnsavedChanges(true);
+};
+
+const validateForm = () => {
+  const errors: Record<string, boolean> = {};
+  let isValid = true;
+
+  if (!addedData.name) {
+    errors.name = true;
+    isValid = false;
+  }
+
+  if (!addedData.bankName) {
+    errors.bankName = true;
+    isValid = false;
+  }
+
+  if (!addedData.bic || addedData.bic.length < 9) {
+    errors.bic = true;
+    isValid = false;
+  }
+
+  if (!addedData.correspondentAccount) {
+    errors.correspondentAccount = true;
+    isValid = false;
+  }
+
+  if (!addedData.accountNumber) {
+    errors.accountNumber = true;
+    isValid = false;
+  }
+
+  if (!addedData.balanceDate) {
+    errors.balanceDate = true;
+    isValid = false;
+  }
+
+  if (addedData.remainder < 0) {
+    errors.remainder = true;
+    isValid = false;
+  }
+
+  setFormErrors(errors);
+  return isValid;
+};
 
   const handleAddSubmit = () => {
     setAddedNew(true);
@@ -450,7 +465,7 @@ export default function TableBalances({
 
 
   return (
-    <Table className="text-base">
+    <Table className="text-sm sm:text-base">
         <TableHeader>
           {table.getHeaderGroups().map((headerGroup) => (
             <TableRow key={headerGroup.id}>

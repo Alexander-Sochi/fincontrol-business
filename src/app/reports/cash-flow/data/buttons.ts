@@ -13,7 +13,7 @@ export const BUTTONS: ArticlesButton[] = [
   {
     id: 1,
     value: ButtonsValues.monthlyCashFlow,
-    buttonName: "Месячный отчет"
+    buttonName: "ДДС:Месячный отчет"
   },
   {
     id: 2,

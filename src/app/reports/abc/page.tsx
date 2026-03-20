@@ -1,16 +1,15 @@
-"use client";
+﻿"use client";
 
-import ABC from "./ABC/ABC"
-import Heading from "@/components/Heading/Heading";
 import InstructionsButton from "@/components/Buttons/Instructions/Instructions";
+import ABC from "./ABC/ABC";
 
-export default function abc() {
+export default function ABCPage() {
   return (
-    <div>
-      <div className="flex items-baseline gap-5 flex-col sm:flex-row md:flex-row lg:flex-row">
-        <Heading text="ABC" headingLvl={2} />
-        <InstructionsButton />
+    <div className="space-y-6 pb-12 pt-6">
+      <div className="flex justify-end">
+        <InstructionsButton href="/knowledge-base/reports" />
       </div>
+
       <ABC />
     </div>
   );

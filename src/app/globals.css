@@ -79,6 +79,25 @@ body {
     @apply bg-background text-foreground;
   }
 }
+
+@layer components {
+  .app-hero-surface {
+    background-image:
+      radial-gradient(
+        circle at 18% 20%,
+        rgba(255, 255, 255, 0.34) 0%,
+        rgba(255, 255, 255, 0) 24%
+      ),
+      linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.3) 0%,
+        rgba(255, 255, 255, 0.12) 34%,
+        rgba(255, 255, 255, 0) 62%
+      ),
+      linear-gradient(90deg, #2f6fed 0%, #5a98ff 58%, #7ab8ff 100%);
+  }
+}
+
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
   -webkit-appearance: none;
@@ -96,6 +115,42 @@ input[type="number"] {
   -ms-overflow-style: none; /* IE and Edge */
   scrollbar-width: none; /* Firefox */
 }
+[data-sonner-toaster] {
+  --width: 380px;
+}
 
+[data-sonner-toast] {
+  border-radius: 20px !important;
+}
+
+[data-sonner-toast][data-mounted="true"] {
+  animation: toast-fade-in 0.22s ease-out;
+}
+
+[data-sonner-toast][data-removed="true"] {
+  animation: toast-fade-out 0.18s ease-in forwards;
+}
+
+@keyframes toast-fade-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+@keyframes toast-fade-out {
+  from {
+    opacity: 1;
+    filter: blur(0);
+  }
+  to {
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
 
 

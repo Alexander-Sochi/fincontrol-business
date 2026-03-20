@@ -26,7 +26,6 @@ const formSchemaBalanceDate = z.object({
 const formSchemaAccountNumber = z.object({
   accountNumber: z.string()
     .trim()
-    .length(20, "Длинна счета составляет 20 символов")
     .regex(/^\d+$/, "Только числа!")
 });
 
@@ -53,7 +52,6 @@ const formSchemaRemainder = z.object({
 const formSchemaCorrespondentAccount = z.object({
   correspondentAccount: z.string()
     .trim()
-    .length(20, "Длинна счета составляет 20 символов")
     .regex(/^\d+$/, "Только цифры!"),
 });
 

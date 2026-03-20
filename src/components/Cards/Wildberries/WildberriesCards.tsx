@@ -19,7 +19,7 @@ export default function WildberriesCards({
   onChange,
 }: Props) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 2xl:grid-cols-3">
       {data.map((item) => (
        <ApiKeyCard<keyof ApiKeysDataWb>
         key={item.id}

@@ -1,21 +1,85 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import ABCTable from "@/components/Tables/ABC/ABC";
-import { fetchABC, fetchABCWithDate } from "@/lib/abc"; 
-import { StrictFiltersABC, Abc, FiltersABC, ABCReportResult } from "@/types/types"; 
-
-import { Card } from "@/components/ui/card";
-import DateRangeFilter from "@/components/DateRange/DateRangeFilter";
-import { toast } from "sonner";
+import { useEffect, useMemo, useState } from "react";
+import {
+  BarChart3,
+  Boxes,
+  CalendarRange,
+  Columns3,
+  ScanSearch,
+  TrendingUp,
+} from "lucide-react";
+import { format } from "date-fns";
 import AccordionFilters from "@/components/AccordionFilters/AccordionFilters";
+import DateRangeFilter from "@/components/DateRange/DateRangeFilter";
+import {
+  ReportHero,
+  ReportMetricCard,
+  ReportMetricsGrid,
+  ReportPill,
+} from "@/components/Reports/FintechReportChrome";
+import ABCTable from "@/components/Tables/ABC/ABC";
+import { Card } from "@/components/ui/card";
+import { fetchABC, fetchABCWithDate } from "@/lib/abc";
+import {
+  ABC_COLUMN_LABELS,
+  DEFAULT_ABC_COLUMN_VISIBILITY,
+  getABCReportTypeLabel,
+} from "@/lib/abcReportConfig";
+import { formatCurrency } from "@/lib/utils";
+import {
+  type ABCGeneralTotals,
+  type Abc,
+  type FiltersABC,
+} from "@/types/types";
+import { toast } from "sonner";
 import Filters from "./Filters/Filters";
-import { format } from "date-fns"; 
+
+const DATE_LABEL_FORMATTER = new Intl.DateTimeFormat("ru-RU", {
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+});
+
+const NUMBER_FORMATTER = new Intl.NumberFormat("ru-RU");
+
+const EMPTY_TOTALS: ABCGeneralTotals = {
+  GeneralRetailPrice: 0,
+  GeneralRetailAmount: 0,
+  GeneralSuccessfulSales: 0,
+  GeneralLogistic: 0,
+  GeneralCommissionPercent: 0,
+  GeneralAcquiring: 0,
+  GeneralPaidStorage: 0,
+  GeneralMarginBeforeAdvertising: 0,
+};
+
+const getPeriodLabel = (dateFrom: Date | null, dateTo: Date | null) => {
+  if (!dateFrom || !dateTo) {
+    return "Прошлый полный месяц";
+  }
+
+  return `${DATE_LABEL_FORMATTER.format(dateFrom)} - ${DATE_LABEL_FORMATTER.format(
+    dateTo,
+  )}`;
+};
+
+const sumBy = (
+  items: Abc[],
+  selector: (item: Abc) => number | null | undefined,
+) => items.reduce((total, item) => total + (selector(item) ?? 0), 0);
+
+const formatInteger = (value: number) =>
+  NUMBER_FORMATTER.format(Math.round(value));
 
 export default function ABC() {
   const [data, setData] = useState<Abc[]>([]);
+  const [totals, setTotals] = useState<ABCGeneralTotals>(EMPTY_TOTALS);
   const [isLoading, setIsLoading] = useState(true);
-  const [dateRange, setDateRange] = useState<{ dateFrom: Date | null; dateTo: Date | null }>({
+  const [dateRange, setDateRange] = useState<{
+    dateFrom: Date | null;
+    dateTo: Date | null;
+  }>({
     dateFrom: null,
     dateTo: null,
   });
@@ -23,168 +87,244 @@ export default function ABC() {
     tax: "0",
     kpiManager: "0",
     reportType: "Barcode",
+    isUnit: false,
   });
+  const [columnVisibility, setColumnVisibility] = useState<
+    Record<string, boolean>
+  >(DEFAULT_ABC_COLUMN_VISIBILITY);
 
-  const availableColumns = {
-    barcode: "Баркод",
-  wbArticle: "Артикул WB",
-  brandName: "Бренд",
-  productType: "Тип товара",
-  sellersArticle: "Артикул поставщика",
-  size: "Размер",
-
-  categoryRevenue: "Категория АВС (Выручка)",
-  successfulSales: "Кол-во успешных продаж",
-  averageRetailPrice: "Средняя розничная цена",
-  retailPriceSum: "Выручка (розничная цена)",
-  percentageTotalRevenue: "Доля товара в общей выручке",
-
-  commissionWb: "Комиссия WB",
-  commissionWbPercent: "Комиссия WB (%)",
-
-  acquiringFee: "Эквайринг",
-  percentageBankCommissionAmount: "Комиссия банка",
-  acquiringShareRevenue: "Доля эквайринга в выручке",
-
-  logistics: "Логистика",
-  logisticsShareRevenue: "Доля логистики в выручке",
-
-  paidStorage: "Платное хранение",
-  paidStorageShareRevenue: "Доля платного хранения",
-
-  paidAcceptances: "Платная приёмка",
-  paidAcceptancesShareRevenue: "Доля платной приёмки",
-
-  costPrice: "Себестоимость",
-  costPriceShareRevenue: "Доля себестоимости",
-
-  directCosts: "Прямые затраты",
-
-  marginBeforeAdvertising: "Маржа до рекламы",
-  marginality: "Маржинальность",
-  marginPercentage: "Процент общей маржи",
-
-  externalAdvertising: "Внешняя реклама",
-  internalAdvertising: "Внутренняя реклама",
-
-  drrRetail: "DDR (розничная)",
-  drrClient: "DDR (клиентская)",
-
-  chargeReview: "Списание за отзыв",
-
-  marginAfterAdvertising: "Маржа после рекламы",
-  marginalityAfterAdvertising: "Маржинальность после рекламы",
-
-  nds: "НДС",
-  tax: "Налог",
-
-  marginAfterTaxes: "Маржа после налогов",
-  marginalityAfterTaxes: "Маржинальность после налогов",
-
-  kpiManager: "KPI менеджеру",
-
-  finalMarginNds: "Маржа итоговая с НДС",
-  marginalityFinalNds: "Маржинальность итоговая с НДС",
-
-  finalMarginWithoutNds: "Маржа итоговая без НДС",
-  marginalityFinaWithoutlNds: "Маржинальность без НДС",
-
-  finalMargin: "Маржа итоговая",
-  marginalityFinalMargin: "Маржинальность итоговая",
-
-  numberSalesWithReturns: "Продажи с возвратами",
-  revenueSales: "Выручка продажи (опт)",
-
-  shareRetailAmount: "Доля в розничной выручке",
-  shareSalesSuccessfulSales: "Доля в успешных продажах",
-
-  markupTopCheck: "Наценка от верхнего чека",
-
-  retailAmount: "Розничная сумма",
-
-  categoryMargin: "Категория АВС (Маржа)",
-  grossMargin: "Валовая маржа",
-
-  categoryFinalMargin: "Категория АВС (Итоговая маржа)",
-  marginPercentageAfterAdvertising: "Маржа (%) после рекламы",
-
-  marginPercentageAdvertising: "Маржа (%) по рекламе",
-  advertisingPercentage: "Процент рекламных затрат",
-
-  accumulatedInterestAfterAd: "Накопленный % после рекламы",
-  };
-
-  const defaultVisibleColumns: Record<string, boolean> = Object.fromEntries(
-    Object.keys(availableColumns).map((k) => [k, true])
-  );
-
-  const [columnVisibility, setColumnVisibility] =
-    useState<Record<string, boolean>>(defaultVisibleColumns);
+  const { dateFrom, dateTo } = dateRange;
+  const { tax, kpiManager, reportType, isUnit } = filters;
 
   useEffect(() => {
+    const controller = new AbortController();
+
     const fetchData = async () => {
       try {
         setIsLoading(true);
 
-        const safeFilters: StrictFiltersABC = {
-          tax: filters.tax ?? "0",
-          kpiManager: filters.kpiManager ?? "0",
-          isUnit: filters.isUnit ?? false,
+        const safeFilters = {
+          tax: tax ?? "0",
+          kpiManager: kpiManager ?? "0",
+          isUnit: isUnit ?? false,
         };
 
+        const response =
+          dateFrom && dateTo
+            ? await fetchABCWithDate(
+                reportType,
+                format(dateFrom, "yyyy-MM-dd"),
+                format(dateTo, "yyyy-MM-dd"),
+                safeFilters,
+                controller.signal,
+              )
+            : await fetchABC(reportType, safeFilters, controller.signal);
 
-        let response: ABCReportResult;
-
-        if (dateRange.dateFrom && dateRange.dateTo) {
-          const formattedDateFrom = format(dateRange.dateFrom, "yyyy-MM-dd");
-          const formattedDateTo = format(dateRange.dateTo, "yyyy-MM-dd");
-
-          response = await fetchABCWithDate(
-            filters.reportType,
-            formattedDateFrom,
-            formattedDateTo,
-            safeFilters
-          );
-        } else {
-          response = await fetchABC(filters.reportType, safeFilters);
+        if (controller.signal.aborted) {
+          return;
         }
 
         setData(response?.Items ?? []);
+        setTotals(response?.Totals ?? EMPTY_TOTALS);
       } catch (error) {
-        toast.error("Не удалось загрузить данные");
+        if (error instanceof Error && error.name === "AbortError") {
+          return;
+        }
+
         console.error(error);
+        toast.error("Не удалось загрузить данные ABC-отчета");
         setData([]);
+        setTotals(EMPTY_TOTALS);
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
       }
     };
 
-    fetchData();
-  }, [dateRange, filters]);
+    void fetchData();
+
+    return () => controller.abort();
+  }, [dateFrom, dateTo, tax, kpiManager, reportType, isUnit]);
+
+  const visibleColumnsCount = useMemo(
+    () =>
+      Object.values(columnVisibility).filter((value) => value !== false).length,
+    [columnVisibility],
+  );
+
+  const periodLabel = useMemo(
+    () => getPeriodLabel(dateFrom, dateTo),
+    [dateFrom, dateTo],
+  );
+
+  const reportTypeLabel = useMemo(
+    () => getABCReportTypeLabel(reportType),
+    [reportType],
+  );
+
+  const modeLabel = isUnit ? "Поштучный режим" : "Сводный режим";
+
+  const fallbackRevenue = useMemo(
+    () =>
+      sumBy(
+        data,
+        (item) => item.retailPriceSum ?? item.revenueSales ?? item.retailAmount,
+      ),
+    [data],
+  );
+  const fallbackMargin = useMemo(
+    () =>
+      sumBy(data, (item) => item.marginBeforeAdvertising ?? item.finalMargin),
+    [data],
+  );
+  const fallbackSales = useMemo(
+    () => sumBy(data, (item) => item.successfulSales),
+    [data],
+  );
 
   return (
-    <>
-      <AccordionFilters>
-        <DateRangeFilter
-          onDateRangeChange={(from, to) => setDateRange({ dateFrom: from, dateTo: to })}
-        />
-        <div className="mt-3">
-          <Filters
-            onFiltersChange={(newFilters) => setFilters(newFilters)}
-            onColumnsChange={setColumnVisibility}
-            availableColumns={availableColumns}
-            defaultVisibleColumns={defaultVisibleColumns}
-          />
-        </div>
-      </AccordionFilters>
+    <div className="space-y-6">
+      <ReportHero
+        eyebrow="ABC-отчет"
+        title="ABC-анализ ассортимента"
+        description="Выручка, маржа и итоговые категории товаров в одном современном отчете по ассортименту."
+        pills={
+          <>
+            <ReportPill
+              icon={<CalendarRange className="h-4 w-4" />}
+              label={`Период: ${periodLabel}`}
+            />
+            <ReportPill
+              icon={<ScanSearch className="h-4 w-4" />}
+              label={reportTypeLabel}
+              accent="blue"
+            />
+            <ReportPill
+              icon={<Columns3 className="h-4 w-4" />}
+              label={`Колонки: ${visibleColumnsCount}`}
+              accent="emerald"
+            />
+          </>
+        }
+      />
 
-      <Card className="mt-5 rounded-3xl bg-white p-4">
-        <ABCTable
-          items={data}
-          isLoading={isLoading}
-          columnVisibility={columnVisibility}
+      <ReportMetricsGrid>
+        <ReportMetricCard
+          label="Позиции в выборке"
+          value={formatInteger(data.length)}
+          description={`Срез: ${reportTypeLabel}`}
+          icon={<Boxes className="h-5 w-5" />}
+          tone="slate"
         />
+        <ReportMetricCard
+          label="Розничная выручка"
+          value={formatCurrency(totals.GeneralRetailPrice || fallbackRevenue)}
+          description={`Период: ${periodLabel}`}
+          icon={<BarChart3 className="h-5 w-5" />}
+          tone="emerald"
+        />
+        <ReportMetricCard
+          label="Маржа до рекламы"
+          value={formatCurrency(
+            totals.GeneralMarginBeforeAdvertising || fallbackMargin,
+          )}
+          description="Общий результат по выбранной выборке"
+          icon={<TrendingUp className="h-5 w-5" />}
+          tone="blue"
+        />
+        <ReportMetricCard
+          label="Успешные продажи"
+          value={formatInteger(totals.GeneralSuccessfulSales || fallbackSales)}
+          description={modeLabel}
+          icon={<ScanSearch className="h-5 w-5" />}
+          tone="amber"
+        />
+      </ReportMetricsGrid>
+
+      <Card className="overflow-hidden rounded-[32px] border border-slate-200/70 bg-white/90 shadow-[0_28px_80px_-36px_rgba(15,23,42,0.3)]">
+        <div className="border-b border-slate-200/70 bg-white/80 px-3 py-2 md:px-4">
+          <AccordionFilters>
+            <div className="grid gap-4 2xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.15fr)]">
+              <section className="space-y-4 rounded-[28px] border border-slate-200/80 bg-white p-5 shadow-[0_18px_48px_-34px_rgba(15,23,42,0.28)]">
+                <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                  <CalendarRange className="h-4 w-4" />
+                  Период анализа
+                </div>
+
+                <div>
+                  <h3 className="text-lg font-semibold text-slate-900">
+                    Выберите диапазон дат
+                  </h3>
+                  <p className="mt-1 text-sm text-slate-500">
+                    Если период не задан, отчет покажет прошлый полный месяц.
+                  </p>
+                </div>
+
+                <div className="rounded-[24px] border border-slate-200 bg-slate-50/80 p-1.5">
+                  <DateRangeFilter
+                    onDateRangeChange={(nextDateFrom, nextDateTo) =>
+                      setDateRange({
+                        dateFrom: nextDateFrom,
+                        dateTo: nextDateTo,
+                      })
+                    }
+                  />
+                </div>
+              </section>
+
+              <Filters
+                onFiltersChange={setFilters}
+                onColumnsChange={setColumnVisibility}
+                availableColumns={ABC_COLUMN_LABELS}
+                defaultVisibleColumns={DEFAULT_ABC_COLUMN_VISIBILITY}
+              />
+            </div>
+          </AccordionFilters>
+        </div>
+
+        <div className="border-b border-slate-200/70 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.12),transparent_40%),linear-gradient(180deg,rgba(248,250,252,1),rgba(255,255,255,1))] px-4 py-5 md:px-6">
+          <div className="flex flex-col gap-4 2xl:flex-row 2xl:items-end 2xl:justify-between">
+            <div className="space-y-3">
+              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                <BarChart3 className="h-4 w-4" />
+                Товары и категории ABC
+              </div>
+              <div>
+                <h3 className="text-xl font-semibold text-slate-900 md:text-2xl">
+                  Таблица ABC-анализа
+                </h3>
+                <p className="mt-1 max-w-3xl text-sm text-slate-500">
+                  Сравнивайте товары по выручке, марже и итоговой категории,
+                  чтобы быстро видеть сильные и слабые позиции ассортимента.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 shadow-sm">
+                {reportTypeLabel}
+              </span>
+              <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 shadow-sm">
+                {modeLabel}
+              </span>
+              <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 shadow-sm">
+                Видимых колонок: {visibleColumnsCount}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-gradient-to-b from-slate-50 to-white p-3 md:p-4">
+          <div className="rounded-[28px] bg-white/85 p-2 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.3)]">
+            <ABCTable
+              items={data}
+              isLoading={isLoading}
+              columnVisibility={columnVisibility}
+            />
+          </div>
+        </div>
       </Card>
-    </>
+    </div>
   );
 }

@@ -1,11 +1,11 @@
-export enum ButtonsValues {
+﻿export enum ButtonsValues {
   initialAccountBalances = "initialAccountBalances",
   cashFlowCategories = "cashFlowCategories",
   directionsList = "directionsList",
   profitLossCategories = "profitLossCategories",
   contractorList = "contractorList",
   autoSettings = "autoSettings",
-  handbooks = "handbooks"
+  handbooks = "handbooks",
 }
 
 export interface ArticlesButton {
@@ -18,7 +18,7 @@ export const BUTTONS: ArticlesButton[] = [
   {
     id: 1,
     value: ButtonsValues.handbooks,
-    buttonName: "Справочники"
+    buttonName: "Справочники",
   },
   {
     id: 2,

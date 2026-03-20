@@ -1,112 +1,106 @@
-'use client';
-import { COOKIE_NAMES } from '@/lib/cookieNames';
+"use client";
 
 interface CustomRequestInit extends RequestInit {
   skipAuthRefresh?: boolean;
 }
 
 const staticPaths = [
-  '/icons/',
-  '/images/',
-  '/assets/',
-  '.svg',
-  '.png',
-  '.jpg',
-  '.jpeg',
-  '.gif',
-  '.ico'
+  "/icons/",
+  "/images/",
+  "/assets/",
+  ".svg",
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".gif",
+  ".ico",
 ];
+
+const originalFetch =
+  typeof window !== "undefined" ? window.fetch.bind(window) : fetch;
+
+const getRequestUrl = (input: RequestInfo | URL) => {
+  if (input instanceof URL) {
+    return input.pathname;
+  }
+
+  if (typeof input === "string") {
+    return input;
+  }
+
+  return input.url;
+};
+
+const getFetchInput = (input: RequestInfo | URL) =>
+  input instanceof Request ? input.clone() : input;
 
 async function refreshAccessToken(): Promise<boolean> {
   try {
-    const response = await originalFetch('/api/auth/refreshToken', {
-      method: 'GET',
+    const response = await originalFetch("/api/auth/refreshToken", {
+      method: "GET",
+      credentials: "same-origin",
       headers: {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json'
+        Accept: "application/json",
       },
-      skipAuthRefresh: true
-    } as CustomRequestInit);
+    });
 
     if (!response.ok) {
-      if (response.status === 401) {
-        window.location.href = '/login';
+      if (response.status === 401 && typeof window !== "undefined") {
+        window.location.href = "/login";
       }
+
       return false;
     }
 
-    await new Promise(resolve => setTimeout(resolve, 100));
     return true;
   } catch (error) {
-    console.error('Error refreshing token:', error);
+    console.error("Error refreshing token:", error);
     return false;
   }
 }
 
-const originalFetch = typeof window !== 'undefined' ? window.fetch : fetch;
+const customFetch = async (
+  input: RequestInfo | URL,
+  init?: CustomRequestInit,
+): Promise<Response> => {
+  const url = getRequestUrl(input);
+  const isStaticResource = staticPaths.some(
+    (path) => url.includes(path) || url.endsWith(path),
+  );
+  const isRefreshRequest = url.includes("/api/auth/refreshToken");
 
-async function getAccessToken(): Promise<string | null> {
-  const cookies = document.cookie.split(';');
-  const tokenCookie = cookies.find(cookie => cookie.trim().startsWith(`${COOKIE_NAMES.ACCESS}=`));
-  return tokenCookie ? decodeURIComponent(tokenCookie.split('=')[1]) : null;
-}
+  const requestInit: CustomRequestInit = {
+    ...init,
+    credentials: init?.credentials ?? "same-origin",
+  };
 
-const customFetch = async (input: RequestInfo | URL, init?: CustomRequestInit): Promise<Response> => {
-  try {
-    const url = input instanceof URL ? input.pathname : input.toString();
-    const isStaticResource = staticPaths.some(path => 
-      url.includes(path) || url.endsWith(path)
-    );
+  const response = await originalFetch(getFetchInput(input), requestInit);
 
-    if (isStaticResource) {
-      return originalFetch(input, init);
-    }
-
-    const currentToken = await getAccessToken();
-    const initialInit = {
-      ...init,
-      headers: {
-        ...(init?.headers || {}),
-        'Authorization': currentToken ? `Bearer ${currentToken}` : undefined
-      } as HeadersInit
-    };
-
-    const response = await originalFetch(input, initialInit);
-
-    if (response.status === 401 && !init?.skipAuthRefresh) {
-      const refreshSuccess = await refreshAccessToken();
-      
-      if (refreshSuccess) {
-        const newToken = await getAccessToken();
-        
-        if (!newToken) {
-          return response;
-        }
-
-        const newInit: CustomRequestInit = {
-          ...init,
-          headers: {
-            ...(init?.headers || {}),
-            'Authorization': `Bearer ${newToken}`,
-            'Content-Type': 'application/json'
-          } as HeadersInit,
-          skipAuthRefresh: true
-        };
-
-        const retryResponse = await originalFetch(input, newInit);
-        return retryResponse;
-      }
-    }
-
+  if (
+    isStaticResource ||
+    isRefreshRequest ||
+    requestInit.skipAuthRefresh ||
+    response.status !== 401
+  ) {
     return response;
-  } catch (error) {
-    console.error('Fetch error:', error);
-    throw error;
   }
+
+  const refreshSuccess = await refreshAccessToken();
+
+  if (!refreshSuccess) {
+    return response;
+  }
+
+  const retryInit: CustomRequestInit = {
+    ...requestInit,
+    skipAuthRefresh: true,
+  };
+
+  return originalFetch(getFetchInput(input), retryInit as RequestInit);
 };
 
-if (typeof window !== 'undefined') {
+if (typeof window !== "undefined") {
   window.fetch = customFetch;
 }
 
-export default customFetch; 
+export default customFetch;

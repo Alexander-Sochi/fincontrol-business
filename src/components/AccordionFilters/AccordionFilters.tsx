@@ -6,8 +6,8 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Calendar } from "lucide-react";
-import { ReactNode } from "react";
+import { CalendarRange } from "lucide-react";
+import type { ReactNode } from "react";
 
 interface AccordionFiltersProps {
   children: ReactNode;
@@ -15,25 +15,33 @@ interface AccordionFiltersProps {
 
 export default function AccordionFilters({ children }: AccordionFiltersProps) {
   return (
-    <Accordion type="single" collapsible className="w-full">
-      <AccordionItem value="filters" className="border rounded-2xl">
-        <AccordionTrigger className="px-4 py-3 hover:no-underline">
+    <Accordion
+      type="single"
+      collapsible
+      defaultValue="filters"
+      className="w-full"
+    >
+      <AccordionItem value="filters" className="border-none">
+        <AccordionTrigger className="rounded-2xl px-3 py-3 text-left hover:no-underline">
           <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-blue-50">
-              <Calendar className="w-5 h-5 text-blue-600" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 shadow-sm">
+              <CalendarRange className="h-4 w-4 text-blue-600" />
             </div>
 
-            <span className="text-lg font-semibold">
-              Фильтры
-            </span>
+            <div>
+              <div className="text-sm font-semibold text-slate-900">
+                Фильтры отчета
+              </div>
+              <div className="text-xs text-slate-500">
+                Период, параметры среза и формат представления отчета
+              </div>
+            </div>
           </div>
         </AccordionTrigger>
 
-        <AccordionContent>
-          <div className="rounded-b-2xl border border-slate-200 bg-white">
-            <div className="p-4 space-y-4">
-              {children}
-            </div>
+        <AccordionContent className="px-1 pb-2">
+          <div className="space-y-3 rounded-[26px] bg-slate-50/80 p-3 md:p-4">
+            {children}
           </div>
         </AccordionContent>
       </AccordionItem>

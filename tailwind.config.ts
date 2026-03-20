@@ -1,4 +1,6 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
+import tailwindcssAnimate from "tailwindcss-animate";
 
 const config: Config = {
   darkMode: ["class"],
@@ -51,7 +53,6 @@ const config: Config = {
           "5": "hsl(var(--chart-5))",
         },
       },
-      
       width: {
         sideBarWidth: "var(--sidebar-width)",
         sideBarWidthCollapsed: "var(--sidebar-width-collapsed)",
@@ -89,31 +90,27 @@ const config: Config = {
           "50%": { backgroundPosition: "100% 50%" },
           "100%": { backgroundPosition: "0% 50%" },
         },
-
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         "gradient-pulse": "gradient-pulse 4s ease-in-out infinite",
         "gradient-move": "gradient-move 6s ease-in-out infinite",
-
       },
     },
   },
   plugins: [
-    require("tailwindcss-animate"),
-    function ({ addUtilities }: { addUtilities: (utilities: Record<string, any>) => void }) {
+    tailwindcssAnimate,
+    plugin(({ addUtilities }) => {
       addUtilities({
         ".scrollbar-hide": {
-          /* Firefox */
           "scrollbar-width": "none",
-          /* Safari and Chrome */
           "&::-webkit-scrollbar": {
             display: "none",
           },
         },
       });
-    },
+    }),
   ],
 };
 

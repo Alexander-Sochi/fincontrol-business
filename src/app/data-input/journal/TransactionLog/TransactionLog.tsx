@@ -1,11 +1,17 @@
 "use client";
 
 import TransactionLogTable from "@/components/Tables/TransactionLog/TransactionLogTable";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   TransactionLogData,
   TransactionLogDataModifyState,
-  AdditionalDataTransaction
+  AdditionalDataTransaction,
 } from "@/types/types";
 import {
   fetchTransactionData,
@@ -13,27 +19,35 @@ import {
   sendTransactionData,
   fetchTransactionDataWithDate,
   importTransactionExcel,
-  importTransactionTxt
+  importTransactionTxt,
 } from "@/lib/transaction";
 import { Card } from "@/components/ui/card";
 import Filters from "../TransactionLog/Filters/Filters";
+import type { TransactionFiltersUI } from "../TransactionLog/Filters/Filters";
 import { Button } from "@/components/ui/button";
 import BulkEditModal from "@/components/Modals/TransactionLog/BulkEditModal";
 import { toast } from "sonner";
 import DateRangeFilter from "@/components/DateRange/DateRangeFilter";
-import AccordionFilters from "@/components/AccordionFilters/AccordionFilters";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import {
   Popover,
   PopoverTrigger,
-  PopoverContent
+  PopoverContent,
 } from "@/components/ui/popover";
 import * as XLSX from "xlsx";
+import { formatCurrency } from "@/lib/utils";
+import type { FieldNames } from "@/components/Forms/TransactionLog/TransactionLogForms";
 
 export enum statusData {
   unchanged = "unchanged",
   added = "added",
   edited = "edited",
-  deleted = "deleted"
+  deleted = "deleted",
 }
 // import {
 //   Paperclip,
@@ -48,23 +62,92 @@ import {
   Trash2,
   Save,
   Layers,
-  Paperclip
+  Paperclip,
+  ArrowDownRight,
+  ArrowUpRight,
+  CircleAlert,
+  Filter,
 } from "lucide-react";
+
+const UI = {
+  heroEyebrow:
+    "\u0424\u0438\u043d\u0430\u043d\u0441\u043e\u0432\u044b\u0439 \u043e\u043f\u0435\u0440\u0430\u0446\u0438\u043e\u043d\u043d\u044b\u0439 \u0436\u0443\u0440\u043d\u0430\u043b",
+  heroTitle:
+    "\u0416\u0443\u0440\u043d\u0430\u043b \u043e\u043f\u0435\u0440\u0430\u0446\u0438\u0439",
+  heroDescription:
+    "\u0415\u0434\u0438\u043d\u043e\u0435 \u043f\u0440\u043e\u0441\u0442\u0440\u0430\u043d\u0441\u0442\u0432\u043e \u0434\u043b\u044f \u043f\u043e\u0438\u0441\u043a\u0430, \u0440\u0443\u0447\u043d\u043e\u0439 \u043f\u0440\u0430\u0432\u043a\u0438 \u0438 \u0438\u043c\u043f\u043e\u0440\u0442\u0430 \u0434\u0435\u043d\u0435\u0436\u043d\u044b\u0445 \u043e\u043f\u0435\u0440\u0430\u0446\u0438\u0439 \u0432 \u0441\u0442\u0438\u043b\u0435 \u0432\u0441\u0435\u0439 \u043f\u043b\u0430\u0442\u0444\u043e\u0440\u043c\u044b.",
+  allPeriod:
+    "\u0417\u0430 \u0432\u0435\u0441\u044c \u043f\u0435\u0440\u0438\u043e\u0434",
+  currentView:
+    "\u0422\u0435\u043a\u0443\u0449\u0438\u0439 \u0441\u0440\u0435\u0437",
+  activeFilters:
+    "\u0410\u043a\u0442\u0438\u0432\u043d\u044b\u0435 \u0444\u0438\u043b\u044c\u0442\u0440\u044b",
+  filteredOperations:
+    "\u041e\u043f\u0435\u0440\u0430\u0446\u0438\u0439 \u0432 \u0432\u044b\u0431\u043e\u0440\u043a\u0435",
+  selectedOperations:
+    "\u0412\u044b\u0431\u0440\u0430\u043d\u043e \u0437\u0430\u043f\u0438\u0441\u0435\u0439",
+  incoming:
+    "\u041f\u043e\u0441\u0442\u0443\u043f\u043b\u0435\u043d\u0438\u044f",
+  outgoing: "\u0421\u043f\u0438\u0441\u0430\u043d\u0438\u044f",
+  unsaved: "\u041d\u0435\u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u043e",
+  draftChanges:
+    "\u041d\u0435\u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u043d\u044b\u0445 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u0439",
+  operationsSection:
+    "\u041e\u043f\u0435\u0440\u0430\u0446\u0438\u0438 \u0438 \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u044f",
+  actionsTitle:
+    "\u0411\u044b\u0441\u0442\u0440\u044b\u0435 \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u044f",
+  operationsHint:
+    "\u0414\u0432\u043e\u0439\u043d\u043e\u0439 \u043a\u043b\u0438\u043a \u0438\u043b\u0438 \u043d\u0430\u0436\u0430\u0442\u0438\u0435 \u043f\u043e \u044f\u0447\u0435\u0439\u043a\u0435 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u0431\u044b\u0441\u0442\u0440\u043e\u0435 \u0440\u0435\u0434\u0430\u043a\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u0435.",
+  filtersTitle: "\u0424\u0438\u043b\u044c\u0442\u0440\u044b",
+  filtersPrefix: "\u0410\u043a\u0442\u0438\u0432\u043d\u043e: ",
+  tableSurface:
+    "\u041f\u043e\u0434\u0441\u0432\u0435\u0447\u0435\u043d\u043d\u044b\u0435 \u0441\u0442\u0440\u043e\u043a\u0438 \u043f\u043e\u043c\u043e\u0433\u0430\u044e\u0442 \u0431\u044b\u0441\u0442\u0440\u0435\u0435 \u0441\u043a\u0430\u043d\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u0436\u0443\u0440\u043d\u0430\u043b.",
+};
+
+const NO_DATA_LABEL =
+  "\u0414\u0430\u043d\u043d\u044b\u0435 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u044e\u0442";
+
+const normalizeSearchValue = (value: string | number | null | undefined) =>
+  String(value ?? "")
+    .toLocaleLowerCase("ru-RU")
+    .replace(/\s+/g, " ")
+    .trim();
+
+const formatPeriodLabel = (dateFrom: Date | null, dateTo: Date | null) => {
+  if (!dateFrom || !dateTo) {
+    return UI.allPeriod;
+  }
+
+  return new Intl.DateTimeFormat("ru-RU", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).formatRange(dateFrom, dateTo);
+};
 export default function TransactionLog() {
   const [data, setData] = useState<TransactionLogDataModifyState[]>([]);
-  const [additionalData, setAdditionalData] =
-    useState<Partial<AdditionalDataTransaction>>({});
+  const [additionalData, setAdditionalData] = useState<
+    Partial<AdditionalDataTransaction>
+  >({});
   const [dateRange, setDateRange] = useState<{
     dateFrom: Date | null;
     dateTo: Date | null;
   }>({ dateFrom: null, dateTo: null });
+  const [filters, setFilters] = useState<Partial<TransactionFiltersUI>>({
+    dateFrom: null,
+    dateTo: null,
+    accountId: null,
+    ddsDirectoryId: null,
+    typeOfPayment: null,
+    searchQuery: null,
+  });
   const [isLoading, setLoading] = useState(true);
   const [isChanged, setChanged] = useState(false);
   const [isAddingNew, setIsAddingNew] = useState(false);
   const [isBulkEditOpen, setIsBulkEditOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editingField, setEditingField] = useState<string | null>(null);
-  const selectedIds = data.filter(d => d.isSelected).map(d => d.id);
+  const [editingField, setEditingField] = useState<FieldNames | null>(null);
+  const selectedIds = data.filter((d) => d.isSelected).map((d) => d.id);
   const selectedCount = selectedIds.length;
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -78,9 +161,9 @@ export default function TransactionLog() {
         const resultData =
           dateRange.dateFrom && dateRange.dateTo
             ? await fetchTransactionDataWithDate(
-              dateRange.dateFrom,
-              dateRange.dateTo
-            )
+                dateRange.dateFrom,
+                dateRange.dateTo,
+              )
             : await fetchTransactionData();
 
         setData(
@@ -88,13 +171,13 @@ export default function TransactionLog() {
             ...t,
             isEditing: false,
             isSelected: false,
-            status: statusData.unchanged
-          }))
+            status: statusData.unchanged,
+          })),
         );
 
         setAdditionalData(await fetchAdditionalDataTransactions());
-      } catch {
-        toast.error("Не удалось загрузить данные");
+      } catch (error) {
+        console.error("TransactionLog fetchData error:", error);
       } finally {
         setLoading(false);
       }
@@ -102,14 +185,11 @@ export default function TransactionLog() {
 
     fetchData();
   }, [dateRange]);
-
   const handleImportClick = () => fileInputRef.current?.click();
 
   const handleTxtImportClick = () => txtFileInputRef.current?.click();
 
-  const handleFileChange = async (
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -122,8 +202,8 @@ export default function TransactionLog() {
           ...t,
           isEditing: false,
           isSelected: false,
-          status: statusData.unchanged
-        }))
+          status: statusData.unchanged,
+        })),
       );
 
       setChanged(false);
@@ -135,14 +215,20 @@ export default function TransactionLog() {
   };
 
   const handleTxtFileChange = async (
-    e: React.ChangeEvent<HTMLInputElement>
+    e: React.ChangeEvent<HTMLInputElement>,
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    setLoading(true);
+
     try {
-      setLoading(true);
-      await importTransactionTxt(file as File);
+      const result = await importTransactionTxt(file);
+
+      if (result !== "success") {
+        return;
+      }
+
       const refreshed = await fetchTransactionData();
 
       setData(
@@ -151,32 +237,193 @@ export default function TransactionLog() {
           isEditing: false,
           isSelected: false,
           status: statusData.unchanged,
-        }))
+        })),
       );
 
-      toast.success("TXT импортирован и данные обновлены");
       setChanged(false);
-    } catch (err) {
-      toast.error("Ошибка импорта TXT");
+    } catch (error) {
+      console.error("handleTxtFileChange error:", error);
     } finally {
       setLoading(false);
       e.target.value = "";
     }
   };
 
-  const getFilteredData = () =>
-    data
-      .filter(item => !item.isDeleted)
+  const filteredData = useMemo(() => {
+    const normalizedSearchQuery = normalizeSearchValue(filters.searchQuery);
+
+    return data
+      .filter((item) => {
+        if (item.isDeleted) {
+          return false;
+        }
+
+        if (filters.accountId && item.accountId !== filters.accountId) {
+          return false;
+        }
+
+        if (
+          filters.ddsDirectoryId &&
+          item.ddsDirectoryId !== filters.ddsDirectoryId
+        ) {
+          return false;
+        }
+
+        const matchedDds = additionalData.ddsDirectory?.find(
+          (dds) => dds.id === item.ddsDirectoryId,
+        );
+
+        if (filters.typeOfPayment) {
+          if (matchedDds?.typeOfPayment !== filters.typeOfPayment) {
+            return false;
+          }
+        }
+
+        if (normalizedSearchQuery) {
+          const accountName =
+            additionalData.accounts?.find(
+              (account) => account.id === item.accountId,
+            )?.name ?? NO_DATA_LABEL;
+
+          const ddsName = matchedDds?.name ?? NO_DATA_LABEL;
+
+          const directionName =
+            additionalData.directions?.find(
+              (direction) => direction.id === item.directionsId,
+            )?.name ?? NO_DATA_LABEL;
+
+          const taxRateValue =
+            additionalData.taxRate?.find((tax) => tax.id === item.taxRateId)
+              ?.value ?? NO_DATA_LABEL;
+
+          const contractorName =
+            additionalData.contractors?.find(
+              (contractor) => contractor.id === item.contractorsId,
+            )?.name ?? NO_DATA_LABEL;
+
+          const searchableText = [
+            new Date(item.paymentDate).toLocaleDateString("ru-RU"),
+            accountName,
+            ddsName,
+            directionName,
+            item.periodOpu
+              ? new Date(item.periodOpu).toLocaleDateString("ru-RU")
+              : NO_DATA_LABEL,
+            item.paymentAmount,
+            formatCurrency(item.paymentAmount),
+            String(taxRateValue),
+            contractorName,
+            item.whatPayingFor || NO_DATA_LABEL,
+            item.comment || NO_DATA_LABEL,
+          ]
+            .map((value) => normalizeSearchValue(value))
+            .join(" ");
+
+          if (!searchableText.includes(normalizedSearchQuery)) {
+            return false;
+          }
+        }
+
+        return true;
+      })
       .sort(
         (a, b) =>
-          new Date(a.paymentDate).getTime() -
-          new Date(b.paymentDate).getTime()
+          new Date(a.paymentDate).getTime() - new Date(b.paymentDate).getTime(),
       );
+  }, [
+    additionalData.accounts,
+    additionalData.contractors,
+    additionalData.ddsDirectory,
+    additionalData.directions,
+    additionalData.taxRate,
+    data,
+    filters.accountId,
+    filters.ddsDirectoryId,
+    filters.searchQuery,
+    filters.typeOfPayment,
+  ]);
+
+  const activeFilterPills = useMemo(() => {
+    const items: string[] = [];
+
+    if (filters.accountId) {
+      const accountName =
+        additionalData.accounts?.find((item) => item.id === filters.accountId)
+          ?.name ?? filters.accountId;
+      items.push(`\u0421\u0447\u0435\u0442: ${accountName}`);
+    }
+
+    if (filters.ddsDirectoryId) {
+      const ddsName =
+        additionalData.ddsDirectory?.find(
+          (item) => item.id === filters.ddsDirectoryId,
+        )?.name ?? filters.ddsDirectoryId;
+      items.push(`DDS: ${ddsName}`);
+    }
+
+    if (filters.typeOfPayment) {
+      items.push(
+        filters.typeOfPayment === "Incoming"
+          ? "\u0422\u0438\u043f: \u041f\u043e\u0441\u0442\u0443\u043f\u043b\u0435\u043d\u0438\u0435"
+          : "\u0422\u0438\u043f: \u0420\u0430\u0441\u0445\u043e\u0434",
+      );
+    }
+
+    if (filters.searchQuery) {
+      items.push(`\u041f\u043e\u0438\u0441\u043a: ${filters.searchQuery}`);
+    }
+
+    return items;
+  }, [
+    additionalData.accounts,
+    additionalData.ddsDirectory,
+    filters.accountId,
+    filters.ddsDirectoryId,
+    filters.searchQuery,
+    filters.typeOfPayment,
+  ]);
+
+  const periodLabel = useMemo(
+    () => formatPeriodLabel(dateRange.dateFrom, dateRange.dateTo),
+    [dateRange.dateFrom, dateRange.dateTo],
+  );
+
+  const dirtyCount = useMemo(
+    () => data.filter((item) => item.status !== statusData.unchanged).length,
+    [data],
+  );
+
+  const summary = useMemo(() => {
+    return filteredData.reduce(
+      (acc, item) => {
+        const amount = Number(item.paymentAmount || 0);
+        const paymentType = additionalData.ddsDirectory?.find(
+          (dds) => dds.id === item.ddsDirectoryId,
+        )?.typeOfPayment;
+
+        if (paymentType === "Incoming") {
+          acc.incoming += amount;
+        }
+
+        if (paymentType === "Outcoming") {
+          acc.outgoing += amount;
+        }
+
+        return acc;
+      },
+      {
+        incoming: 0,
+        outgoing: 0,
+      },
+    );
+  }, [additionalData.ddsDirectory, filteredData]);
+
+  const hasActiveFilters =
+    activeFilterPills.length > 0 ||
+    Boolean(dateRange.dateFrom && dateRange.dateTo);
 
   const exportToExcel = () => {
-    const cleanData = getFilteredData().map(
-      ({ ...rest }) => rest
-    );
+    const cleanData = filteredData.map(({ ...rest }) => rest);
 
     const worksheet = XLSX.utils.json_to_sheet(cleanData);
     const workbook = XLSX.utils.book_new();
@@ -190,12 +437,11 @@ export default function TransactionLog() {
       const result = await sendTransactionData(data, setData);
 
       if (result === "error") {
-        toast.error("Ошибка сохранения");
         setChanged(true);
-      } else {
-        toast.success("Данные сохранены");
-        setChanged(false);
+        return;
       }
+
+      setChanged(false);
     } finally {
       setLoading(false);
     }
@@ -203,7 +449,7 @@ export default function TransactionLog() {
   const handleAddNew = (newItem: Partial<TransactionLogDataModifyState>) => {
     const tempId = crypto.randomUUID();
 
-    setData(prev => [
+    setData((prev) => [
       {
         id: tempId,
         ...newItem,
@@ -216,7 +462,6 @@ export default function TransactionLog() {
     ]);
 
     setChanged(true);
-
   };
 
   const handleBulkDelete = async () => {
@@ -238,7 +483,7 @@ export default function TransactionLog() {
       }
 
       // убираем удалённые строки из state
-      setData(prev => prev.filter(item => !item.isSelected));
+      setData((prev) => prev.filter((item) => !item.isSelected));
 
       toast.success(`Удалено записей: ${selectedIds.length}`);
     } catch {
@@ -248,186 +493,366 @@ export default function TransactionLog() {
     }
   };
 
-
-  const handleAcceptChange = useCallback((id: string, key: string, value: string | number | null) => {
-    setData(prev =>
-      prev.map(item =>
-        item.id === id
-          ? { ...item, [key]: value, status: item.status === statusData.unchanged ? statusData.edited : item.status }
-          : item
-      )
-    );
-    setEditingId(null);
-    setEditingField(null);
-    setChanged(true);
-  }, []);
+  const handleAcceptChange = useCallback(
+    (id: string, key: string, value: string | number | null) => {
+      setData((prev) =>
+        prev.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                [key]: value,
+                status:
+                  item.status === statusData.unchanged
+                    ? statusData.edited
+                    : item.status,
+              }
+            : item,
+        ),
+      );
+      setEditingId(null);
+      setEditingField(null);
+      setChanged(true);
+    },
+    [],
+  );
 
   const handleCancelChange = useCallback(() => {
     setEditingId(null);
     setEditingField(null);
   }, []);
 
-  const handleEditRow = useCallback((id: string, field: string) => {
+  const handleEditRow = useCallback((id: string, field: FieldNames) => {
     setEditingId(id);
     setEditingField(field);
   }, []);
 
+  const handleBulkEditSave = useCallback(
+    (editedFields: Record<string, string | number>) => {
+      setData((prev) =>
+        prev.map((item) => {
+          if (!item.isSelected || item.isDeleted) {
+            return item;
+          }
+
+          return {
+            ...item,
+            ...editedFields,
+            status:
+              item.status === statusData.unchanged
+                ? statusData.edited
+                : item.status,
+          };
+        }),
+      );
+
+      setChanged(true);
+      setIsBulkEditOpen(false);
+      toast.success(`��������� �������: ${selectedIds.length}`);
+    },
+    [selectedIds.length],
+  );
+
   return (
     <>
-      <AccordionFilters>
-        <DateRangeFilter
-          onDateRangeChange={(dateFrom, dateTo) =>
-            setDateRange({ dateFrom, dateTo })
-          }
-        />
-        <div className="mt-3">
-          <Filters
-            additionalData={additionalData}
-            onFiltersChange={() => undefined}
-          />
-        </div>
-      </AccordionFilters>
+      <div className="space-y-6">
+        <section className="overflow-hidden rounded-[32px] border border-slate-200/70 bg-white shadow-[0_28px_80px_-36px_rgba(15,23,42,0.35)]">
+          <div className="app-hero-surface relative overflow-hidden px-6 py-7 md:px-8 md:py-8">
+            <div className="pointer-events-none absolute inset-0">
+              <div className="absolute -left-16 top-0 h-40 w-40 rounded-full bg-white/10 blur-3xl" />
+              <div className="absolute right-0 top-0 h-56 w-56 rounded-full bg-cyan-300/10 blur-3xl" />
+              <div className="absolute bottom-0 left-1/3 h-44 w-44 rounded-full bg-blue-400/10 blur-3xl" />
+            </div>
 
-      <Card className="mt-5 rounded-3xl bg-white p-4">
-        <div className="mb-6 flex flex-wrap justify-between gap-4">
-          {/* ЛЕВАЯ ГРУППА */}
-          <div className="flex flex-wrap gap-3">
+            <div className="relative flex flex-col gap-6 2xl:flex-row 2xl:items-end 2xl:justify-between">
+              <div className="max-w-3xl">
+                <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-slate-900/10 px-3 py-1.5 text-xs font-medium text-white/95 backdrop-blur">
+                  <Layers className="h-4 w-4" />
+                  {UI.heroEyebrow}
+                </div>
 
-            {/* Добавить запись */}
-            <Button
-              className="h-12 rounded-2xl px-6 text-sm font-medium shadow-sm"
-              onClick={() => setIsAddingNew(true)}
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              Добавить запись
-            </Button>
+                <h2 className="text-2xl font-semibold tracking-tight text-white md:text-4xl">
+                  {UI.heroTitle}
+                </h2>
 
-            {/* Групповое редактирование */}
-            <Button
-              variant="secondary"
-              className="h-12 rounded-2xl px-6 text-sm font-medium shadow-sm"
-              onClick={() => setIsBulkEditOpen(true)}
-              disabled={!data.some(item => item.isSelected)}
-            >
-              <Layers className="mr-2 h-4 w-4" />
-              Групповое редактирование
-            </Button>
+                <p className="mt-3 max-w-2xl text-sm leading-6 text-blue-100/90 md:text-base">
+                  {UI.heroDescription}
+                </p>
+              </div>
 
-            {/* Интеграции */}
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  className="h-12 rounded-2xl px-6 text-sm font-medium shadow-sm"
-                >
-                  <Paperclip className="mr-2 h-4 w-4" />
-                  Импорт / Экспорт
-                </Button>
-              </PopoverTrigger>
-
-              <PopoverContent className="w-64 space-y-3 rounded-2xl p-4">
-
-                {/* Импорт 1С */}
-                <Button
-                  variant="outline"
-                  className="w-full justify-start gap-3 h-14 rounded-xl border-dashed"
-                  onClick={handleTxtImportClick}
-                >
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-100">
-                    <FileText className="h-4 w-4 text-blue-600" />
-                  </div>
-
-                  <div className="flex flex-col items-start text-left">
-                    <span className="text-sm font-semibold">
-                      Импорт выписки 1С
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      TXT файл банковской выписки
-                    </span>
-                  </div>
-                </Button>
-
-                {/* Импорт Excel */}
-                <Button
-                  variant="outline"
-                  className="w-full justify-start gap-3 h-12 rounded-xl"
-                  onClick={handleImportClick}
-                >
-                  <FileSpreadsheet className="h-4 w-4 text-green-600" />
-                  Импорт Excel
-                </Button>
-
-                {/* Экспорт Excel */}
-                <Button
-                  variant="outline"
-                  className="w-full justify-start gap-3 h-12 rounded-xl"
-                  onClick={exportToExcel}
-                  disabled={!getFilteredData().length}
-                >
-                  <FileSpreadsheet className="h-4 w-4" />
-                  Экспорт Excel
-                </Button>
-              </PopoverContent>
-            </Popover>
+              <div className="flex flex-wrap gap-2">
+                <JournalPill
+                  icon={<Filter className="h-4 w-4" />}
+                  label={`${UI.currentView}: ${periodLabel}`}
+                />
+                <JournalPill
+                  icon={<Layers className="h-4 w-4" />}
+                  label={
+                    hasActiveFilters
+                      ? `${UI.activeFilters}: ${activeFilterPills.length || 1}`
+                      : UI.allPeriod
+                  }
+                  accent={hasActiveFilters ? "blue" : "white"}
+                />
+                {dirtyCount > 0 && (
+                  <JournalPill
+                    icon={<CircleAlert className="h-4 w-4" />}
+                    label={`${dirtyCount} ${UI.draftChanges}`}
+                    accent="amber"
+                  />
+                )}
+              </div>
+            </div>
           </div>
 
-          {/* ПРАВАЯ ГРУППА */}
-          <div className="flex flex-wrap gap-3">
-
-            {/* Удаление */}
-            {selectedCount > 0 && (
-              <Button
-                variant="destructive"
-                className="h-12 rounded-2xl px-6 text-sm font-medium shadow-sm"
-                onClick={handleBulkDelete}
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Удалить ({selectedCount})
-              </Button>
-            )}
-
-            {/* Сохранить */}
-            <Button
-              disabled={!isChanged}
-              onClick={handleSubmit}
-              className="h-12 rounded-2xl px-8 text-sm font-semibold shadow-md"
-            >
-              <Save className="mr-2 h-4 w-4" />
-              Сохранить изменения
-            </Button>
+          <div className="grid gap-4 border-t border-slate-200/70 bg-slate-50/80 p-4 md:grid-cols-2 2xl:grid-cols-4">
+            <JournalMetricCard
+              label={UI.filteredOperations}
+              value={String(filteredData.length)}
+              description={periodLabel}
+              icon={<Layers className="h-5 w-5" />}
+              tone="slate"
+            />
+            <JournalMetricCard
+              label={UI.selectedOperations}
+              value={String(selectedCount)}
+              description={
+                dirtyCount
+                  ? `${dirtyCount} ${UI.unsaved.toLowerCase()}`
+                  : UI.tableSurface
+              }
+              icon={<CircleAlert className="h-5 w-5" />}
+              tone={selectedCount > 0 ? "blue" : "slate"}
+            />
+            <JournalMetricCard
+              label={UI.incoming}
+              value={formatCurrency(summary.incoming)}
+              description={`${UI.filtersPrefix}${periodLabel}`}
+              icon={<ArrowUpRight className="h-5 w-5" />}
+              tone="emerald"
+            />
+            <JournalMetricCard
+              label={UI.outgoing}
+              value={formatCurrency(summary.outgoing)}
+              description={`${UI.filtersPrefix}${periodLabel}`}
+              icon={<ArrowDownRight className="h-5 w-5" />}
+              tone="rose"
+            />
           </div>
-        </div>
+        </section>
 
-        <TransactionLogTable
-          data={getFilteredData()}
-          additionalData={additionalData}
-          isLoading={isLoading}
-          editingId={editingId}
-          editingField={editingField as any}
-          onEdit={handleEditRow}
-          onAcceptChange={handleAcceptChange}
-          onCancelChange={handleCancelChange}
-          isAddingNew={isAddingNew}
-          onAddNew={handleAddNew}
-          onCancelAdd={() => setIsAddingNew(false)}
-          onSelectionChange={(id, selected) =>
-            setData(prev =>
-              prev.map(item =>
-                item.id === id
-                  ? { ...item, isSelected: selected }
-                  : item
-              )
-            )
-          }
-        />
-      </Card>
+        <Card className="overflow-hidden rounded-[32px] border border-slate-200/70 bg-white/90 shadow-[0_28px_80px_-36px_rgba(15,23,42,0.3)]">
+          <div className="border-b border-slate-200/70 bg-white/80 px-3 py-2 md:px-4">
+            <Accordion
+              type="single"
+              collapsible
+              defaultValue="filters"
+              className="w-full"
+            >
+              <AccordionItem value="filters" className="border-none">
+                <AccordionTrigger className="rounded-2xl px-3 py-3 text-left hover:no-underline">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50">
+                      <Filter className="h-4 w-4 text-blue-600" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-semibold text-slate-900">
+                        {UI.filtersTitle}
+                      </div>
+                      <div className="text-xs text-slate-500">
+                        {hasActiveFilters
+                          ? `${UI.activeFilters}: ${activeFilterPills.length || 1}`
+                          : periodLabel}
+                      </div>
+                    </div>
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent className="px-1 pb-2">
+                  <div className="rounded-[24px] bg-slate-50/80 p-3 md:p-4">
+                    <DateRangeFilter
+                      onDateRangeChange={(dateFrom, dateTo) =>
+                        setDateRange({ dateFrom, dateTo })
+                      }
+                    />
+                    <div className="mt-3">
+                      <Filters
+                        additionalData={additionalData}
+                        onFiltersChange={setFilters}
+                      />
+                    </div>
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+          </div>
+
+          <div className="border-b border-slate-200/70 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.1),transparent_42%),linear-gradient(180deg,rgba(248,250,252,1),rgba(255,255,255,1))] px-4 py-5 md:px-6">
+            <div className="mb-6 flex flex-col gap-4 2xl:flex-row 2xl:items-end 2xl:justify-between">
+              <div className="space-y-3">
+                <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                  <Layers className="h-4 w-4" />
+                  {UI.operationsSection}
+                </div>
+                <div>
+                  <h3 className="text-xl font-semibold text-slate-900 md:text-2xl">
+                    {UI.actionsTitle}
+                  </h3>
+                  <p className="mt-1 text-sm text-slate-500">
+                    {UI.operationsHint}
+                  </p>
+                </div>
+                {activeFilterPills.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {activeFilterPills.map((pill) => (
+                      <span
+                        key={pill}
+                        className="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600 shadow-sm"
+                      >
+                        {pill}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap justify-between gap-4">
+                {/* ЛЕВАЯ ГРУППА */}
+                <div className="flex flex-wrap gap-3">
+                  {/* Добавить запись */}
+                  <Button
+                    className="h-12 rounded-2xl px-6 text-sm font-medium shadow-sm"
+                    onClick={() => setIsAddingNew(true)}
+                  >
+                    <Plus className="mr-2 h-4 w-4" />
+                    Добавить запись
+                  </Button>
+
+                  {/* Групповое редактирование */}
+                  <Button
+                    variant="secondary"
+                    className="h-12 rounded-2xl px-6 text-sm font-medium shadow-sm"
+                    onClick={() => setIsBulkEditOpen(true)}
+                    disabled={!data.some((item) => item.isSelected)}
+                  >
+                    <Layers className="mr-2 h-4 w-4" />
+                    Групповое редактирование
+                  </Button>
+
+                  {/* Интеграции */}
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className="h-12 rounded-2xl px-6 text-sm font-medium shadow-sm"
+                      >
+                        <Paperclip className="mr-2 h-4 w-4" />
+                        Импорт / Экспорт
+                      </Button>
+                    </PopoverTrigger>
+
+                    <PopoverContent className="w-64 space-y-3 rounded-2xl p-4">
+                      {/* Импорт 1С */}
+                      <Button
+                        variant="outline"
+                        className="h-14 w-full justify-start gap-3 rounded-xl border-dashed"
+                        onClick={handleTxtImportClick}
+                      >
+                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-100">
+                          <FileText className="h-4 w-4 text-blue-600" />
+                        </div>
+
+                        <div className="flex flex-col items-start text-left">
+                          <span className="text-sm font-semibold">
+                            Импорт выписки 1С
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            TXT файл банковской выписки
+                          </span>
+                        </div>
+                      </Button>
+
+                      {/* Импорт Excel */}
+                      <Button
+                        variant="outline"
+                        className="h-12 w-full justify-start gap-3 rounded-xl"
+                        onClick={handleImportClick}
+                      >
+                        <FileSpreadsheet className="h-4 w-4 text-green-600" />
+                        Импорт Excel
+                      </Button>
+
+                      {/* Экспорт Excel */}
+                      <Button
+                        variant="outline"
+                        className="h-12 w-full justify-start gap-3 rounded-xl"
+                        onClick={exportToExcel}
+                        disabled={!filteredData.length}
+                      >
+                        <FileSpreadsheet className="h-4 w-4" />
+                        Экспорт Excel
+                      </Button>
+                    </PopoverContent>
+                  </Popover>
+                </div>
+
+                {/* ПРАВАЯ ГРУППА */}
+                <div className="flex flex-wrap gap-3">
+                  {/* Удаление */}
+                  {selectedCount > 0 && (
+                    <Button
+                      variant="destructive"
+                      className="h-12 rounded-2xl px-6 text-sm font-medium shadow-sm"
+                      onClick={handleBulkDelete}
+                    >
+                      <Trash2 className="mr-2 h-4 w-4" />
+                      Удалить ({selectedCount})
+                    </Button>
+                  )}
+
+                  {/* Сохранить */}
+                  <Button
+                    disabled={!isChanged}
+                    onClick={handleSubmit}
+                    className="h-12 rounded-2xl px-8 text-sm font-semibold shadow-md"
+                  >
+                    <Save className="mr-2 h-4 w-4" />
+                    Сохранить изменения
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-gradient-to-b from-slate-50 to-white p-3 md:p-4">
+            <div className="rounded-[28px] border border-slate-200/80 bg-white/85 p-2 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.3)]">
+              <TransactionLogTable
+                data={filteredData}
+                additionalData={additionalData}
+                isLoading={isLoading}
+                editingId={editingId}
+                editingField={editingField}
+                onEdit={handleEditRow}
+                onAcceptChange={handleAcceptChange}
+                onCancelChange={handleCancelChange}
+                isAddingNew={isAddingNew}
+                onAddNew={handleAddNew}
+                onCancelAdd={() => setIsAddingNew(false)}
+                onSelectionChange={(id, selected) =>
+                  setData((prev) =>
+                    prev.map((item) =>
+                      item.id === id ? { ...item, isSelected: selected } : item,
+                    ),
+                  )
+                }
+              />
+            </div>
+          </div>
+        </Card>
+      </div>
 
       <BulkEditModal
         isOpen={isBulkEditOpen}
         onClose={() => setIsBulkEditOpen(false)}
-        onSave={() => {
-          /* TODO: реализовать сохранение массового редактирования */
-        }}
+        onSave={handleBulkEditSave}
         additionalData={additionalData}
       />
       {/* Hidden file inputs for imports */}
@@ -446,5 +871,89 @@ export default function TransactionLog() {
         style={{ display: "none" }}
       />
     </>
+  );
+}
+
+function JournalPill({
+  icon,
+  label,
+  accent = "white",
+}: {
+  icon: React.ReactNode;
+  label: string;
+  accent?: "white" | "blue" | "amber";
+}) {
+  const tone = {
+    white: "border-white/20 bg-slate-900/10 text-white backdrop-blur",
+    blue: "border-blue-200/80 bg-blue-100 text-blue-900",
+    amber: "border-amber-200/80 bg-amber-100 text-amber-900",
+  }[accent];
+
+  return (
+    <div
+      className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-medium ${tone}`}
+    >
+      {icon}
+      <span>{label}</span>
+    </div>
+  );
+}
+
+function JournalMetricCard({
+  label,
+  value,
+  description,
+  icon,
+  tone,
+}: {
+  label: string;
+  value: string;
+  description: string;
+  icon: React.ReactNode;
+  tone: "slate" | "blue" | "emerald" | "rose";
+}) {
+  const palette = {
+    slate: {
+      wrap: "border-slate-200 bg-white text-slate-900",
+      icon: "bg-slate-100 text-slate-700",
+      label: "text-slate-500",
+    },
+    blue: {
+      wrap: "border-blue-200 bg-blue-50/80 text-blue-950",
+      icon: "bg-blue-100 text-blue-700",
+      label: "text-blue-700",
+    },
+    emerald: {
+      wrap: "border-emerald-200 bg-emerald-50/80 text-emerald-950",
+      icon: "bg-emerald-100 text-emerald-700",
+      label: "text-emerald-700",
+    },
+    rose: {
+      wrap: "border-rose-200 bg-rose-50/80 text-rose-950",
+      icon: "bg-rose-100 text-rose-700",
+      label: "text-rose-700",
+    },
+  }[tone];
+
+  return (
+    <div
+      className={`rounded-[24px] border p-5 shadow-[0_18px_40px_-30px_rgba(15,23,42,0.3)] ${palette.wrap}`}
+    >
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <div className={`text-sm font-medium ${palette.label}`}>{label}</div>
+          <div className="mt-2 text-2xl font-semibold tracking-tight">
+            {value}
+          </div>
+          <div className="mt-2 text-xs text-slate-500">{description}</div>
+        </div>
+
+        <div
+          className={`flex h-11 w-11 items-center justify-center rounded-2xl ${palette.icon}`}
+        >
+          {icon}
+        </div>
+      </div>
+    </div>
   );
 }

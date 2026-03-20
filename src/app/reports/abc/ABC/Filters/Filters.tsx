@@ -1,20 +1,60 @@
-
 "use client";
 
-import { useForm } from "react-hook-form";
+import { useEffect, useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { LayoutTemplate, Settings2, Sparkles } from "lucide-react";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
-import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useEffect, useState } from "react";
-import { FiltersABC } from "@/types/types";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  ABC_REPORT_TYPE_OPTIONS,
+  FOCUSED_ABC_COLUMNS,
+  getABCReportTypeLabel,
+} from "@/lib/abcReportConfig";
+import { cn } from "@/lib/utils";
+import type { FiltersABC } from "@/types/types";
 
 const filterSchema = z.object({
-  tax: z.string().nullable().refine(val => !val || (!isNaN(parseFloat(val)) && parseFloat(val) >= 0 && parseFloat(val) <= 100), { message: "Значение должно быть от 0 до 100" }),
-  kpiManager: z.string().nullable().refine(val => !val || (!isNaN(parseFloat(val)) && parseFloat(val) >= 0 && parseFloat(val) <= 100), { message: "Значение должно быть от 0 до 100" }),
+  tax: z
+    .string()
+    .nullable()
+    .refine(
+      (value) =>
+        !value ||
+        (!Number.isNaN(Number(value)) &&
+          Number(value) >= 0 &&
+          Number(value) <= 100),
+      { message: "Укажите значение от 0 до 100" },
+    ),
+  kpiManager: z
+    .string()
+    .nullable()
+    .refine(
+      (value) =>
+        !value ||
+        (!Number.isNaN(Number(value)) &&
+          Number(value) >= 0 &&
+          Number(value) <= 100),
+      { message: "Укажите значение от 0 до 100" },
+    ),
   reportType: z.enum(["Article", "Barcode", "ProductType"]),
   isUnit: z.boolean().optional(),
 });
@@ -28,111 +68,355 @@ interface FiltersProps {
   defaultVisibleColumns?: Record<string, boolean>;
 }
 
-export default function Filters({ onFiltersChange, onColumnsChange = () => {}, availableColumns = {}, defaultVisibleColumns = {} }: FiltersProps) {
+const STORAGE_KEY = "abc_table_visibility_v2";
+
+const normalizeValue = (value: string | null) => {
+  if (!value || !value.trim()) {
+    return null;
+  }
+
+  return value.trim();
+};
+
+const getStoredVisibility = (
+  defaultVisibleColumns: Record<string, boolean>,
+) => {
+  if (typeof window === "undefined") {
+    return defaultVisibleColumns;
+  }
+
+  try {
+    const rawValue = window.localStorage.getItem(STORAGE_KEY);
+
+    if (!rawValue) {
+      return defaultVisibleColumns;
+    }
+
+    const parsedValue = JSON.parse(rawValue) as Record<string, boolean>;
+    return {
+      ...defaultVisibleColumns,
+      ...parsedValue,
+    };
+  } catch {
+    return defaultVisibleColumns;
+  }
+};
+
+const buildFocusedVisibility = (allColumns: Record<string, boolean>) =>
+  Object.fromEntries(
+    Object.keys(allColumns).map((key) => [
+      key,
+      FOCUSED_ABC_COLUMNS.includes(key as (typeof FOCUSED_ABC_COLUMNS)[number]),
+    ]),
+  );
+
+export default function Filters({
+  onFiltersChange,
+  onColumnsChange = () => undefined,
+  availableColumns = {},
+  defaultVisibleColumns = {},
+}: FiltersProps) {
   const form = useForm<FilterFormValues>({
     resolver: zodResolver(filterSchema),
     defaultValues: {
       tax: null,
       kpiManager: null,
       reportType: "Barcode",
-      isUnit: true,
+      isUnit: false,
     },
   });
 
-  const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>(defaultVisibleColumns);
+  const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>(
+    () => getStoredVisibility(defaultVisibleColumns),
+  );
 
   useEffect(() => {
     onColumnsChange(visibleColumns);
-    localStorage.setItem("abc_table_visibility", JSON.stringify(visibleColumns));
+
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(visibleColumns));
+    }
   }, [visibleColumns, onColumnsChange]);
 
-const onSubmit = (data: FilterFormValues) => {
-  console.log("[Filters] Submitting filters:", data);
-  onFiltersChange(data); // data.isUnit будет учитываться в fetchABCWithDate
-};
+  const visibleColumnsCount = useMemo(
+    () =>
+      Object.values(visibleColumns).filter((value) => value !== false).length,
+    [visibleColumns],
+  );
 
+  const reportTypeValue = useWatch({
+    control: form.control,
+    name: "reportType",
+  });
+
+  const onSubmit = (values: FilterFormValues) => {
+    onFiltersChange({
+      tax: normalizeValue(values.tax),
+      kpiManager: normalizeValue(values.kpiManager),
+      reportType: values.reportType,
+      isUnit: values.isUnit ?? false,
+    });
+  };
 
   const handleReset = () => {
-    form.reset({ tax: null, kpiManager: null, reportType: "Article", isUnit: false });
-    onFiltersChange({ tax: null, kpiManager: null, reportType: "Article", isUnit: false });
+    form.reset({
+      tax: null,
+      kpiManager: null,
+      reportType: "Barcode",
+      isUnit: false,
+    });
+
+    onFiltersChange({
+      tax: null,
+      kpiManager: null,
+      reportType: "Barcode",
+      isUnit: false,
+    });
+
     setVisibleColumns(defaultVisibleColumns);
   };
 
   return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col lg:flex-row lg:items-center gap-4 flex-wrap">
-        <div className="flex flex-col sm:flex-row gap-4 flex-wrap">
-          {["tax", "kpiManager"].map((fieldName) => (
-            <FormField key={fieldName} control={form.control} name={fieldName as "tax" | "kpiManager"} render={({ field }) => (
-              <FormItem className="flex-1 bg-white p-2 rounded-[20px] min-w-[170px] max-w-[200px]">
-                <FormLabel className="text-gray-500 pl-2">{fieldName === "tax" ? "Налоговая ставка" : "KPI менеджера"}</FormLabel>
-                <FormControl>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    max="100"
-                    placeholder="Пример: 22.11"
-                    value={field.value ?? ""}
-                    onChange={e => field.onChange(e.target.value)}
-                    className="h-[48px] rounded-3xl"
-                  />
-                </FormControl>
-                <FormMessage/>
-              </FormItem>
-            )}/>
-          ))}
+    <section className="space-y-4 rounded-[28px] border border-slate-200/80 bg-white p-5 shadow-[0_18px_48px_-34px_rgba(15,23,42,0.28)]">
+      <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+        <Settings2 className="h-4 w-4" />
+        Параметры отчета
+      </div>
 
-          <FormField control={form.control} name="reportType" render={({ field }) => (
-            <FormItem className="flex-1 bg-white p-2 rounded-[20px] min-w-[170px]">
-              <FormLabel className="text-gray-500 pl-2">Тип отчёта ABC</FormLabel>
-              <FormControl>
-                <Select onValueChange={field.onChange} value={field.value}>
-                  <SelectTrigger className="h-[48px] rounded-3xl px-3 bg-white border">
-                    <SelectValue placeholder="Выберите тип отчёта"/>
-                  </SelectTrigger>
-                  <SelectContent className="rounded-2xl bg-white shadow-lg">
-                    <SelectItem value="Article">По артикулу</SelectItem>
-                    <SelectItem value="Barcode">По баркоду</SelectItem>
-                    <SelectItem value="ProductType">По категории</SelectItem>
-                  </SelectContent>
-                </Select>
-              </FormControl>
-              <FormMessage/>
-            </FormItem>
-          )}/>
+      <div>
+        <h3 className="text-lg font-semibold text-slate-900">
+          Настройте срез ABC
+        </h3>
+        <p className="mt-1 text-sm text-slate-500">
+          Выберите тип отчета, режим показа и набор столбцов для удобного
+          анализа.
+        </p>
+      </div>
 
-          <FormField control={form.control} name="isUnit" render={({ field }) => (
-            <FormItem className="flex items-center gap-2 bg-white p-4 rounded-[20px] h-[96px]">
-              <Checkbox
-                id="unit-view"
-                checked={field.value ?? false}
-                onCheckedChange={field.onChange}
-              />
-              <FormLabel htmlFor="unit-view" className="text-sm text-gray-700 cursor-pointer">Поштучный отчёт</FormLabel>
-            </FormItem>
-          )}/>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2">
+            <FormField
+              control={form.control}
+              name="tax"
+              render={({ field }) => (
+                <FormItem className="rounded-[24px] border border-slate-200 bg-slate-50/80 p-4 shadow-sm">
+                  <FormLabel className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                    Налоговая ставка
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="100"
+                      placeholder="Например: 6"
+                      value={field.value ?? ""}
+                      onChange={(event) => field.onChange(event.target.value)}
+                      className="h-11 rounded-2xl border-slate-200 bg-white"
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    Используется для расчета налоговой части ABC-анализа.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-          <div className="flex flex-col justify-between p-2 h-[96px] w-[120px]">
-            <Button type="submit" className="h-9 rounded-3xl w-[100px]">Применить</Button>
-            <Button type="button" variant="outline" className="h-9 rounded-3xl w-[100px]" onClick={handleReset}>Сбросить</Button>
+            <FormField
+              control={form.control}
+              name="kpiManager"
+              render={({ field }) => (
+                <FormItem className="rounded-[24px] border border-slate-200 bg-slate-50/80 p-4 shadow-sm">
+                  <FormLabel className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                    KPI менеджера
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max="100"
+                      placeholder="Например: 12"
+                      value={field.value ?? ""}
+                      onChange={(event) => field.onChange(event.target.value)}
+                      className="h-11 rounded-2xl border-slate-200 bg-white"
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    Добавьте процент, если хотите учитывать KPI менеджера в
+                    расчете.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
           </div>
-        </div>
-      </form>
 
-      {availableColumns && Object.keys(availableColumns).length > 0 && (
-        <div className="mt-4">
-          <h4 className="font-semibold mb-2">Отображение столбцов</h4>
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2">
-            {Object.entries(availableColumns).map(([key, label]) => (
-              <label key={key} className="flex items-center gap-2 text-sm">
-                <Checkbox checked={visibleColumns[key]} onCheckedChange={(val) => setVisibleColumns(prev => ({ ...prev, [key]: Boolean(val) }))}/>
-                {label}
-              </label>
-            ))}
+          <div className="grid gap-4 2xl:grid-cols-[minmax(0,1fr)_320px]">
+            <FormField
+              control={form.control}
+              name="reportType"
+              render={({ field }) => (
+                <FormItem className="rounded-[24px] border border-slate-200 bg-slate-50/80 p-4 shadow-sm">
+                  <FormLabel className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                    Тип отчета
+                  </FormLabel>
+                  <FormControl>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <SelectTrigger className="h-11 rounded-2xl border-slate-200 bg-white text-sm">
+                        <SelectValue placeholder="Выберите тип отчета" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {ABC_REPORT_TYPE_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
+                  <FormDescription>
+                    Сейчас выбран режим:{" "}
+                    {getABCReportTypeLabel(reportTypeValue)}.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="isUnit"
+              render={({ field }) => (
+                <FormItem className="flex h-full flex-col justify-between rounded-[24px] border border-slate-200 bg-[linear-gradient(135deg,rgba(248,250,252,1),rgba(239,246,255,0.92))] p-4 shadow-sm">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white shadow-sm">
+                      <Sparkles className="h-4 w-4 text-blue-600" />
+                    </div>
+                    <div>
+                      <FormLabel className="text-sm font-semibold text-slate-900">
+                        Поштучный режим
+                      </FormLabel>
+                      <FormDescription className="mt-1 text-xs leading-5 text-slate-500">
+                        Переключает ABC-отчет на поштучный формат отображения
+                        данных.
+                      </FormDescription>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3">
+                    <div>
+                      <div className="text-sm font-medium text-slate-900">
+                        Учитывать поштучную детализацию
+                      </div>
+                      <div className="text-xs text-slate-500">
+                        Подходит для более детального анализа карточек товара.
+                      </div>
+                    </div>
+
+                    <Checkbox
+                      checked={field.value ?? false}
+                      onCheckedChange={(checked) =>
+                        field.onChange(Boolean(checked))
+                      }
+                      className="h-5 w-5 rounded-md"
+                    />
+                  </div>
+                </FormItem>
+              )}
+            />
           </div>
-        </div>
-      )}
-    </Form>
+
+          {Object.keys(availableColumns).length > 0 ? (
+            <div className="rounded-[24px] border border-slate-200 bg-[linear-gradient(180deg,rgba(248,250,252,0.95),rgba(255,255,255,1))] p-4 shadow-sm">
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                <div>
+                  <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">
+                    <LayoutTemplate className="h-4 w-4" />
+                    Видимость столбцов
+                  </div>
+                  <h4 className="mt-3 text-base font-semibold text-slate-900">
+                    Настройте состав таблицы
+                  </h4>
+                  <p className="mt-1 text-sm text-slate-500">
+                    Сейчас отображается {visibleColumnsCount} из{" "}
+                    {Object.keys(availableColumns).length} столбцов.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="rounded-2xl border-slate-200 bg-white"
+                    onClick={() =>
+                      setVisibleColumns(
+                        buildFocusedVisibility(defaultVisibleColumns),
+                      )
+                    }
+                  >
+                    Только ключевые
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="rounded-2xl border-slate-200 bg-white"
+                    onClick={() => setVisibleColumns(defaultVisibleColumns)}
+                  >
+                    Все столбцы
+                  </Button>
+                </div>
+              </div>
+
+              <div className="mt-4 grid max-h-[280px] gap-2 overflow-y-auto pr-1 sm:grid-cols-2 xl:grid-cols-2 2xl:grid-cols-3">
+                {Object.entries(availableColumns).map(([key, label]) => {
+                  const isChecked = visibleColumns[key] !== false;
+
+                  return (
+                    <label
+                      key={key}
+                      className={cn(
+                        "flex cursor-pointer items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm transition-colors",
+                        isChecked
+                          ? "border-blue-200 bg-blue-50/80 text-blue-900"
+                          : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
+                      )}
+                    >
+                      <span className="leading-5">{label}</span>
+                      <Checkbox
+                        checked={isChecked}
+                        onCheckedChange={(checked) =>
+                          setVisibleColumns((previous) => ({
+                            ...previous,
+                            [key]: Boolean(checked),
+                          }))
+                        }
+                        className="h-4 w-4 rounded-md"
+                      />
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
+          <div className="flex flex-wrap justify-end gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-2xl px-5"
+              onClick={handleReset}
+            >
+              Сбросить
+            </Button>
+            <Button type="submit" className="rounded-2xl px-5">
+              Применить
+            </Button>
+          </div>
+        </form>
+      </Form>
+    </section>
   );
 }

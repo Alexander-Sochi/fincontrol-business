@@ -24,11 +24,41 @@ export const fetchAccountsInformationData = async () => {
   }
 };
 
-export const sendAccountsInformationData = async (AccountBalancesData: AccountInformationsData[]) => {
+export const fetchCurrentAccountsBalance = async () => {
+  try {
+    const res = await fetch("/api/accountsInformation/current");
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      console.error("Balance API error:", data);
+      throw new Error(data?.error || "Ошибка получения баланса");
+    }
+
+    return data.totalBalance;
+  } catch (error: unknown) {
+    const message =
+      error instanceof Error
+        ? error.message
+        : "�� ������� �������� ������� ������";
+
+    console.error("fetchCurrentAccountsBalance:", error);
+    toast.error(message);
+    throw error;
+  }
+};
+
+export const sendAccountsInformationData = async (
+  AccountBalancesData: AccountInformationsData[],
+) => {
   let result = "success";
   try {
-    const filteredDataForPostRequest = AccountBalancesData.filter((element: AccountInformationsData) => element.id.split("-")[0] === "TEMP_ID");
-    const dataForPostRequest = filteredDataForPostRequest.map(({
+    const filteredDataForPostRequest = AccountBalancesData.filter(
+      (element: AccountInformationsData) =>
+        element.id.split("-")[0] === "TEMP_ID",
+    );
+    const dataForPostRequest = filteredDataForPostRequest.map(
+      ({
         name,
         bankName,
         bic,
@@ -37,21 +67,24 @@ export const sendAccountsInformationData = async (AccountBalancesData: AccountIn
         remainder,
         balanceDate,
         isDeleted,
-    }: AccountInformationsData) => {
-      const id = Guid.create().toString();
-      return {
-        id,
-        name,
-        bankName,
-        bic,
-        correspondentAccount,
-        accountNumber,
-        remainder,
-        balanceDate,
-        isDeleted,
-      }
-    });
-    const dataForPutRequest = AccountBalancesData.filter((element) => element.id.split("-")[0] !== "TEMP_ID");
+      }: AccountInformationsData) => {
+        const id = Guid.create().toString();
+        return {
+          id,
+          name,
+          bankName,
+          bic,
+          correspondentAccount,
+          accountNumber,
+          remainder,
+          balanceDate,
+          isDeleted,
+        };
+      },
+    );
+    const dataForPutRequest = AccountBalancesData.filter(
+      (element) => element.id.split("-")[0] !== "TEMP_ID",
+    );
 
     if (dataForPutRequest.length) {
       try {
@@ -60,12 +93,12 @@ export const sendAccountsInformationData = async (AccountBalancesData: AccountIn
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify(dataForPutRequest)
+          body: JSON.stringify(dataForPutRequest),
         });
 
         if (!resPut.ok) {
           console.error("PUT request failed with status:", resPut.status);
-          result = 'error';
+          result = "error";
           throw new Error("Не удалось обновить существующие записи.");
         }
       } catch (putError) {
@@ -81,12 +114,12 @@ export const sendAccountsInformationData = async (AccountBalancesData: AccountIn
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify(dataForPostRequest)
+          body: JSON.stringify(dataForPostRequest),
         });
 
         if (!resPost.ok) {
           console.error("POST request failed with status:", resPost.status);
-          result = 'error';
+          result = "error";
           throw new Error("Не удалось создать новые записи.");
         }
       } catch (postError) {
@@ -98,10 +131,10 @@ export const sendAccountsInformationData = async (AccountBalancesData: AccountIn
     toast.success("Данные успешно сохранены!");
   } catch (error) {
     console.error("sendAccountBalances: ", error);
-    result = 'error';
+    result = "error";
     toast.error("Не удалось сохранить изменения.");
     throw error;
   } finally {
     return result;
   }
-}
+};

@@ -30,6 +30,7 @@ export default function ProfitAndLossTable({
     "operatingProfitMargin",
     "netProfitMargin",
   ];
+  const tableMinWidth = Math.max(920, 320 + columns.length * 140);
 
   /* ===================== SPARK CHART ===================== */
   const SparkChart = ({ rowData }: { rowData: TreeNode }) => {
@@ -153,7 +154,7 @@ export default function ProfitAndLossTable({
       <div
         className={cn(
           textColorClass,
-          "text-base tabular-nums w-full truncate px-4 py-2 text-right"
+          "w-full truncate px-3 py-2 text-right text-sm tabular-nums 2xl:px-4 2xl:text-base"
         )}
       >
         {formattedValue}
@@ -207,7 +208,7 @@ const nameTemplate = (rowData: TreeNode) => {
           )}
         </span>
 
-        <span className="truncate text-[16px] text-slate-600">
+        <span className="truncate text-[15px] text-slate-600 2xl:text-[16px]">
           {rowData.data?.expense}
         </span>
       </div>
@@ -236,14 +237,16 @@ const nameTemplate = (rowData: TreeNode) => {
   /* ===================== RENDER ===================== */
 
   return (
-    <TreeTable
-      scrollable
-      value={nodes}
-      expandedKeys={expandedKeys}
-      onToggle={(e) => setExpandedKeys(e.value)}
-      rowClassName={rowClassName}
-      className="w-full"
-    >
+    <div className="overflow-x-auto">
+      <TreeTable
+        scrollable
+        value={nodes}
+        expandedKeys={expandedKeys}
+        onToggle={(e) => setExpandedKeys(e.value)}
+        rowClassName={rowClassName}
+        tableStyle={{ minWidth: `${tableMinWidth}px` }}
+        className="w-full min-w-max"
+      >
       <Column
         field="expense"
         body={nameTemplate}
@@ -253,7 +256,7 @@ const nameTemplate = (rowData: TreeNode) => {
             {columns.length > 1 && <span className="w-[60px] text-center text-xs">Тренд</span>}
           </div>
         }
-        className="w-[360px]"
+        className="w-[320px] 2xl:w-[360px]"
       />
 
       {columns.map((col, i) => (
@@ -262,9 +265,10 @@ const nameTemplate = (rowData: TreeNode) => {
           field={col}
           header={col}
           body={valueTemplate}
-          className="w-[160px]"
+          className="w-[140px] 2xl:w-[160px]"
         />
       ))}
-    </TreeTable>
+      </TreeTable>
+    </div>
   );
 }

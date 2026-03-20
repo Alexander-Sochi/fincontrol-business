@@ -3,8 +3,16 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import {
   Select,
   SelectContent,
@@ -12,10 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { AdditionalDataTransaction } from "@/types/types";
-import { useState } from "react";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Label } from "@/components/ui/label";
+import type { AdditionalDataTransaction } from "@/types/types";
 
 const filterSchema = z.object({
   accountId: z.string().nullable(),
@@ -48,43 +53,36 @@ const MONTHS = [
   { value: "12", label: "Декабрь" },
 ];
 
-const RADIO_BUTTONS = [
-  "По статьям",
-  "По видам деятельности",
-  "По счетам",
-  "По контрагентам",
-  "По проектам",
-  "Аналитика",
-];
-
 export default function Filters({
   additionalData,
   onFiltersChange,
-  currentFilters
+  currentFilters,
 }: FiltersProps) {
-  const [activeButton, setActiveButton] = useState<string>(RADIO_BUTTONS[0]);
   const form = useForm<FilterFormValues>({
     resolver: zodResolver(filterSchema),
     defaultValues: {
       accountId: currentFilters.accountId || null,
       month: currentFilters.month || null,
-    }
+    },
   });
 
-  const activeFilter = Object.entries(currentFilters).find(([, value]) => value !== null)?.[0];
+  const activeFilter = Object.entries(currentFilters).find(
+    ([, value]) => value !== null,
+  )?.[0];
 
-  function onSubmit(data: FilterFormValues) {
+  const onSubmit = (data: FilterFormValues) => {
     onFiltersChange({
-      accountId: data.accountId === 'all' ? null : data.accountId,
-      month: data.month === 'all' ? null : data.month,
+      accountId: data.accountId === "all" ? null : data.accountId,
+      month: data.month === "all" ? null : data.month,
     });
-  }
+  };
 
   const handleReset = () => {
     form.reset({
       accountId: null,
       month: null,
     });
+
     onFiltersChange({
       accountId: null,
       month: null,
@@ -92,114 +90,103 @@ export default function Filters({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="p-3 rounded-[30px] inline-block max-w-[240px] sm:min-w-full lg:min-w-fit">
-        <Form {...form}>
-          <form
-            onSubmit={form.handleSubmit(onSubmit)}
-            className="flex flex-col lg:flex-row lg:items-center gap-4 md:gap-3"
-          >
-            <div className="flex flex-col sm:flex-row gap-4 md:gap-3 flex-wrap">
-              <FormField
-                control={form.control}
-                name="accountId"
-                render={({ field }) => (
-                  <FormItem className="flex-1 bg-white p-2 rounded-[20px] min-w-[170px] max-w-[200px] sm:max-w-[170px]">
-                    <FormLabel className="text-gray-500 pl-2">Счет:</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      value={field.value || "all"}
-                      disabled={!!activeFilter && activeFilter !== 'accountId'}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="h-[48px] rounded-3xl pt-[8px]">
-                          <SelectValue placeholder="Расчетный счет" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="all">Все счета</SelectItem>
-                        {additionalData.accounts?.map((account) => (
-                          <SelectItem key={account.id} value={account.id}>{account.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="month"
-                render={({ field }) => (
-                  <FormItem className="flex-1 bg-white p-2 rounded-[20px] min-w-[170px] max-w-[200px] sm:max-w-[170px]">
-                    <FormLabel className="text-gray-500 pl-2">Месяц:</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      value={field.value || "all"}
-                      disabled={!!activeFilter && activeFilter !== 'month'}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="h-[48px] rounded-3xl pt-[8px]">
-                          <SelectValue placeholder="Выберите месяц" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="all">Все месяцы</SelectItem>
-                        {MONTHS.map((month) => (
-                          <SelectItem key={month.value} value={month.label.toLowerCase()}>
-                            {month.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div className="flex flex-col justify-between p-2 h-[96px] w-[120px]">
-                <Button type="submit" className="h-9 rounded-3xl pb-2 w-[100px]">
-                  Применить
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-9 rounded-3xl w-[100px]"
-                  onClick={handleReset}
-                >
-                  Сбросить
-                </Button>
-              </div>
-            </div>
-          </form>
-        </Form>
+    <div className="rounded-[24px] border border-slate-200/80 bg-white px-4 py-4 shadow-[0_16px_36px_-30px_rgba(15,23,42,0.22)]">
+      <div className="mb-4">
+        <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+          <SlidersHorizontal className="h-4 w-4" />
+          Фильтры
+        </div>
+        <div className="mt-2 text-sm text-slate-500">
+          Уточните отчет по счету или конкретному месяцу.
+        </div>
       </div>
-      <RadioGroup
-        defaultValue={RADIO_BUTTONS[0]}
-        onValueChange={setActiveButton}
-        className="flex flex-wrap items-center gap-1 border-t-2 border-slate-200 px-3 pt-2"
-      >
-        {RADIO_BUTTONS.map((btn) => (
-          <div
-            key={btn}
-            onClick={() => setActiveButton(btn)}
-            className={`${
-              activeButton === btn ? "bg-primary text-white" : "bg-gray-200 text-slate-500"
-            } flex cursor-pointer items-center rounded-3xl px-5 py-4`}
-          >
-            <RadioGroupItem
-              value={btn}
-              id={btn}
-              checked={activeButton === btn}
-              className="hidden"
+
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] 2xl:items-end">
+            <FormField
+              control={form.control}
+              name="accountId"
+              render={({ field }) => (
+                <FormItem className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3">
+                  <FormLabel className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                    Счет
+                  </FormLabel>
+                  <Select
+                    onValueChange={field.onChange}
+                    value={field.value || "all"}
+                    disabled={!!activeFilter && activeFilter !== "accountId"}
+                  >
+                    <FormControl>
+                      <SelectTrigger className="mt-2 h-11 rounded-2xl border-slate-200 bg-white">
+                        <SelectValue placeholder="Расчетный счет" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="all">Все счета</SelectItem>
+                      {additionalData.accounts?.map((account) => (
+                        <SelectItem key={account.id} value={account.id}>
+                          {account.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
-            <Label htmlFor={btn} className="cursor-pointer">
-              {btn}
-            </Label>
+
+            <FormField
+              control={form.control}
+              name="month"
+              render={({ field }) => (
+                <FormItem className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3">
+                  <FormLabel className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                    Месяц
+                  </FormLabel>
+                  <Select
+                    onValueChange={field.onChange}
+                    value={field.value || "all"}
+                    disabled={!!activeFilter && activeFilter !== "month"}
+                  >
+                    <FormControl>
+                      <SelectTrigger className="mt-2 h-11 rounded-2xl border-slate-200 bg-white">
+                        <SelectValue placeholder="Выберите месяц" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="all">Все месяцы</SelectItem>
+                      {MONTHS.map((month) => (
+                        <SelectItem
+                          key={month.value}
+                          value={month.label.toLowerCase()}
+                        >
+                          {month.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <div className="flex flex-wrap gap-2 xl:justify-end">
+              <Button type="submit" className="h-11 rounded-2xl px-5">
+                Применить
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 rounded-2xl px-5"
+                onClick={handleReset}
+              >
+                Сбросить
+              </Button>
+            </div>
           </div>
-        ))}
-      </RadioGroup>
+        </form>
+      </Form>
     </div>
   );
-} 
+}

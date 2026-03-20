@@ -1,13 +1,13 @@
-"use client"
+"use client";
 
-import * as React from "react"
+import * as React from "react";
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
 const Table = React.forwardRef<
   HTMLTableElement,
   React.HTMLAttributes<HTMLTableElement>
->(({ className, ...props }, ref) => {
+>(({ className, style, ...props }, ref) => {
   const topScrollRef = React.useRef<HTMLDivElement>(null);
   const bottomScrollRef = React.useRef<HTMLDivElement>(null);
   const tableRef = React.useRef<HTMLTableElement>(null);
@@ -15,11 +15,12 @@ const Table = React.forwardRef<
   const [tableWidth, setTableWidth] = React.useState(0);
   const [containerWidth, setContainerWidth] = React.useState(0);
   const [availableHeight, setAvailableHeight] = React.useState<number | null>(null);
+  const [hasHorizontalOverflow, setHasHorizontalOverflow] = React.useState(false);
   const isScrollingSyncRef = React.useRef(false);
 
   React.useImperativeHandle(ref, () => tableRef.current!);
 
-  const shouldFillHeight = className?.includes('table-fill-height');
+  const shouldFillHeight = className?.includes("table-fill-height");
 
   const calculateAvailableHeight = React.useCallback(() => {
     if (!shouldFillHeight || !containerRef.current) return;
@@ -27,73 +28,79 @@ const Table = React.forwardRef<
     const containerRect = containerRef.current.getBoundingClientRect();
     const viewportHeight = window.innerHeight;
     const availableSpace = viewportHeight - containerRect.top - 44;
-    
+
     setAvailableHeight(Math.max(400, availableSpace));
   }, [shouldFillHeight]);
 
   React.useEffect(() => {
-    if (shouldFillHeight) {
+    if (!shouldFillHeight) return;
+
+    calculateAvailableHeight();
+
+    const handleResize = () => {
       calculateAvailableHeight();
-      
-      const handleResize = () => {
-        calculateAvailableHeight();
-      };
+    };
 
-      window.addEventListener('resize', handleResize);
-      const observer = new MutationObserver(() => {
-        setTimeout(calculateAvailableHeight, 100);
-      });
+    window.addEventListener("resize", handleResize);
 
-      if (containerRef.current) {
-        observer.observe(document.body, {
-          childList: true,
-          subtree: true,
-          attributes: true,
-          attributeFilter: ['style', 'class']
-        });
-      }
+    const observer = new MutationObserver(() => {
+      setTimeout(calculateAvailableHeight, 100);
+    });
 
-      return () => {
-        window.removeEventListener('resize', handleResize);
-        observer.disconnect();
-      };
-    }
-  }, [shouldFillHeight, calculateAvailableHeight]);
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["style", "class"],
+    });
+
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      observer.disconnect();
+    };
+  }, [calculateAvailableHeight, shouldFillHeight]);
 
   const updateSizes = React.useCallback(() => {
-    if (tableRef.current && bottomScrollRef.current) {
-      const newTableWidth = tableRef.current.scrollWidth;
-      const newContainerWidth = bottomScrollRef.current.clientWidth;
-      if (newTableWidth !== tableWidth || newContainerWidth !== containerWidth) {
-        setTableWidth(newTableWidth);
-        setContainerWidth(newContainerWidth);
-        requestAnimationFrame(() => {
-          const topScroll = topScrollRef.current;
-          const bottomScroll = bottomScrollRef.current;
+    if (!tableRef.current || !bottomScrollRef.current) return;
 
-          if (topScroll && bottomScroll) {
-            const currentScrollLeft = bottomScroll.scrollLeft;
-            const topScrollChild = topScroll.firstElementChild as HTMLElement;
-            if (topScrollChild) {
-              topScrollChild.style.width = `${newTableWidth}px`;
-            }
+    const newTableWidth = tableRef.current.scrollWidth;
+    const newContainerWidth = bottomScrollRef.current.clientWidth;
 
-            if (currentScrollLeft > 0) {
-              isScrollingSyncRef.current = true;
-              topScroll.scrollLeft = currentScrollLeft;
-              isScrollingSyncRef.current = false;
-            }
-          }
-        });
-      }
+    setHasHorizontalOverflow(newTableWidth > newContainerWidth + 1);
+
+    if (newTableWidth !== tableWidth) {
+      setTableWidth(newTableWidth);
     }
-  }, [tableWidth, containerWidth]);
+
+    if (newContainerWidth !== containerWidth) {
+      setContainerWidth(newContainerWidth);
+    }
+
+    requestAnimationFrame(() => {
+      const topScroll = topScrollRef.current;
+      const bottomScroll = bottomScrollRef.current;
+
+      if (!topScroll || !bottomScroll) return;
+
+      const topScrollChild = topScroll.firstElementChild as HTMLElement | null;
+      if (topScrollChild) {
+        topScrollChild.style.width = `${newTableWidth}px`;
+      }
+
+      const currentScrollLeft = bottomScroll.scrollLeft;
+      if (currentScrollLeft > 0) {
+        isScrollingSyncRef.current = true;
+        topScroll.scrollLeft = currentScrollLeft;
+        isScrollingSyncRef.current = false;
+      }
+    });
+  }, [containerWidth, tableWidth]);
 
   React.useEffect(() => {
     const resizeObserver = new ResizeObserver(() => {
       requestAnimationFrame(updateSizes);
     });
-    
+
     const mutationObserver = new MutationObserver(() => {
       setTimeout(() => {
         requestAnimationFrame(updateSizes);
@@ -106,7 +113,7 @@ const Table = React.forwardRef<
         attributes: true,
         childList: true,
         subtree: true,
-        attributeFilter: ['style', 'class']
+        attributeFilter: ["style", "class"],
       });
     }
 
@@ -126,12 +133,15 @@ const Table = React.forwardRef<
     const topScroll = topScrollRef.current;
     const bottomScroll = bottomScrollRef.current;
 
-    const handleScroll = (e: Event) => {
+    const handleScroll = (event: Event) => {
       if (isScrollingSyncRef.current) return;
-      const target = e.target as HTMLElement;
+
+      const target = event.target as HTMLElement;
       const currentPosition = target.scrollLeft;
       const maxScrollLeft = target.scrollWidth - target.clientWidth;
+
       isScrollingSyncRef.current = true;
+
       try {
         if (target === topScroll && bottomScroll) {
           bottomScroll.scrollLeft = Math.min(Math.max(currentPosition, 0), maxScrollLeft);
@@ -145,59 +155,60 @@ const Table = React.forwardRef<
       }
     };
 
-    topScroll?.addEventListener('scroll', handleScroll, { passive: true });
-    bottomScroll?.addEventListener('scroll', handleScroll, { passive: true });
+    topScroll?.addEventListener("scroll", handleScroll, { passive: true });
+    bottomScroll?.addEventListener("scroll", handleScroll, { passive: true });
 
     return () => {
-      topScroll?.removeEventListener('scroll', handleScroll);
-      bottomScroll?.removeEventListener('scroll', handleScroll);
+      topScroll?.removeEventListener("scroll", handleScroll);
+      bottomScroll?.removeEventListener("scroll", handleScroll);
     };
   }, []);
 
-  const showTopScroll = false;
+  const resolvedMinWidth = tableWidth > 0 || containerWidth > 0
+    ? Math.max(tableWidth, containerWidth)
+    : undefined;
 
   return (
-    <div 
+    <div
       ref={containerRef}
-      className="flex flex-col w-full"
-      style={shouldFillHeight && availableHeight ? { minHeight: `${availableHeight}px` } : undefined}
+      className="flex w-full min-w-0 flex-col"
+      style={
+        shouldFillHeight && availableHeight
+          ? { minHeight: `${availableHeight}px` }
+          : undefined
+      }
     >
-      <div
-        ref={topScrollRef}
-        className={`overflow-x-auto h-4 mb-2 scrollbar-thin ${
-          showTopScroll ? 'visible' : 'invisible'
-        }`}
-        style={{ 
-          opacity: showTopScroll ? 1 : 0,
-          transition: 'opacity 0.2s'
-        }}
-      >
-        <div style={{ width: tableWidth, height: 1 }} />
-      </div>
+      {hasHorizontalOverflow ? (
+        <div ref={topScrollRef} className="mb-2 h-4 overflow-x-auto scrollbar-thin">
+          <div style={{ width: tableWidth, height: 1 }} />
+        </div>
+      ) : null}
 
       <div
         ref={bottomScrollRef}
-        className={`overflow-x-auto scrollbar-thin ${shouldFillHeight ? 'flex-1 overflow-y-auto' : ''}`}
+        className={`w-full max-w-full overflow-x-auto scrollbar-thin ${
+          shouldFillHeight ? "flex-1 overflow-y-auto" : ""
+        }`}
       >
         <table
           ref={tableRef}
-          className={cn("w-full caption-bottom text-sm", className)}
-          style={{ minWidth: Math.max(tableWidth, containerWidth) }}
+          className={cn("min-w-full caption-bottom text-sm", className)}
+          style={resolvedMinWidth ? { ...style, minWidth: resolvedMinWidth } : style}
           {...props}
         />
       </div>
     </div>
   );
 });
-Table.displayName = "Table"
+Table.displayName = "Table";
 
 const TableHeader = React.forwardRef<
   HTMLTableSectionElement,
   React.HTMLAttributes<HTMLTableSectionElement>
 >(({ className, ...props }, ref) => (
   <thead ref={ref} className={cn("[&_tr]:border-b", className)} {...props} />
-))
-TableHeader.displayName = "TableHeader"
+));
+TableHeader.displayName = "TableHeader";
 
 const TableBody = React.forwardRef<
   HTMLTableSectionElement,
@@ -208,8 +219,8 @@ const TableBody = React.forwardRef<
     className={cn("[&_tr:last-child]:border-0", className)}
     {...props}
   />
-))
-TableBody.displayName = "TableBody"
+));
+TableBody.displayName = "TableBody";
 
 const TableFooter = React.forwardRef<
   HTMLTableSectionElement,
@@ -219,12 +230,12 @@ const TableFooter = React.forwardRef<
     ref={ref}
     className={cn(
       "border-t bg-muted/50 font-medium [&>tr]:last:border-b-0",
-      className
+      className,
     )}
     {...props}
   />
-))
-TableFooter.displayName = "TableFooter"
+));
+TableFooter.displayName = "TableFooter";
 
 const TableRow = React.forwardRef<
   HTMLTableRowElement,
@@ -234,12 +245,12 @@ const TableRow = React.forwardRef<
     ref={ref}
     className={cn(
       "border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted",
-      className
+      className,
     )}
     {...props}
   />
-))
-TableRow.displayName = "TableRow"
+));
+TableRow.displayName = "TableRow";
 
 const TableHead = React.forwardRef<
   HTMLTableCellElement,
@@ -248,13 +259,13 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      "h-10 px-2 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
-      className
+      "h-10 min-w-[120px] whitespace-nowrap px-3 py-3 text-left align-middle text-xs font-medium text-muted-foreground sm:min-w-[140px] sm:px-4 [&:has([role=checkbox])]:min-w-[64px] [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+      className,
     )}
     {...props}
   />
-))
-TableHead.displayName = "TableHead"
+));
+TableHead.displayName = "TableHead";
 
 const TableCell = React.forwardRef<
   HTMLTableCellElement,
@@ -263,13 +274,13 @@ const TableCell = React.forwardRef<
   <td
     ref={ref}
     className={cn(
-      "p-2 align-middle [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px] min-w-[160px] items-center",
-      className
+      "min-w-[120px] p-3 align-middle text-sm sm:min-w-[140px] sm:p-4 [&:has([role=checkbox])]:min-w-[64px] [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+      className,
     )}
     {...props}
   />
-))
-TableCell.displayName = "TableCell"
+));
+TableCell.displayName = "TableCell";
 
 const TableCaption = React.forwardRef<
   HTMLTableCaptionElement,
@@ -280,8 +291,8 @@ const TableCaption = React.forwardRef<
     className={cn("mt-4 text-sm text-muted-foreground", className)}
     {...props}
   />
-))
-TableCaption.displayName = "TableCaption"
+));
+TableCaption.displayName = "TableCaption";
 
 export {
   Table,
@@ -292,4 +303,4 @@ export {
   TableRow,
   TableCell,
   TableCaption,
-}
+};

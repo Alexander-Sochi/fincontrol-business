@@ -124,7 +124,7 @@ export default function LoginForm() {
             focus:ring-2 focus:ring-indigo-400/40
           "
         >
-          Войти в FIN Control
+          Войти в ФинТандем
         </Button>
 
         {/* Register */}

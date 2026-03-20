@@ -34,7 +34,7 @@ export const fetchABCWithDate = async (
       kpiManager: filters.kpiManager ?? "0",
       view: filters.isUnit ? "Unit" : "Default",
     });
-    console.log("[fetchABCWithDate] Params:", params.toString());
+
 
     const res = await fetch(`/api/abc/${reportType}?${params.toString()}`, {
       method: "GET",

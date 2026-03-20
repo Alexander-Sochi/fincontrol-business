@@ -46,7 +46,7 @@ export default function SimpleTable({
   });
 
   return (
-   <Table className="w-full text-sm">
+   <Table className="w-full text-xs sm:text-sm">
   <TableBody>
     {data.length ? (
       table.getRowModel().rows.map((row) => (

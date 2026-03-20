@@ -26,7 +26,7 @@ export default function DatePicker({ field }: DatePickerProps) {
       <PopoverTrigger asChild>
         <Button
           variant="outline"
-          className="w-[160px] justify-between rounded-3xl text-left font-normal"
+          className="w-full justify-between rounded-3xl text-left font-normal sm:w-[160px]"
         >
           {field.value ? (
             format(field.value, "dd.MM.yyyy", { locale: ru })
@@ -37,10 +37,7 @@ export default function DatePicker({ field }: DatePickerProps) {
         </Button>
       </PopoverTrigger>
 
-      <PopoverContent
-        align="start"
-        className="p-0 w-auto"
-      >
+      <PopoverContent align="start" className="w-auto max-w-[calc(100vw-2rem)] p-0">
         <Calendar
           mode="single"
           selected={field.value ?? undefined}

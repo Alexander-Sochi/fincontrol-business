@@ -1,97 +1,167 @@
 "use client";
 
 import Link from "next/link";
-import Cookies from "js-cookie";
-import { COOKIE_NAMES } from '@/lib/cookieNames';
-import { Button } from "../ui/button";
-import { LogOutIcon } from "lucide-react";
-import { PAGES_HEADER } from "../../data/pages";
 import { useEffect, useState } from "react";
-import { useRouter, usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import Cookies from "js-cookie";
+import { Bell, ChevronDown, LogOut, Menu, Settings } from "lucide-react";
+
+import { Button } from "../ui/button";
+import { PAGES_HEADER } from "../../data/pages";
+
 import { useStore } from "@/store/store";
+import { fetchCurrentAccountsBalance } from "@/lib/balances";
+import { COOKIE_NAMES } from "@/lib/cookieNames";
+import { useSideBar } from "@/providers/SideBarContext/SideBarContext";
 
 export default function Header() {
   const [, setIsLoading] = useState(true);
+
   const { fetchProfileData, removeProfileData } = useStore();
   const profileData = useStore((state) => state.profileData);
-  const router = useRouter();
+  const { isOpen, toggleSideBar } = useSideBar();
+
   const pathName = usePathname();
+  const router = useRouter();
+
+  const [currentBalance, setCurrentBalance] = useState<number | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const isAuthPage = pathName === "/login" || pathName === "/register";
 
   useEffect(() => {
-    if (isAuthPage) removeProfileData();
-  }, [isAuthPage]);
+    if (isAuthPage) {
+      removeProfileData();
+    }
+  }, [isAuthPage, removeProfileData]);
 
   useEffect(() => {
     if (isAuthPage) return;
+
     const fetchData = async () => {
       setIsLoading(true);
       await fetchProfileData().finally(() => setIsLoading(false));
     };
-    fetchData();
+
+    void fetchData();
+  }, [fetchProfileData, isAuthPage]);
+
+  useEffect(() => {
+    if (isAuthPage) return;
+
+    const loadBalance = async () => {
+      try {
+        const balance = await fetchCurrentAccountsBalance();
+        setCurrentBalance(balance);
+      } catch (error) {
+        console.error("Ошибка при загрузке баланса:", error);
+      }
+    };
+
+    void loadBalance();
   }, [isAuthPage]);
 
-  const handleLogout = () => {
-    (async () => {
-      removeProfileData();
-      try {
-        await fetch('/api/auth/logout', { method: 'POST' });
-      } catch (e) {
-        console.error('Logout fetch failed', e);
-      }
 
-      Cookies.remove(COOKIE_NAMES.ACCESS, { path: "/" });
-      Cookies.remove(COOKIE_NAMES.REFRESH, { path: "/" });
-      Cookies.remove(COOKIE_NAMES.EXPIRES, { path: "/" });
+  const handleLogout = async () => {
+    removeProfileData();
+    setMenuOpen(false);
 
-      router.push('/login');
-      router.refresh();
-    })();
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch (error) {
+      console.error("Logout fetch failed", error);
+    }
+
+    Cookies.remove(COOKIE_NAMES.ACCESS, { path: "/" });
+    Cookies.remove(COOKIE_NAMES.REFRESH, { path: "/" });
+    Cookies.remove(COOKIE_NAMES.EXPIRES, { path: "/" });
+
+    router.push("/login");
+    router.refresh();
   };
 
   if (isAuthPage) return null;
 
   return (
-    <header className="sticky top-4 z-50 w-full px-4">
-      <div className="flex justify-end items-center
-                      bg-white/30 backdrop-blur-md
-                      rounded-2xl px-4 py-2">
+    <header className="sticky top-4 z-50 flex w-full justify-center px-3 sm:justify-end sm:px-6">
+      <div className="flex w-full max-w-full flex-wrap items-center gap-3 rounded-2xl border border-white/20 bg-white/40 px-4 py-2.5 shadow-lg shadow-black/5 backdrop-blur-xl sm:w-auto sm:flex-nowrap sm:gap-5 sm:px-5">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          onClick={toggleSideBar}
+          className="h-10 w-10 shrink-0 rounded-xl lg:hidden"
+          aria-label={isOpen ? "Закрыть меню" : "Открыть меню"}
+        >
+          <Menu size={18} />
+        </Button>
+
         {profileData ? (
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center
-                            rounded-full
-                            bg-gradient-to-br from-indigo-500 to-purple-500
-                            text-white font-semibold text-lg">
-              {profileData.FirstName?.charAt(0)}
+          <>
+            <div className="min-w-0 flex-1 leading-tight sm:flex-none sm:text-right">
+              <p className="truncate text-left text-[10px] font-bold uppercase tracking-widest text-slate-400 sm:text-right">
+                {profileData.CompanyName || "Загрузка..."}
+              </p>
+
+              {currentBalance !== null ? (
+                <p className="text-left text-lg font-black text-slate-900 sm:text-right sm:text-xl">
+                  {currentBalance.toLocaleString("ru-RU")} ₽
+                </p>
+              ) : (
+                <div className="h-5 w-24 animate-pulse rounded bg-slate-200/60 sm:ml-auto" />
+              )}
             </div>
-            <div className="hidden sm:flex flex-col leading-tight">
-              <span className="text-sm font-semibold">
-                {profileData.LastName} {profileData.FirstName?.charAt(0)}.
-              </span>
-              <span className="text-xs text-gray-500">
-                {profileData.Email}
-              </span>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleLogout}
-              className="flex items-center gap-1 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-md transition"
-            >
-              <LogOutIcon className="h-4 w-4" />
-              Выйти
-            </Button>
-          </div>
-        ) : (
-          <div className="flex gap-2">
-            {PAGES_HEADER.map((page, idx) => (
-              <Button 
-                key={idx} 
-                asChild 
-                variant="ghost" 
-                size="sm"
+
+            <div className="ml-auto flex items-center gap-2 sm:gap-3">
+              <button
+                type="button"
+                className="relative rounded-lg p-2 transition hover:bg-slate-100"
+                aria-label="Уведомления"
               >
+                <Bell size={18} />
+                <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-red-500" />
+              </button>
+
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen((prev) => !prev)}
+                  className="flex items-center gap-2 rounded-xl py-1 pl-2 pr-1 transition hover:bg-slate-100"
+                >
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 via-blue-500 to-cyan-500 text-sm font-bold text-white">
+                    {profileData.CompanyName?.[0] || "U"}
+                  </div>
+
+                  <ChevronDown size={16} className="text-slate-500" />
+                </button>
+
+                {menuOpen ? (
+                  <div className="absolute right-0 mt-2 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
+                    <Link
+                      href="/settings/profile"
+                      className="flex items-center gap-2 px-4 py-3 text-sm transition hover:bg-slate-50"
+                    >
+                      <Settings size={16} />
+                      Кабинет
+                    </Link>
+
+                    <button
+                      type="button"
+                      className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm transition hover:bg-slate-50"
+                      onClick={handleLogout}
+                    >
+                      <LogOut size={16} />
+                      Выйти
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="flex flex-1 flex-wrap justify-end gap-2 sm:flex-none">
+            {PAGES_HEADER.map((page) => (
+              <Button key={page.path} asChild variant="ghost" size="sm">
                 <Link href={`/${page.path}`}>{page.name}</Link>
               </Button>
             ))}

@@ -9,10 +9,6 @@ import DatePicker from "@/components/DatePicker/DatePicker";
 import { Form, FormField, FormItem, FormLabel } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
 
-// =========================================================
-// Схема валидации
-// =========================================================
-
 const dateRangeSchema = z
   .object({
     dateFrom: z.date().nullable(),
@@ -23,12 +19,13 @@ const dateRangeSchema = z
       if (data.dateFrom && data.dateTo) {
         return data.dateFrom <= data.dateTo;
       }
+
       return true;
     },
     {
       message: "Дата начала должна быть меньше или равна дате окончания",
       path: ["dateFrom"],
-    }
+    },
   );
 
 type DateRangeFormValues = z.infer<typeof dateRangeSchema>;
@@ -36,10 +33,6 @@ type DateRangeFormValues = z.infer<typeof dateRangeSchema>;
 interface DateRangeFilterProps {
   onDateRangeChange: (dateFrom: Date | null, dateTo: Date | null) => void;
 }
-
-// =========================================================
-// Компонент
-// =========================================================
 
 export default function DateRangeFilter({
   onDateRangeChange,
@@ -55,10 +48,6 @@ export default function DateRangeFilter({
 
   const [activePreset, setActivePreset] = useState<string | null>(null);
 
-  // =========================================================
-  // Общий setter диапазона
-  // =========================================================
-
   const setRange = (from: Date, to: Date, presetKey?: string) => {
     form.setValue("dateFrom", from);
     form.setValue("dateTo", to);
@@ -66,14 +55,10 @@ export default function DateRangeFilter({
     setActivePreset(presetKey ?? null);
   };
 
-  // =========================================================
-  // Пресеты
-  // =========================================================
-
-  const daysAgo = (d: number, key: string) => {
+  const daysAgo = (days: number, key: string) => {
     const to = new Date();
     const from = new Date();
-    from.setDate(to.getDate() - d);
+    from.setDate(to.getDate() - days);
     setRange(from, to, key);
   };
 
@@ -87,7 +72,7 @@ export default function DateRangeFilter({
     setRange(
       new Date(now.getFullYear(), now.getMonth() - 1, 1),
       new Date(now.getFullYear(), now.getMonth(), 0),
-      "lastMonth"
+      "lastMonth",
     );
   };
 
@@ -95,24 +80,24 @@ export default function DateRangeFilter({
 
   const thisQuarter = () => {
     const now = new Date();
-    const q = getQuarter(now);
-    setRange(new Date(now.getFullYear(), q * 3, 1), now, "thisQuarter");
+    const quarter = getQuarter(now);
+    setRange(new Date(now.getFullYear(), quarter * 3, 1), now, "thisQuarter");
   };
 
   const lastQuarter = () => {
     const now = new Date();
-    let q = getQuarter(now) - 1;
+    let quarter = getQuarter(now) - 1;
     let year = now.getFullYear();
 
-    if (q < 0) {
-      q = 3;
-      year--;
+    if (quarter < 0) {
+      quarter = 3;
+      year -= 1;
     }
 
     setRange(
-      new Date(year, q * 3, 1),
-      new Date(year, q * 3 + 3, 0),
-      "lastQuarter"
+      new Date(year, quarter * 3, 1),
+      new Date(year, quarter * 3 + 3, 0),
+      "lastQuarter",
     );
   };
 
@@ -123,14 +108,8 @@ export default function DateRangeFilter({
 
   const lastYear = () => {
     const year = new Date().getFullYear() - 1;
-    setRange(
-      new Date(year, 0, 1),
-      new Date(year, 11, 31),
-      "lastYear"
-    );
+    setRange(new Date(year, 0, 1), new Date(year, 11, 31), "lastYear");
   };
-
-  // =========================================================
 
   const handleClear = () => {
     form.reset();
@@ -143,39 +122,26 @@ export default function DateRangeFilter({
     setActivePreset(null);
   };
 
-  const hasError =
-    !!form.formState.errors.dateFrom ||
-    !!form.formState.errors.dateTo;
-
-  // =========================================================
-  // Стили кнопок пресетов
-  // =========================================================
+  const hasError = !!form.formState.errors.dateFrom || !!form.formState.errors.dateTo;
 
   const presetBtn = (key: string) =>
-    `rounded-3xl h-9 px-4 border transition
-     ${
-       activePreset === key
-         ? "bg-[#1f75ff] border-[#1f75ff] text-white"
-         : "bg-white border-[#d0d5dd] text-[#344054] hover:bg-[#f2f4f7]"
-     }`;
-
-  // =========================================================
+    `h-9 rounded-3xl border px-4 transition ${
+      activePreset === key
+        ? "border-[#1f75ff] bg-[#1f75ff] text-white"
+        : "border-[#d0d5dd] bg-white text-[#344054] hover:bg-[#f2f4f7]"
+    }`;
 
   return (
-    <div className="p-4 rounded-lg">
+    <div className="rounded-lg p-4">
       <Form {...form}>
-        <form
-          onSubmit={form.handleSubmit(onSubmit)}
-          className="flex flex-col gap-4"
-        >
-          {/* Даты */}
-          <div className="flex flex-wrap gap-3 items-end">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
             <FormField
               control={form.control}
               name="dateFrom"
               render={({ field }) => (
-                <FormItem className="flex flex-col">
-                  <FormLabel className="text-gray-500">C</FormLabel>
+                <FormItem className="flex w-full flex-col sm:w-auto">
+                  <FormLabel className="text-gray-500">С</FormLabel>
                   <DatePicker
                     field={{
                       ...field,
@@ -193,7 +159,7 @@ export default function DateRangeFilter({
               control={form.control}
               name="dateTo"
               render={({ field }) => (
-                <FormItem className="flex flex-col">
+                <FormItem className="flex w-full flex-col sm:w-auto">
                   <FormLabel className="text-gray-500">По</FormLabel>
                   <DatePicker
                     field={{
@@ -208,21 +174,24 @@ export default function DateRangeFilter({
               )}
             />
 
-            <Button type="submit" className="h-10 rounded-3xl px-6" disabled={hasError}>
+            <Button
+              type="submit"
+              className="h-10 w-full rounded-3xl px-6 sm:w-auto"
+              disabled={hasError}
+            >
               Применить
             </Button>
 
             <Button
               type="button"
               variant="outline"
-              className="h-10 rounded-3xl px-6"
+              className="h-10 w-full rounded-3xl px-6 sm:w-auto"
               onClick={handleClear}
             >
               Сбросить
             </Button>
           </div>
 
-          {/* Пресеты */}
           <div className="flex flex-wrap gap-2">
             <Button type="button" className={presetBtn("7d")} onClick={() => daysAgo(7, "7d")}>
               За неделю

@@ -1,16 +1,19 @@
 import { cookies } from "next/headers";
-import { COOKIE_NAMES } from '@/lib/cookieNames';
+import { COOKIE_NAMES } from "@/lib/cookieNames";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET() {
   const token = (await cookies()).get(COOKIE_NAMES.ACCESS)?.value;
 
-  const res = await fetch(`${process.env.URL_BACK}/auth/CreateAccount/GetUsers`, {
-    method: "GET",
-    headers: {
-      authorization: `Bearer ${token}`,
+  const res = await fetch(
+    `${process.env.URL_BACK}/auth/CreateAccount/GetUsers`,
+    {
+      method: "GET",
+      headers: {
+        authorization: `Bearer ${token}`,
+      },
     },
-  });
+  );
 
   if (!res.ok) {
     return NextResponse.json({ success: false });
@@ -22,7 +25,7 @@ export async function GET() {
 
 export async function PUT(req: NextRequest) {
   try {
-    const token = (await cookies()).get("access_token")?.value;
+    const token = (await cookies()).get(COOKIE_NAMES.ACCESS)?.value;
     const body = await req.json();
     const res = await fetch(
       `${process.env.URL_BACK}/auth/CreateAccount/UpdateChild`,

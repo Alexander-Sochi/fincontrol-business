@@ -1,17 +1,27 @@
-"use client";
-import EmptyState from "@/components/EmptyState/EmptyState";
+﻿"use client";
+
 import {
-  ColumnDef,
-  CellContext,
+  ArrowUpDown,
+  ChevronDown,
+  ChevronUp,
+  ShieldCheck,
+  ShieldMinus,
+  ShieldX,
+} from "lucide-react";
+import {
+  type CellContext,
+  type ColumnDef,
+  type Row,
+  type SortingState,
+  type VisibilityState,
   flexRender,
   getCoreRowModel,
   getSortedRowModel,
-  SortingState,
   useReactTable,
-  VisibilityState,
-  Row,
 } from "@tanstack/react-table";
-
+import { useMemo, useState } from "react";
+import EmptyState from "@/components/EmptyState/EmptyState";
+import Loader from "@/components/LoaderForTables/Loader";
 import {
   Table,
   TableBody,
@@ -20,90 +30,89 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useState, useEffect, useMemo } from "react";
-import Loader from "@/components/LoaderForTables/Loader";
-import { formatCurrency } from "@/lib/utils";
-import { Abc } from "@/types/types";
-import clsx from "clsx";
+import { ABC_COLUMN_LABELS } from "@/lib/abcReportConfig";
+import { cn, formatCurrency } from "@/lib/utils";
+import type { Abc } from "@/types/types";
 
-// ------------------- КОНСТАНТЫ И ТИПЫ -------------------
-
-/* Массив рейтингов в порядке убывания приоритета (AAA -> CCC) */
 const ABC_RATING = [
-  "AAA", "AAB", "AAC",
-  "ABA", "ACA", "ABB",
-  "ABC", "ACB", "ACC",
-  "BAA", "BAB", "BAC",
-  "BBA", "BBB", "BBC",
-  "BCA", "BCB", "BCC",
-  "CAA", "CAB", "CAC",
-  "CBA", "CBB", "CBC",
-  "CCA", "CCB", "CCC",
+  "AAA",
+  "AAB",
+  "AAC",
+  "ABA",
+  "ACA",
+  "ABB",
+  "ABC",
+  "ACB",
+  "ACC",
+  "BAA",
+  "BAB",
+  "BAC",
+  "BBA",
+  "BBB",
+  "BBC",
+  "BCA",
+  "BCB",
+  "BCC",
+  "CAA",
+  "CAB",
+  "CAC",
+  "CBA",
+  "CBB",
+  "CBC",
+  "CCA",
+  "CCB",
+  "CCC",
 ] as const;
 
-/* Названия колонок */
-const columnNames: Record<keyof Abc | "combinedABC", string> = {
-  combinedABC: "ABC рейтинг",
-  barcode: "Баркод",
-  wbArticle: "Артикул WB",
-  brandName: "Бренд",
-  productType: "Тип товара",
-  sellersArticle: "Артикул поставщика",
-  size: "Размер",
-  categoryRevenue: "Категория АВС (Выручка)",
-  categoryMargin: "Категория АВС (Маржа)",
-  categoryFinalMargin: "Категория АВС (Итоговая маржа)",
-  successfulSales: "Кол-во успешных продаж",
-  averageRetailPrice: "Средняя розничная цена",
-  retailPriceSum: "Выручка (розничная цена)",
-  percentageTotalRevenue: "Доля товара в общей выручке",
-  commissionWb: "Комиссия WB",
-  commissionWbPercent: "Комиссия WB (%)",
-  acquiringFee: "Эквайринг",
-  percentageBankCommissionAmount: "Комиссия банка",
-  acquiringShareRevenue: "Доля эквайринга в выручке",
-  logistics: "Логистика",
-  logisticsShareRevenue: "Доля логистики в выручке",
-  paidStorage: "Платное хранение",
-  paidStorageShareRevenue: "Доля платного хранения",
-  paidAcceptances: "Платная приёмка",
-  paidAcceptancesShareRevenue: "Доля платной приёмки",
-  costPrice: "Себестоимость",
-  costPriceShareRevenue: "Доля себестоимости",
-  directCosts: "Прямые затраты",
-  marginBeforeAdvertising: "Маржа до рекламы",
-  marginality: "Маржинальность",
-  marginPercentage: "Процент общей маржи",
-  externalAdvertising: "Внешняя реклама",
-  internalAdvertising: "Внутренняя реклама",
-  drrRetail: "DDR (розничная)",
-  drrClient: "DDR (клиентская)",
-  chargeReview: "Списание за отзыв",
-  marginAfterAdvertising: "Маржа после рекламы",
-  marginalityAfterAdvertising: "Маржинальность после рекламы",
-  nds: "НДС",
-  tax: "Налог",
-  marginAfterTaxes: "Маржа после налогов",
-  marginalityAfterTaxes: "Маржинальность после налогов",
-  kpiManager: "KPI менеджеру",
-  finalMarginNds: "Маржа итоговая с НДС",
-  marginalityFinalNds: "Маржинальность итоговая с НДС",
-  finalMarginWithoutNds: "Маржа итоговая без НДС",
-  marginalityFinaWithoutlNds: "Маржинальность без НДС",
-  finalMargin: "Маржа итоговая",
-  marginalityFinalMargin: "Маржинальность итоговая",
-  numberSalesWithReturns: "Продажи с возвратами",
-  revenueSales: "Выручка продажи (опт)",
-  shareRetailAmount: "Доля в розничной выручке",
-  shareSalesSuccessfulSales: "Доля в успешных продажах",
-  markupTopCheck: "Наценка от верхнего чека",
-  retailAmount: "Розничная сумма",
-  grossMargin: "Валовая маржа",
-  marginPercentageAfterAdvertising: "Маржа (%) после рекламы",
-  marginPercentageAdvertising: "Маржа (%) по рекламе",
-  advertisingPercentage: "Процент рекламных затрат",
-  accumulatedInterestAfterAd: "Накопленный % после рекламы",
-};
+const TEXT_COLUMNS = new Set([
+  "combinedABC",
+  "barcode",
+  "wbArticle",
+  "brandName",
+  "productType",
+  "sellersArticle",
+  "size",
+  "categoryRevenue",
+  "categoryMargin",
+  "categoryFinalMargin",
+]);
+
+const COUNT_COLUMNS = new Set(["successfulSales", "numberSalesWithReturns"]);
+
+const PERCENT_COLUMNS = new Set([
+  "percentageTotalRevenue",
+  "commissionWbPercent",
+  "percentageBankCommissionAmount",
+  "acquiringShareRevenue",
+  "logisticsShareRevenue",
+  "paidStorageShareRevenue",
+  "paidAcceptancesShareRevenue",
+  "costPriceShareRevenue",
+  "marginality",
+  "marginPercentage",
+  "drrRetail",
+  "drrClient",
+  "marginalityAfterAdvertising",
+  "marginalityAfterTaxes",
+  "marginalityFinalNds",
+  "marginalityFinaWithoutlNds",
+  "marginalityFinalMargin",
+  "shareRetailAmount",
+  "shareSalesSuccessfulSales",
+  "markupTopCheck",
+  "marginPercentageAfterAdvertising",
+  "marginPercentageAdvertising",
+  "advertisingPercentage",
+  "accumulatedInterestAfterAd",
+]);
+
+const INTEGER_FORMATTER = new Intl.NumberFormat("ru-RU");
+const DECIMAL_FORMATTER = new Intl.NumberFormat("ru-RU", {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+});
+
+type AbcWithCombined = Abc & { combinedABC: string };
 
 interface DataTableProps {
   items: Abc[];
@@ -111,100 +120,139 @@ interface DataTableProps {
   columnVisibility: VisibilityState;
 }
 
-// Расширяем тип, чтобы он включал combinedABC
-type AbcWithCombined = Abc & { combinedABC: string };
-
-// ------------------- ЛОГИКА СОРТИРОВКИ -------------------
-
-/**
- * Функция сравнения для TanStack Table.
- * Возвращает индекс из массива ABC_RATING.
- * AAA (индекс 0) будет сверху при asc сортировке.
- */
 const abcSortingFn = (
   rowA: Row<AbcWithCombined>,
   rowB: Row<AbcWithCombined>,
-  columnId: string
+  columnId: string,
 ): number => {
-  const valA = (rowA.getValue(columnId) as string)?.toUpperCase() || "";
-  const valB = (rowB.getValue(columnId) as string)?.toUpperCase() || "";
+  const valueA = String(rowA.getValue(columnId) ?? "").toUpperCase();
+  const valueB = String(rowB.getValue(columnId) ?? "").toUpperCase();
 
-  // Приводим readonly массив к типу string[], чтобы indexOf принял произвольную строку
-  // Это безопасно, так как мы просто ищем индекс
-  let indexA = (ABC_RATING as readonly string[]).indexOf(valA);
-  let indexB = (ABC_RATING as readonly string[]).indexOf(valB);
+  let indexA = (ABC_RATING as readonly string[]).indexOf(valueA);
+  let indexB = (ABC_RATING as readonly string[]).indexOf(valueB);
 
-  if (indexA === -1) indexA = 999;
-  if (indexB === -1) indexB = 999;
+  if (indexA === -1) indexA = Number.MAX_SAFE_INTEGER;
+  if (indexB === -1) indexB = Number.MAX_SAFE_INTEGER;
 
   return indexA - indexB;
 };
 
-// ------------------- КОМПОНЕНТ -------------------
+const formatValue = (
+  key: string,
+  value: string | number | null | undefined,
+): string => {
+  if (value == null || value === "") {
+    return "—";
+  }
+
+  if (COUNT_COLUMNS.has(key)) {
+    return INTEGER_FORMATTER.format(Number(value));
+  }
+
+  if (PERCENT_COLUMNS.has(key)) {
+    return `${DECIMAL_FORMATTER.format(Number(value))} %`;
+  }
+
+  if (TEXT_COLUMNS.has(key)) {
+    return String(value);
+  }
+
+  if (typeof value === "number") {
+    return formatCurrency(value);
+  }
+
+  return String(value);
+};
+
+const getRatingTone = (rating: string) => {
+  const firstLetter = rating[0]?.toUpperCase();
+
+  if (firstLetter === "A") {
+    return {
+      wrap: "border-emerald-200 bg-emerald-50 text-emerald-700",
+      icon: <ShieldCheck className="h-4 w-4" />,
+    };
+  }
+
+  if (firstLetter === "B") {
+    return {
+      wrap: "border-amber-200 bg-amber-50 text-amber-700",
+      icon: <ShieldMinus className="h-4 w-4" />,
+    };
+  }
+
+  return {
+    wrap: "border-rose-200 bg-rose-50 text-rose-700",
+    icon: <ShieldX className="h-4 w-4" />,
+  };
+};
 
 export default function ABCTable({
   items,
   isLoading = false,
   columnVisibility,
 }: DataTableProps) {
-  const [sorting, setSorting] = useState<SortingState>([]);
-  const [isHydrated, setIsHydrated] = useState(false);
+  const [sorting, setSorting] = useState<SortingState>([
+    { id: "combinedABC", desc: false },
+  ]);
 
-  useEffect(() => setIsHydrated(true), []);
-const data: AbcWithCombined[] = useMemo(
+  const data = useMemo<AbcWithCombined[]>(
     () =>
-      items.map((r) => ({
-        ...r,
-        combinedABC: `${r.categoryRevenue ?? ""}${r.categoryMargin ?? ""}${r.categoryFinalMargin ?? ""}`,
+      items.map((item) => ({
+        ...item,
+        combinedABC: `${item.categoryRevenue ?? ""}${item.categoryMargin ?? ""}${item.categoryFinalMargin ?? ""}`,
       })),
-    [items]
+    [items],
   );
-  /* 1. Подготовка данных: добавляем combinedABC */
-  const itemsWithABC: AbcWithCombined[] = useMemo(() => {
-    return items.map((row) => ({
-      ...row,
-      combinedABC: `${row.categoryRevenue ?? ""}${row.categoryMargin ?? ""}${row.categoryFinalMargin ?? ""}`,
-    }));
-  }, [items]);
 
-  /* 2. Форматирование значений в ячейках */
-  const formatValue = (
-    key: string,
-    v: string | number | null | undefined
-  ) => {
-    if (v == null || v === "") return "-";
-    const numberWithoutCurrency = ["successfulSales", "numberSalesWithReturns"];
-    if (numberWithoutCurrency.includes(key)) {
-      return typeof v === "number" ? v : v ?? "-";
-    }
-    if (key.toLowerCase().includes("share")) return v + " %";
-    if (key.toLowerCase().includes("percent")) return v + " %";
-    if (typeof v === "number") return formatCurrency(v);
-    return v;
-  };
-
-  /* 3. Определение колонок */
   const columns = useMemo<ColumnDef<AbcWithCombined>[]>(() => {
-    const allKeys = Object.keys(columnNames) as (keyof typeof columnNames)[];
+    const allKeys = Object.keys(ABC_COLUMN_LABELS);
 
     return allKeys.map((key) => ({
       accessorKey: key,
-      header: columnNames[key],
+      header: ABC_COLUMN_LABELS[key],
       sortingFn: key === "combinedABC" ? abcSortingFn : "alphanumeric",
-      cell: (ctx: CellContext<AbcWithCombined, unknown>) => {
-        const value = ctx.getValue();
+      cell: ({ getValue }: CellContext<AbcWithCombined, unknown>) => {
+        const value = getValue() as string | number | null | undefined;
+
+        if (key === "combinedABC") {
+          const rating = String(value ?? "—");
+          const tone = getRatingTone(rating);
+
+          return (
+            <div
+              className={cn(
+                "inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold",
+                tone.wrap,
+              )}
+            >
+              {tone.icon}
+              <span>{rating}</span>
+            </div>
+          );
+        }
+
         return (
-          <div className="whitespace-nowrap text-left">
-            {formatValue(key, value as string | number | null | undefined)}
+          <div
+            className={cn(
+              "min-w-[120px] whitespace-nowrap text-sm text-slate-700",
+              key === "barcode" ||
+                key === "wbArticle" ||
+                key === "sellersArticle"
+                ? "font-medium text-slate-900"
+                : "",
+            )}
+            title={formatValue(key, value)}
+          >
+            {formatValue(key, value)}
           </div>
         );
-},
-
+      },
     }));
   }, []);
 
   const table = useReactTable({
-    data: itemsWithABC,
+    data,
     columns,
     state: { sorting, columnVisibility },
     onSortingChange: setSorting,
@@ -212,54 +260,69 @@ const data: AbcWithCombined[] = useMemo(
     getSortedRowModel: getSortedRowModel(),
   });
 
-  if (!isHydrated) return null;
-
-
-
- if (isLoading) {
+  if (isLoading) {
     return (
-      <div className="h-[260px] flex items-center justify-center rounded-2xl border bg-white shadow-lg">
+      <div className="flex min-h-[320px] items-center justify-center rounded-[24px] border border-slate-200 bg-white">
         <Loader />
       </div>
     );
   }
 
-
-if (!data.length) {
-  return (
-    <EmptyState
-      title="За выбранный период нет данных"
-      description="Попробуйте изменить даты, фильтры или проверить корректность выбранных параметров"
-    />
-  );
-}
-
-
-
-  /* -------- TABLE -------- */
+  if (!data.length) {
+    return (
+      <div className="rounded-[24px] border border-slate-200 bg-white p-3">
+        <EmptyState
+          title="За выбранный период нет данных"
+          description="Попробуйте изменить даты или параметры отчета, чтобы построить новый срез ABC-анализа."
+        />
+      </div>
+    );
+  }
 
   return (
-    <div className="rounded-2xl border shadow-lg bg-white">
+    <div className="overflow-hidden rounded-[24px] border border-slate-200/80 bg-white shadow-[0_18px_40px_-34px_rgba(15,23,42,0.22)]">
       <div className="overflow-x-auto">
         <Table className="min-w-max text-sm">
-          <TableHeader className="sticky top-0 z-20 bg-gray-100">
-            {table.getHeaderGroups().map((hg) => (
-              <TableRow key={hg.id}>
-                {hg.headers.map((h) => {
-                  const sorted = h.column.getIsSorted();
+          <TableHeader>
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow
+                key={headerGroup.id}
+                className="border-slate-200 bg-slate-50/90"
+              >
+                {headerGroup.headers.map((header, index) => {
+                  const sorted = header.column.getIsSorted();
+                  const isFirstColumn = index === 0;
+
                   return (
                     <TableHead
-                      key={h.id}
-                      onClick={h.column.getToggleSortingHandler()}
-                      className="px-4 py-3 cursor-pointer select-none whitespace-nowrap"
+                      key={header.id}
+                      className={cn(
+                        "h-14 border-b border-slate-200 px-4 py-3 align-middle text-xs font-semibold uppercase tracking-[0.16em] text-slate-500",
+                        isFirstColumn &&
+                          "sticky left-0 z-20 bg-slate-50/95 shadow-[inset_-1px_0_0_rgba(226,232,240,1)]",
+                      )}
                     >
-                      <div className="flex justify-between items-center">
-                        {flexRender(h.column.columnDef.header, h.getContext())}
-                        <div className="ml-2 text-xs">
-                          <div className={clsx(sorted === "asc" ? "text-blue-500" : "text-gray-300")}>▲</div>
-                          <div className={clsx(sorted === "desc" ? "text-blue-500" : "text-gray-300")}>▼</div>
-                        </div>
-                      </div>
+                      {header.isPlaceholder ? null : (
+                        <button
+                          type="button"
+                          onClick={header.column.getToggleSortingHandler()}
+                          className="flex items-center gap-2 text-left transition-colors hover:text-slate-900"
+                        >
+                          <span>
+                            {flexRender(
+                              header.column.columnDef.header,
+                              header.getContext(),
+                            )}
+                          </span>
+                          {sorted === "asc" ? (
+                            <ChevronUp className="h-4 w-4 text-blue-600" />
+                          ) : sorted === "desc" ? (
+                            <ChevronDown className="h-4 w-4 text-blue-600" />
+                          ) : (
+                            <ArrowUpDown className="h-4 w-4 text-slate-400" />
+                          )}
+                        </button>
+                      )}
                     </TableHead>
                   );
                 })}
@@ -269,12 +332,29 @@ if (!data.length) {
 
           <TableBody>
             {table.getRowModel().rows.map((row) => (
-              <TableRow key={row.id} className="hover:bg-blue-50">
-                {row.getVisibleCells().map((cell) => (
-                  <TableCell key={cell.id} className="px-4 py-3">
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </TableCell>
-                ))}
+              <TableRow
+                key={row.id}
+                className="group border-slate-100 transition-colors hover:bg-slate-50/80"
+              >
+                {row.getVisibleCells().map((cell, index) => {
+                  const isFirstColumn = index === 0;
+
+                  return (
+                    <TableCell
+                      key={cell.id}
+                      className={cn(
+                        "border-b border-slate-100 px-4 py-4 align-top",
+                        isFirstColumn &&
+                          "sticky left-0 z-10 bg-white shadow-[inset_-1px_0_0_rgba(241,245,249,1)] group-hover:bg-slate-50/80",
+                      )}
+                    >
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext(),
+                      )}
+                    </TableCell>
+                  );
+                })}
               </TableRow>
             ))}
           </TableBody>

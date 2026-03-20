@@ -1,12 +1,49 @@
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
-import { COOKIE_NAMES } from '@/lib/cookieNames';
+import { COOKIE_NAMES } from "@/lib/cookieNames";
+
+const getCookieOptions = (maxAge?: number) => ({
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax" as const,
+  path: "/",
+  ...(typeof maxAge === "number" ? { maxAge } : {}),
+});
+
+const clearAuthCookies = async () => {
+  const cookieStore = await cookies();
+
+  cookieStore.delete(COOKIE_NAMES.ACCESS);
+  cookieStore.delete(COOKIE_NAMES.REFRESH);
+  cookieStore.delete(COOKIE_NAMES.EXPIRES);
+};
+
+const isJsonRequest = (req: NextRequest) =>
+  req.headers.get("accept")?.includes("application/json") ?? false;
+
+const jsonOrRedirect = (
+  req: NextRequest,
+  body: Record<string, unknown>,
+  redirectPath: string,
+  status = 200,
+) => {
+  if (isJsonRequest(req)) {
+    return NextResponse.json(body, { status });
+  }
+
+  return NextResponse.redirect(new URL(redirectPath, req.url));
+};
 
 export async function GET(req: NextRequest) {
-  const refresh_token = (await cookies()).get(COOKIE_NAMES.REFRESH)?.value;
+  const refreshToken = (await cookies()).get(COOKIE_NAMES.REFRESH)?.value;
 
-  if (!refresh_token) {
-    return NextResponse.redirect(new URL("/login", req.url));
+  if (!refreshToken) {
+    return jsonOrRedirect(
+      req,
+      { success: false, message: "�� ������ refresh token" },
+      "/login",
+      401,
+    );
   }
 
   try {
@@ -14,7 +51,7 @@ export async function GET(req: NextRequest) {
       client_id: process.env.CLIENT_ID as string,
       client_secret: process.env.CLIENT_SECRET as string,
       grant_type: "refresh_token",
-      refresh_token,
+      refresh_token: refreshToken,
     });
 
     const res = await fetch(`${process.env.URL_BACK}/auth/connect/token`, {
@@ -23,26 +60,57 @@ export async function GET(req: NextRequest) {
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
       },
+      cache: "no-store",
     });
 
     if (!res.ok) {
-      (await cookies()).delete(COOKIE_NAMES.ACCESS);
-      (await cookies()).delete(COOKIE_NAMES.REFRESH);
-      (await cookies()).delete(COOKIE_NAMES.EXPIRES);
-      throw new Error("Не удалось обновить токен" as string);
+      await clearAuthCookies();
+
+      return jsonOrRedirect(
+        req,
+        { success: false, message: "�� ������� �������� �����" },
+        "/login",
+        401,
+      );
     }
 
     const data = await res.json();
+    const cookieStore = await cookies();
 
-    (await cookies()).set(COOKIE_NAMES.ACCESS, data.access_token, {
-      maxAge: data.expires_in,
-    });
+    cookieStore.set(
+      COOKIE_NAMES.ACCESS,
+      data.access_token,
+      getCookieOptions(data.expires_in),
+    );
 
-    (await cookies()).set(COOKIE_NAMES.REFRESH, data.refresh_token);
+    cookieStore.set(
+      COOKIE_NAMES.REFRESH,
+      data.refresh_token ?? refreshToken,
+      getCookieOptions(),
+    );
+
+    if (data.license_date_stop) {
+      cookieStore.set(
+        COOKIE_NAMES.EXPIRES,
+        data.license_date_stop,
+        getCookieOptions(),
+      );
+    }
+
+    if (isJsonRequest(req)) {
+      return NextResponse.json({ success: true });
+    }
 
     const nextUrl = req.nextUrl.searchParams.get("next") || "/";
     return NextResponse.redirect(new URL(nextUrl, req.url));
   } catch {
-    return NextResponse.redirect(new URL("/login", req.url));
+    await clearAuthCookies();
+
+    return jsonOrRedirect(
+      req,
+      { success: false, message: "�� ������� �������� �����" },
+      "/login",
+      401,
+    );
   }
 }

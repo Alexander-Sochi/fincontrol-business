@@ -65,11 +65,7 @@ export type ActivityType =
   | "TechnicalOperations"
   | "PersonalIncomeExpenses";
 
-export type TypeOfPayment =
-  | "None"
-  | "Incoming"
-  | "Outcoming";
-
+export type TypeOfPayment = "None" | "Incoming" | "Outcoming";
 
 export type IncomeStatementSection =
   | "DirectExpense"
@@ -79,11 +75,6 @@ export type IncomeStatementSection =
   | "OtherIncome"
   | "Excluded";
 
-
-
-
-
-
 export const ActivityTypeLabels: Record<ActivityType, string> = {
   Operating: "Операционная",
   Investment: "Инвестиционная",
@@ -92,19 +83,13 @@ export const ActivityTypeLabels: Record<ActivityType, string> = {
   PersonalIncomeExpenses: "Личные доходы / расходы",
 };
 
-
 export const TypeOfPaymentLabels: Record<TypeOfPayment, string> = {
   None: "—",
   Incoming: "Поступление",
   Outcoming: "Расход",
 };
 
- 
-
-export const IncomeStatementLabels: Record<
-  IncomeStatementSection,
-  string
-> = {
+export const IncomeStatementLabels: Record<IncomeStatementSection, string> = {
   DirectExpense: "Прямой расход",
   IndirectExpense: "Косвенный расход",
   OtherExpense: "Прочий расход",
@@ -112,10 +97,6 @@ export const IncomeStatementLabels: Record<
   OtherIncome: "Прочий доход",
   Excluded: "Исключить",
 };
-
-
-
-
 
 export interface TreeItemData {
   id: string;
@@ -130,7 +111,6 @@ export interface TreeItemData {
   children: TreeItemData[];
 }
 
-
 export interface DirectionItemData {
   id: string;
   name: string;
@@ -143,8 +123,8 @@ export interface TaxRateData {
   id: number | string;
   name: string;
   value: number;
-  periodStart:string;
-  periodEnd:string;
+  periodStart: string;
+  periodEnd: string;
   isDeleted: boolean;
 }
 
@@ -166,7 +146,7 @@ export interface ContractorData {
   ogrn: string;
   juridicalAddress: string;
   withNds: boolean;
-  okved:string;
+  okved: string;
 }
 
 export interface ContractorDataModifyState extends ContractorData {
@@ -222,41 +202,6 @@ export interface FiltersTransaction {
   typeOfPayment: string | null;
 }
 
-
-/* ---------------------------- Себестоимость ---------------------------- */
-export interface CostPriceItem {
-  guid: string;
-  barcode: string;
-  wbArticle: string;
-  brandName: string;
-  sellersArticle: string;
-  size: string;
-  subjectName: string;
-  deliveryNumber: number;
-  costPriceAmount: number;
-  isDeleted: boolean;
-  reportDate: string;
-  realizationReportId: number;
-  deliveryDate?: string;
-}
-
-export interface CostPriceItemModifyState extends CostPriceItem {
-  isEditing: boolean;
-  isSelected: boolean;
-  status: statusData;
-}
-
-export type CostPriceFieldNames = "costPriceAmount";
-
-export interface CostPriceFilters {
-  barcode?: string;
-  wbArticle?: string;
-  size?: string;
-  sellersArticle?: string;
-  brandName?: string;
-  deliveryDate?: string;
-}
-
 /* ---------------------------- Ключи API ---------------------------- */
 export interface ApiKeysDataWb {
   id: string;
@@ -271,11 +216,9 @@ export interface ApiKeysDataOzon {
   key: string;
   clientId: string;
   isDeleted?: boolean;
-  
 }
 
 export type FieldNames = "name" | "token" | "clientId";
-
 
 /* ---------------------------- DDS и Activity ---------------------------- */
 export interface ResultItem {
@@ -363,11 +306,10 @@ export interface OperationalIncome {
   incomeDetail?: IncomeCategory[];
 }
 
-
 export interface ExpenseArticle {
   id: string;
   name: string;
-  result: PaymentResult[]; 
+  result: PaymentResult[];
 }
 
 export interface ExpenseCategory {
@@ -396,7 +338,7 @@ export interface SalesAnalyticsResponse {
   successfulSalesCount: number;
   averageRetailPricePerSale: number;
   averageRetailAmountPerSale: number;
-  saleAmount:number;
+  saleAmount: number;
   grossMargin: number;
   dateFrom: string; // "YYYY.MM"
   income?: Income[];
@@ -405,18 +347,18 @@ export interface SalesAnalyticsResponse {
   operationalExpenses?: OperationalExpenses;
   pnlPayableAmount?: number;
   pnlWbDiscrepancy?: number;
-  operationalProfit?:number;
-  debtServiceExpenses?: number;            
-  depreciationAndLeasing?: number;        
-  profitBeforeTax?: number;               
-  nds?: number;                            
-  incomeWithoutNds?: number;              
-  taxesExceptSalary?: number;              
-  netProfit?: number;                      
-  dividendsPaid?: number;                  
-  retainedEarnings?: number;               
-  accumulatedProfit?: number; 
-  sellerPayoutAmountLK?:number;
+  operationalProfit?: number;
+  debtServiceExpenses?: number;
+  depreciationAndLeasing?: number;
+  profitBeforeTax?: number;
+  nds?: number;
+  incomeWithoutNds?: number;
+  taxesExceptSalary?: number;
+  netProfit?: number;
+  dividendsPaid?: number;
+  retainedEarnings?: number;
+  accumulatedProfit?: number;
+  sellerPayoutAmountLK?: number;
 }
 
 /* ---------------------------- Подтипы для P&L ---------------------------- */
@@ -493,8 +435,8 @@ export interface SelfPurchasesCostDetail {
 
 export interface CostPriceDetail {
   costPriceSales: number;
-  costPriceCompensationSum: number; 
-  costPriceCompensation: CostPriceCompensation; 
+  costPriceCompensationSum: number;
+  costPriceCompensation: CostPriceCompensation;
 }
 
 export interface CostPriceCompensation {
@@ -742,18 +684,17 @@ export interface ABCReportResult {
   Totals: ABCGeneralTotals | null;
 }
 
-
 export interface StrictFiltersABC {
   tax?: string;
   kpiManager?: string;
-  isUnit?: boolean; 
+  isUnit?: boolean;
 }
 
 export interface FiltersABC {
   tax: string | null;
   kpiManager: string | null;
   reportType: "Article" | "Barcode" | "ProductType";
-   isUnit?: boolean;
+  isUnit?: boolean;
 }
 
 export type ABCReportType = "Article" | "Barcode" | "ProductType";
@@ -782,8 +723,17 @@ export interface OperationalCategory {
   articles: OperationalArticle[];
 }
 
+export type PaymentType = "Income" | "Expense";
 
-
-
-
-
+export interface Payment {
+  id: string;
+  title: string;
+  amount: number;
+  type: PaymentType;
+  date: string;
+  paymentDate: string;
+  contractors: string;
+  createdAt: string;
+  isDeleted: boolean;
+  account: string;
+}

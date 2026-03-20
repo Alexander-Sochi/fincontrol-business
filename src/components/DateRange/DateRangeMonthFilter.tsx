@@ -7,21 +7,19 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
   Form,
+  FormControl,
   FormField,
   FormItem,
   FormLabel,
-  FormControl,
   FormMessage,
 } from "@/components/ui/form";
 import {
   Select,
-  SelectTrigger,
-  SelectValue,
   SelectContent,
   SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
-
-/* ================= SCHEMA ================= */
 
 const dateRangeSchema = z.object({
   dateFrom: z.string().nullable(),
@@ -33,8 +31,6 @@ type DateRangeFormValues = z.infer<typeof dateRangeSchema>;
 interface DateRangeFilterProps {
   onDateRangeChange: (dateFrom: Date | null, dateTo: Date | null) => void;
 }
-
-/* ================ MONTHS ================= */
 
 const generateMonths = (startYear = 2022) => {
   const now = new Date();
@@ -52,10 +48,10 @@ const generateMonths = (startYear = 2022) => {
       }),
     });
 
-    month--;
+    month -= 1;
     if (month < 0) {
       month = 11;
-      year--;
+      year -= 1;
     }
   }
 
@@ -64,20 +60,17 @@ const generateMonths = (startYear = 2022) => {
 
 const MONTHS = generateMonths();
 
-/* ================ UTILS ================= */
-
 const parseYmToDateRange = (ym: string) => {
-  const [y, m] = ym.split("-").map(Number);
+  const [year, month] = ym.split("-").map(Number);
+
   return {
-    from: new Date(y, m - 1, 1, 0, 0, 0, 0),
-    to: new Date(y, m, 0, 23, 59, 59, 999),
+    from: new Date(year, month - 1, 1, 0, 0, 0, 0),
+    to: new Date(year, month, 0, 23, 59, 59, 999),
   };
 };
 
-const dateToYm = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-
-/* ================= COMPONENT ================= */
+const dateToYm = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 
 export default function DateRangeFilter({
   onDateRangeChange,
@@ -90,10 +83,8 @@ export default function DateRangeFilter({
     },
   });
 
-  const { handleSubmit, setValue, reset } = form;
+  const { handleSubmit, reset, setValue } = form;
   const [activePreset, setActivePreset] = useState<string | null>(null);
-
-  /* ========== PRESET DETECTION ========== */
 
   const detectPreset = (from: Date, to: Date) => {
     const now = new Date();
@@ -119,17 +110,12 @@ export default function DateRangeFilter({
     if (diffMonths === 6) return "6m";
     if (diffMonths === 12) return "12m";
 
-    if (
-      from.getFullYear() === now.getFullYear() &&
-      from.getMonth() === 0
-    ) {
+    if (from.getFullYear() === now.getFullYear() && from.getMonth() === 0) {
       return "yearStart";
     }
 
     return null;
   };
-
-  /* ========== RANGE HELPERS ========== */
 
   const setFromTodayMonths = (months: number, key: string) => {
     const to = new Date();
@@ -138,7 +124,6 @@ export default function DateRangeFilter({
 
     setValue("dateFrom", dateToYm(from));
     setValue("dateTo", dateToYm(to));
-
     onDateRangeChange(from, to);
     setActivePreset(key);
   };
@@ -150,7 +135,6 @@ export default function DateRangeFilter({
 
     setValue("dateFrom", dateToYm(from));
     setValue("dateTo", dateToYm(to));
-
     onDateRangeChange(from, to);
     setActivePreset("thisMonth");
   };
@@ -162,7 +146,6 @@ export default function DateRangeFilter({
 
     setValue("dateFrom", dateToYm(from));
     setValue("dateTo", dateToYm(to));
-
     onDateRangeChange(from, to);
     setActivePreset("yearStart");
   };
@@ -173,56 +156,49 @@ export default function DateRangeFilter({
     setActivePreset("allTime");
   };
 
-  /* ========== MANUAL SUBMIT ========== */
-
   const onSubmit = (data: DateRangeFormValues) => {
     if (!data.dateFrom || !data.dateTo) return;
 
     const { from } = parseYmToDateRange(data.dateFrom);
-    const toRange = parseYmToDateRange(data.dateTo).to;
+    const to = parseYmToDateRange(data.dateTo).to;
 
-    onDateRangeChange(from, toRange);
-    setActivePreset(detectPreset(from, toRange));
+    onDateRangeChange(from, to);
+    setActivePreset(detectPreset(from, to));
   };
 
-  /* ========== PRESET BUTTON STYLE ========== */
-
   const presetBtn = (key: string) =>
-    `rounded-3xl h-9 px-4 border transition
-     ${
-       activePreset === key
-         ? "bg-[#1f75ff] border-[#1f75ff] text-white"
-         : "bg-white border-[#d0d5dd] text-[#344054] hover:bg-[#f2f4f7]"
-     }`;
-
-  /* ========== UI ========== */
+    `h-9 rounded-3xl border px-4 transition ${
+      activePreset === key
+        ? "border-[#1f75ff] bg-[#1f75ff] text-white"
+        : "border-[#d0d5dd] bg-white text-[#344054] hover:bg-[#f2f4f7]"
+    }`;
 
   return (
-    <div className="p-4 rounded-lg">
+    <div className="rounded-lg p-4">
       <Form {...form}>
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-          <div className="flex flex-wrap gap-3 items-end">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
             <FormField
               control={form.control}
               name="dateFrom"
               render={({ field }) => (
-                <FormItem className="flex flex-col min-w-[180px]">
+                <FormItem className="flex w-full min-w-0 flex-col sm:min-w-[180px] sm:flex-1">
                   <FormLabel className="text-gray-500">С</FormLabel>
                   <FormControl>
                     <Select
                       value={field.value ?? ""}
-                      onValueChange={(v) => {
-                        field.onChange(v || null);
+                      onValueChange={(value) => {
+                        field.onChange(value || null);
                         setActivePreset(null);
                       }}
                     >
-                      <SelectTrigger className="h-[48px] rounded-3xl w-[220px] sm:w-[260px]">
+                      <SelectTrigger className="h-[48px] w-full rounded-3xl sm:w-[260px]">
                         <SelectValue placeholder="Выберите месяц" />
                       </SelectTrigger>
                       <SelectContent className="max-h-[300px]">
-                        {MONTHS.map((m) => (
-                          <SelectItem key={m.value} value={m.value}>
-                            {m.label}
+                        {MONTHS.map((month) => (
+                          <SelectItem key={month.value} value={month.value}>
+                            {month.label}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -237,23 +213,23 @@ export default function DateRangeFilter({
               control={form.control}
               name="dateTo"
               render={({ field }) => (
-                <FormItem className="flex flex-col min-w-[180px]">
+                <FormItem className="flex w-full min-w-0 flex-col sm:min-w-[180px] sm:flex-1">
                   <FormLabel className="text-gray-500">По</FormLabel>
                   <FormControl>
                     <Select
                       value={field.value ?? ""}
-                      onValueChange={(v) => {
-                        field.onChange(v || null);
+                      onValueChange={(value) => {
+                        field.onChange(value || null);
                         setActivePreset(null);
                       }}
                     >
-                      <SelectTrigger className="h-[48px] rounded-3xl w-[220px] sm:w-[260px]">
+                      <SelectTrigger className="h-[48px] w-full rounded-3xl sm:w-[260px]">
                         <SelectValue placeholder="Выберите месяц" />
                       </SelectTrigger>
                       <SelectContent className="max-h-[300px]">
-                        {MONTHS.map((m) => (
-                          <SelectItem key={m.value} value={m.value}>
-                            {m.label}
+                        {MONTHS.map((month) => (
+                          <SelectItem key={month.value} value={month.value}>
+                            {month.label}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -264,34 +240,31 @@ export default function DateRangeFilter({
               )}
             />
 
-            <Button type="submit" className="h-10 rounded-3xl px-6">
+            <Button type="submit" className="h-10 w-full rounded-3xl px-6 sm:w-auto">
               Применить
             </Button>
           </div>
 
-          {/* ===== PRESETS ===== */}
           <div className="flex flex-wrap gap-2">
-            <Button className={presetBtn("thisMonth")} onClick={setThisMonth}>
+            <Button type="button" className={presetBtn("thisMonth")} onClick={setThisMonth}>
               Этот месяц
             </Button>
-
-            <Button className={presetBtn("1m")} onClick={() => setFromTodayMonths(1, "1m")}>
+            <Button type="button" className={presetBtn("1m")} onClick={() => setFromTodayMonths(1, "1m")}>
               Последний месяц
             </Button>
-            <Button className={presetBtn("3m")} onClick={() => setFromTodayMonths(3, "3m")}>
+            <Button type="button" className={presetBtn("3m")} onClick={() => setFromTodayMonths(3, "3m")}>
               Последние 3 месяца
             </Button>
-            <Button className={presetBtn("6m")} onClick={() => setFromTodayMonths(6, "6m")}>
+            <Button type="button" className={presetBtn("6m")} onClick={() => setFromTodayMonths(6, "6m")}>
               Последние 6 месяцев
             </Button>
-            <Button className={presetBtn("12m")} onClick={() => setFromTodayMonths(12, "12m")}>
+            <Button type="button" className={presetBtn("12m")} onClick={() => setFromTodayMonths(12, "12m")}>
               Последние 12 месяцев
             </Button>
-
-            <Button className={presetBtn("yearStart")} onClick={setFromYearStart}>
+            <Button type="button" className={presetBtn("yearStart")} onClick={setFromYearStart}>
               С начала года
             </Button>
-            <Button className={presetBtn("allTime")} onClick={setAllTime}>
+            <Button type="button" className={presetBtn("allTime")} onClick={setAllTime}>
               За всё время
             </Button>
           </div>

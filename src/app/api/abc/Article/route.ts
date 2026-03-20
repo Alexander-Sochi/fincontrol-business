@@ -1,6 +1,6 @@
-
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { COOKIE_NAMES } from "@/lib/cookieNames";
 
 export async function GET(req: Request) {
   try {
@@ -8,7 +8,7 @@ export async function GET(req: Request) {
 
     const tax = searchParams.get("tax") ?? "0";
     const kpiManager = searchParams.get("kpiManager") ?? "0";
-    const view = searchParams.get("view") ?? "Default"; // Default если нет
+    const view = searchParams.get("view") ?? "Default";
 
     const headers = Object.fromEntries(req.headers);
     const dateFrom = headers["datefrom"];
@@ -16,23 +16,24 @@ export async function GET(req: Request) {
 
     if (!dateFrom || !dateTo) {
       return NextResponse.json(
-        { error: "Не переданы обязательные заголовки dateFrom/dateTo" },
-        { status: 400 }
+        { error: "�� �������� ������������ ��������� dateFrom/dateTo" },
+        { status: 400 },
       );
     }
 
-    const token = (await cookies()).get("access_token")?.value;
+    const token = (await cookies()).get(COOKIE_NAMES.ACCESS)?.value;
     if (!token) {
       return NextResponse.json({ error: "Not authorized" }, { status: 401 });
     }
 
     if (!process.env.URL_BACK) {
-      return NextResponse.json({ error: "Backend URL not defined" }, { status: 500 });
+      return NextResponse.json(
+        { error: "Backend URL not defined" },
+        { status: 500 },
+      );
     }
 
-    // Всегда используем Barcode
     const backendUrl = `${process.env.URL_BACK}/finapi/ABC/Article?tax=${tax}&kpiManager=${kpiManager}&view=${view}`;
-    console.log("[API ABC] Backend URL:", backendUrl);
 
     const res = await fetch(backendUrl, {
       method: "GET",
@@ -48,16 +49,15 @@ export async function GET(req: Request) {
       const text = await res.text();
       console.error("[API ABC] Backend error:", text);
       return NextResponse.json(
-        { error: "Не удалось получить данные ABC", details: text },
-        { status: res.status }
+        { error: "�� ������� �������� ������ ABC", details: text },
+        { status: res.status },
       );
     }
 
     const data = await res.json();
     return NextResponse.json(data);
-
   } catch (error) {
     console.error("[API ABC] Server error:", error);
-    return NextResponse.json({ error: "Серверная ошибка" }, { status: 500 });
+    return NextResponse.json({ error: "��������� ������" }, { status: 500 });
   }
 }

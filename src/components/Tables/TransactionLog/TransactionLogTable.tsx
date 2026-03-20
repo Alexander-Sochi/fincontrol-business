@@ -10,7 +10,7 @@ import {
   useReactTable,
   ColumnDef,
   Row,
-  SortingState, 
+  SortingState,
 } from "@tanstack/react-table";
 import {
   Table,
@@ -22,14 +22,18 @@ import {
 } from "@/components/ui/table";
 import Loader from "@/components/LoaderForTables/Loader";
 import { Button } from "@/components/ui/button";
-import { Check, X, ArrowUpDown } from "lucide-react"; 
+import { Check, X, ArrowUpDown } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
-import { TransactionLogDataModifyState, AdditionalDataTransaction } from "@/types/types";
+import {
+  TransactionLogDataModifyState,
+  AdditionalDataTransaction,
+} from "@/types/types";
+import TransactionLogMobileCards from "@/components/Tables/TransactionLog/TransactionLogMobileCards";
 import {
   TransactionLogFormSelect,
   TransactionLogFormDate,
   TransactionLogFormField,
-  FieldNames
+  FieldNames,
 } from "@/components/Forms/TransactionLog/TransactionLogForms";
 
 interface TransactionLogProps {
@@ -39,7 +43,11 @@ interface TransactionLogProps {
   editingId: string | null;
   editingField: FieldNames | null;
   onEdit: (id: string, field: FieldNames) => void;
-  onAcceptChange: (id: string, key: string, value: string | number | null) => void;
+  onAcceptChange: (
+    id: string,
+    key: string,
+    value: string | number | null,
+  ) => void;
   onCancelChange: () => void;
   isAddingNew: boolean;
   onAddNew: (data: Partial<TransactionLogDataModifyState>) => void;
@@ -63,8 +71,10 @@ export default function TransactionLogTable({
 }: TransactionLogProps) {
   // --- STATE ---
   const [sorting, setSorting] = useState<SortingState>([]); // Стейт сортировки
-  
-  const [addedData, setAddedData] = useState<Partial<TransactionLogDataModifyState>>({
+
+  const [addedData, setAddedData] = useState<
+    Partial<TransactionLogDataModifyState>
+  >({
     paymentDate: new Date().toISOString(),
     periodOpu: new Date().toISOString(),
     paymentAmount: 0,
@@ -74,7 +84,9 @@ export default function TransactionLogTable({
   const [formErrors, setFormErrors] = useState<Record<string, boolean>>({});
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [ignorePeriodOpu, setIgnorePeriodOpu] = useState(true);
-  const [editingIgnorePeriodOpu, setEditingIgnorePeriodOpu] = useState<Record<string, boolean>>({});
+  const [editingIgnorePeriodOpu, setEditingIgnorePeriodOpu] = useState<
+    Record<string, boolean>
+  >({});
   const longPressTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [isLongPress, setIsLongPress] = useState(false);
   const noDataMessage = "Данные отсутствуют";
@@ -90,49 +102,78 @@ export default function TransactionLogTable({
     "Налоговая ставка",
     "Кому платим",
     "За что платим",
-    "Комментарий"
+    "Комментарий",
   ];
+  const fieldLabels: Record<FieldNames, string> = {
+    paymentDate: columnsHeaders[1],
+    accountId: columnsHeaders[2],
+    ddsDirectoryId: columnsHeaders[3],
+    directionsId: columnsHeaders[4],
+    periodOpu: columnsHeaders[5],
+    paymentAmount: columnsHeaders[6],
+    taxRateId: columnsHeaders[7],
+    contractorsId: columnsHeaders[8],
+    whatPayingFor: columnsHeaders[9],
+    comment: columnsHeaders[10],
+  };
 
   // --- HELPER FUNCTIONS ---
 
   const findAccountInfo = (accountId: string) => {
-    return additionalData.accounts?.find(account => account.id === accountId)?.name ?? noDataMessage;
+    return (
+      additionalData.accounts?.find((account) => account.id === accountId)
+        ?.name ?? noDataMessage
+    );
   };
 
   const findDDSDirectoryInfo = (ddsDirectoryId: string) => {
-    return additionalData.ddsDirectory?.find(item => item.id === ddsDirectoryId)?.name ?? noDataMessage;
+    return (
+      additionalData.ddsDirectory?.find((item) => item.id === ddsDirectoryId)
+        ?.name ?? noDataMessage
+    );
   };
 
   const findDirectionInfo = (directionsId: string) => {
-    return additionalData.directions?.find(direction => direction.id === directionsId)?.name ?? noDataMessage;
+    return (
+      additionalData.directions?.find(
+        (direction) => direction.id === directionsId,
+      )?.name ?? noDataMessage
+    );
   };
 
   const findTaxRateInfo = (taxRateId: string | null) => {
-    if (taxRateId === null) return noDataMessage
-    return additionalData.taxRate?.find(tax => tax.id === taxRateId)?.value ?? noDataMessage;
+    if (taxRateId === null) return noDataMessage;
+    return (
+      additionalData.taxRate?.find((tax) => tax.id === taxRateId)?.value ??
+      noDataMessage
+    );
   };
 
   const findContractorInfo = (contractorId: string) => {
-    return additionalData.contractors?.find(contractor => contractor.id === contractorId)?.name ?? noDataMessage;
+    return (
+      additionalData.contractors?.find(
+        (contractor) => contractor.id === contractorId,
+      )?.name ?? noDataMessage
+    );
   };
 
   const handleAddNewField = (field: string, value: string | number | null) => {
-    setAddedData(prev => {
+    setAddedData((prev) => {
       const newData = {
         ...prev,
-        [field]: value
+        [field]: value,
       };
 
       if (field === "paymentDate" && isAddingNew && typeof value === "string") {
         newData.periodOpu = value;
       }
-      
+
       return newData;
     });
-    
-    setFormErrors(prev => ({
+
+    setFormErrors((prev) => ({
       ...prev,
-      [field]: false
+      [field]: false,
     }));
     setHasUnsavedChanges(true);
   };
@@ -150,36 +191,46 @@ export default function TransactionLogTable({
     const errors: Record<string, boolean> = {};
     let isValid = true;
     const requiredFields = [
-      'paymentDate',
-      'accountId',
-      'ddsDirectoryId',
-      'directionsId',
-      'contractorsId'
+      "paymentDate",
+      "accountId",
+      "ddsDirectoryId",
+      "directionsId",
+      "contractorsId",
     ];
 
     if (ignorePeriodOpu) {
-      requiredFields.push('periodOpu');
+      requiredFields.push("periodOpu");
     }
 
-    requiredFields.forEach(field => {
-      if (field === 'contractorsId') {
-        if (addedData[field] !== null && addedData[field] !== undefined && 
-            (typeof addedData[field] === 'string' && 
-             (addedData[field] as string).trim() === '')) {
+    requiredFields.forEach((field) => {
+      if (field === "contractorsId") {
+        if (
+          addedData[field] !== null &&
+          addedData[field] !== undefined &&
+          typeof addedData[field] === "string" &&
+          (addedData[field] as string).trim() === ""
+        ) {
           errors[field] = true;
           isValid = false;
         }
       } else {
-        if (!addedData[field as keyof typeof addedData] ||
-            (typeof addedData[field as keyof typeof addedData] === 'string' && 
-             (addedData[field as keyof typeof addedData] as string).trim() === '')) {
+        if (
+          !addedData[field as keyof typeof addedData] ||
+          (typeof addedData[field as keyof typeof addedData] === "string" &&
+            (addedData[field as keyof typeof addedData] as string).trim() ===
+              "")
+        ) {
           errors[field] = true;
           isValid = false;
         }
       }
     });
 
-    if (addedData.paymentAmount === undefined || addedData.paymentAmount === null || addedData.paymentAmount < 0) {
+    if (
+      addedData.paymentAmount === undefined ||
+      addedData.paymentAmount === null ||
+      addedData.paymentAmount < 0
+    ) {
       errors.paymentAmount = true;
       isValid = false;
     }
@@ -248,18 +299,23 @@ export default function TransactionLogTable({
     handleLongPressEndMobile();
   };
 
-  const renderEditableCell = (row: Row<TransactionLogDataModifyState>, field: FieldNames, content: React.ReactNode) => {
+  const renderEditableCell = (
+    row: Row<TransactionLogDataModifyState>,
+    field: FieldNames,
+    content: React.ReactNode,
+  ) => {
     const isEditing = editingId === row.original.id && editingField === field;
-    const isIgnoringDate = editingIgnorePeriodOpu[row.original.id] !== undefined 
-      ? editingIgnorePeriodOpu[row.original.id] 
-      : row.original.periodOpu !== null;
-    
+    const isIgnoringDate =
+      editingIgnorePeriodOpu[row.original.id] !== undefined
+        ? editingIgnorePeriodOpu[row.original.id]
+        : row.original.periodOpu !== null;
+
     const handleEditingIgnorePeriodOpuChange = (checked: boolean) => {
-      setEditingIgnorePeriodOpu(prev => ({
+      setEditingIgnorePeriodOpu((prev) => ({
         ...prev,
-        [row.original.id]: checked
+        [row.original.id]: checked,
       }));
-      
+
       if (!checked) {
         onAcceptChange(row.original.id, "periodOpu", null);
         onCancelChange();
@@ -267,10 +323,10 @@ export default function TransactionLogTable({
     };
 
     return isEditing ? (
-      <div className="relative w-full h-full min-h-[60px]">
+      <div className="relative h-full min-h-[60px] w-full">
         {field === "periodOpu" ? (
           <div className="flex flex-row gap-2 p-2">
-            <div className="flex items-center gap-2 z-10 relative">
+            <div className="relative z-10 flex items-center gap-2">
               <Checkbox
                 id={`ignore-period-opu-${row.original.id}`}
                 checked={isIgnoringDate}
@@ -291,7 +347,9 @@ export default function TransactionLogTable({
                 />
               </div>
             ) : (
-              <span className="text-sm text-gray-500 italic">Дата не учитывается</span>
+              <span className="text-sm italic text-gray-500">
+                Дата не учитывается
+              </span>
             )}
           </div>
         ) : field === "paymentDate" ? (
@@ -304,34 +362,40 @@ export default function TransactionLogTable({
             fixMode={true}
             noAbsolute={true}
           />
+        ) : field === "comment" ||
+          field === "whatPayingFor" ||
+          field === "paymentAmount" ? (
+          <TransactionLogFormField
+            id={row.original.id}
+            field={field}
+            initialValue={row.original[field] as string | number}
+            onSubmit={onAcceptChange}
+            onCancel={onCancelChange}
+            placeholder={fieldLabels[field]}
+            additionalData={additionalData}
+          />
         ) : (
-          field === "comment" || field === "whatPayingFor" || field === "paymentAmount" ? (
-            <TransactionLogFormField
-              id={row.original.id}
-              field={field}
-              initialValue={row.original[field] as string | number}
-              onSubmit={onAcceptChange}
-              onCancel={onCancelChange}
-              placeholder={columnsHeaders[parseInt(field, 10)]}
-              additionalData={additionalData}
-            />
-          ) : (
-            <TransactionLogFormSelect
-              id={row.original.id}
-              field={field}
-              initialValue={String(row.original[field] || '')}
-              onSubmit={onAcceptChange}
-              onCancel={onCancelChange}
-              placeholder={columnsHeaders[parseInt(field, 10)]}
-              additionalData={additionalData}
-            />
-          )
+          <TransactionLogFormSelect
+            id={row.original.id}
+            field={field}
+            initialValue={String(row.original[field] || "")}
+            onSubmit={onAcceptChange}
+            onCancel={onCancelChange}
+            placeholder={fieldLabels[field]}
+            additionalData={additionalData}
+          />
         )}
       </div>
     ) : (
       <div
-        className="w-full h-full"
-        onClick={() => !isLongPress && onEdit(row.original.id, field)}
+        className={`flex h-full w-full min-w-0 ${
+          field === "paymentDate" ||
+          field === "periodOpu" ||
+          field === "paymentAmount"
+            ? "items-center whitespace-nowrap"
+            : "items-start whitespace-normal break-words"
+        }`}
+        onDoubleClick={() => !isLongPress && onEdit(row.original.id, field)}
         onTouchStart={() => handleTouchStartMobile(row.original.id, field)}
         onTouchEnd={handleTouchEndMobile}
         onTouchCancel={handleTouchEndMobile}
@@ -342,26 +406,94 @@ export default function TransactionLogTable({
   };
 
   // Вспомогательная функция для рендеринга сортируемого заголовка
-const renderSortableHeader = (column: Column<TransactionLogDataModifyState, unknown>, title: string) => {
-  return (
-    <Button
-      variant="ghost"
-      onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-      className="h-8 px-2 lg:px-3 hover:bg-slate-200"
-    >
-      {title}
-      <ArrowUpDown className="ml-2 h-4 w-4" />
-    </Button>
-  );
-};
+  const renderSortableHeader = (
+    column: Column<TransactionLogDataModifyState, unknown>,
+    title: string,
+  ) => {
+    return (
+      <Button
+        variant="ghost"
+        onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        className="h-8 w-full justify-start rounded-xl px-0 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500 hover:bg-transparent hover:text-slate-700"
+      >
+        {title}
+        <ArrowUpDown className="ml-2 h-3.5 w-3.5 text-slate-400" />
+      </Button>
+    );
+  };
 
-  const allSelected = data.length > 0 && data.every(d => d.isSelected);
-  const someSelected = data.some(d => d.isSelected);
+  const allSelected = data.length > 0 && data.every((d) => d.isSelected);
+  const someSelected = data.some((d) => d.isSelected);
+  const selectAllState: boolean | "indeterminate" =
+    someSelected && !allSelected ? "indeterminate" : allSelected;
 
   const toggleAll = (checked: boolean) => {
-    data.forEach(item => {
+    data.forEach((item) => {
       onSelectionChange(item.id, checked);
     });
+  };
+
+  const getDesktopColumnWidthClassName = (columnId: string) => {
+    switch (columnId) {
+      case "isSelected":
+        return "w-[4%] min-w-0";
+      case "paymentDate":
+      case "periodOpu":
+        return "w-[8%] min-w-0";
+      case "paymentAmount":
+        return "w-[7%] min-w-0";
+      case "accountId":
+      case "taxRateId":
+      case "contractorsId":
+        return "w-[10%] min-w-0";
+      case "ddsDirectoryId":
+      case "directionsId":
+        return "w-[8%] min-w-0";
+      case "whatPayingFor":
+        return "w-[17%] min-w-0";
+      case "comment":
+        return "w-[10%] min-w-0";
+      default:
+        return "";
+    }
+  };
+
+  const getTableCellClassName = (
+    cellIndex: number,
+    totalCells: number,
+    isSelectedRow: boolean,
+    isEditingRow: boolean,
+  ) => {
+    const firstCell = cellIndex === 0;
+    const lastCell = cellIndex === totalCells - 1;
+
+    const tone = isSelectedRow
+      ? "border-blue-200 bg-blue-50/35"
+      : isEditingRow
+        ? "border-amber-200 bg-amber-50/35"
+        : "border-slate-200/95 bg-white group-hover/row:border-slate-300 group-hover/row:bg-slate-50/70";
+
+    return [
+      cellIndex === 0 ? "w-[4%] min-w-0" : "min-w-0",
+      "min-h-[84px] border-y px-3 py-4 align-top text-[13px] leading-5 text-slate-800 shadow-[0_10px_24px_-24px_rgba(15,23,42,0.18)] transition-all duration-200",
+      tone,
+      firstCell ? "rounded-l-[18px] border-l pl-3" : "",
+      !firstCell ? "border-l-0" : "",
+      lastCell ? "rounded-r-[18px] border-r pr-3" : "",
+    ].join(" ");
+  };
+
+  const addRowCellClassName = (cellIndex: number, totalCells: number) => {
+    const firstCell = cellIndex === 0;
+    const lastCell = cellIndex === totalCells - 1;
+
+    return [
+      cellIndex === 0 ? "w-[4%] min-w-0" : "min-w-0",
+      "min-h-[84px] border-y border-amber-200/90 bg-amber-50/45 px-3 py-4 align-top text-[13px] leading-5 text-slate-800 shadow-[0_10px_24px_-24px_rgba(245,158,11,0.24)]",
+      firstCell ? "rounded-l-[18px] border-l pl-3" : "",
+      !firstCell ? "border-l-0" : "",
+      lastCell ? "rounded-r-[18px] border-r pr-4" : "",
+    ].join(" ");
   };
 
   const columns: ColumnDef<TransactionLogDataModifyState>[] = [
@@ -373,23 +505,25 @@ const renderSortableHeader = (column: Column<TransactionLogDataModifyState, unkn
     {
       accessorKey: "isSelected",
       header: () => (
-        <div className="flex justify-start items-center pl-2">
+        <div className="flex items-center justify-start pl-2">
           <Checkbox
-            checked={(someSelected && !allSelected ? "indeterminate" : allSelected) as any}
+            checked={selectAllState}
             onCheckedChange={(val) => toggleAll(val as boolean)}
           />
         </div>
       ), // Чекбоксы не сортируем
       cell: ({ row }) => {
         return (
-          <div className="flex justify-start items-center pl-2">
+          <div className="flex items-center justify-start pl-2">
             <Checkbox
               checked={row.original.isSelected}
-              onCheckedChange={(checked) => onSelectionChange(row.original.id, checked as boolean)}
+              onCheckedChange={(checked) =>
+                onSelectionChange(row.original.id, checked as boolean)
+              }
             />
           </div>
         );
-      }
+      },
     },
     {
       accessorKey: "paymentDate",
@@ -399,7 +533,7 @@ const renderSortableHeader = (column: Column<TransactionLogDataModifyState, unkn
         return renderEditableCell(
           row,
           "paymentDate",
-          date.toLocaleDateString('ru-RU')
+          date.toLocaleDateString("ru-RU"),
         );
       },
     },
@@ -409,11 +543,7 @@ const renderSortableHeader = (column: Column<TransactionLogDataModifyState, unkn
       cell: ({ row }) => {
         const accountInfo = findAccountInfo(row.original.accountId);
         const result = accountInfo ? accountInfo : "—";
-        return renderEditableCell(
-          row,
-          "accountId",
-          result
-        );
+        return renderEditableCell(row, "accountId", result);
       },
     },
     {
@@ -421,11 +551,7 @@ const renderSortableHeader = (column: Column<TransactionLogDataModifyState, unkn
       header: ({ column }) => renderSortableHeader(column, columnsHeaders[3]),
       cell: ({ row }) => {
         const ddsInfo = findDDSDirectoryInfo(row.original.ddsDirectoryId);
-        return renderEditableCell(
-          row,
-          "ddsDirectoryId",
-          ddsInfo || "—"
-        );
+        return renderEditableCell(row, "ddsDirectoryId", ddsInfo || "—");
       },
     },
     {
@@ -433,11 +559,7 @@ const renderSortableHeader = (column: Column<TransactionLogDataModifyState, unkn
       header: ({ column }) => renderSortableHeader(column, columnsHeaders[4]),
       cell: ({ row }) => {
         const directionInfo = findDirectionInfo(row.original.directionsId);
-        return renderEditableCell(
-          row,
-          "directionsId",
-          directionInfo || "—"
-        );
+        return renderEditableCell(row, "directionsId", directionInfo || "—");
       },
     },
     {
@@ -446,17 +568,13 @@ const renderSortableHeader = (column: Column<TransactionLogDataModifyState, unkn
       cell: ({ row }) => {
         const periodOpu = row.original.periodOpu;
         let displayValue = "—";
-        
+
         if (periodOpu !== null) {
           const date = new Date(periodOpu);
-          displayValue = date.toLocaleDateString('ru-RU');
+          displayValue = date.toLocaleDateString("ru-RU");
         }
-        
-        return renderEditableCell(
-          row,
-          "periodOpu",
-          displayValue
-        );
+
+        return renderEditableCell(row, "periodOpu", displayValue);
       },
     },
     {
@@ -466,7 +584,7 @@ const renderSortableHeader = (column: Column<TransactionLogDataModifyState, unkn
         return renderEditableCell(
           row,
           "paymentAmount",
-          formatCurrency(row.original.paymentAmount)
+          formatCurrency(row.original.paymentAmount),
         );
       },
     },
@@ -478,7 +596,9 @@ const renderSortableHeader = (column: Column<TransactionLogDataModifyState, unkn
         return renderEditableCell(
           row,
           "taxRateId",
-          taxInfo !== noDataMessage || taxInfo !== null ? `${taxInfo}` : `${taxInfo}%`
+          taxInfo !== noDataMessage || taxInfo !== null
+            ? `${taxInfo}`
+            : `${taxInfo}%`,
         );
       },
     },
@@ -486,12 +606,10 @@ const renderSortableHeader = (column: Column<TransactionLogDataModifyState, unkn
       accessorKey: "contractorsId",
       header: ({ column }) => renderSortableHeader(column, columnsHeaders[8]),
       cell: ({ row }) => {
-        const contractorInfo = findContractorInfo(String(row.original.contractorsId));
-        return renderEditableCell(
-          row,
-          "contractorsId",
-          contractorInfo || "—"
+        const contractorInfo = findContractorInfo(
+          String(row.original.contractorsId),
         );
+        return renderEditableCell(row, "contractorsId", contractorInfo || "—");
       },
     },
     {
@@ -501,7 +619,7 @@ const renderSortableHeader = (column: Column<TransactionLogDataModifyState, unkn
         return renderEditableCell(
           row,
           "whatPayingFor",
-          row.original.whatPayingFor || "—"
+          row.original.whatPayingFor || "—",
         );
       },
     },
@@ -509,11 +627,7 @@ const renderSortableHeader = (column: Column<TransactionLogDataModifyState, unkn
       accessorKey: "comment",
       header: ({ column }) => renderSortableHeader(column, columnsHeaders[10]),
       cell: ({ row }) => {
-        return renderEditableCell(
-          row,
-          "comment",
-          row.original.comment || "—"
-        );
+        return renderEditableCell(row, "comment", row.original.comment || "—");
       },
     },
   ];
@@ -531,6 +645,7 @@ const renderSortableHeader = (column: Column<TransactionLogDataModifyState, unkn
       },
     },
   });
+  const rows = table.getRowModel().rows;
   if (!isAddingNew && !data.length && !isLoading) {
     return (
       <EmptyState
@@ -540,238 +655,366 @@ const renderSortableHeader = (column: Column<TransactionLogDataModifyState, unkn
     );
   }
   return (
-    <Table className="text-base table-fill-height">
-      <TableHeader>
-        {table.getHeaderGroups().map((headerGroup) => (
-          <TableRow key={headerGroup.id}>
-            {headerGroup.headers.map((header) => (
-              <TableHead key={header.id}>
-                {header.isPlaceholder
-                  ? null
-                  : flexRender(
-                      header.column.columnDef.header,
-                      header.getContext(),
-                    )}
-              </TableHead>
-            ))}
-          </TableRow>
-        ))}
-      </TableHeader>
-      {isLoading ? (
-        <TableBody>
-          <TableRow>
-            <TableCell colSpan={columns.length} className="text-center">
-              <Loader />
-            </TableCell>
-          </TableRow>
-        </TableBody>
-      ) : (
-        <TableBody>
-          {isAddingNew && (
-            <TableRow className="h-[71px]">
-              <TableCell>
-                <div className="relative w-full">
-                </div>
-              </TableCell>
-              <TableCell>
-                <div className="relative w-full">
-                  <TransactionLogFormDate
-                    key={`paymentDate-${addedData.paymentDate}`}
-                    id="new"
-                    field="paymentDate"
-                    initialValue={addedData.paymentDate}
-                    onSubmit={(_, __, value) => handleAddNewField("paymentDate", value)}
-                    onCancel={() => {}}
-                    fixMode={true}
-                    noAbsolute={true}
-                  />
-                </div>
-              </TableCell>
-              <TableCell>
-                <div className="relative w-full">
-                  <TransactionLogFormSelect
-                    id="new"
-                    field="accountId"
-                    initialValue={addedData.accountId}
-                    onSubmit={(_, __, value) => handleAddNewField("accountId", value)}
-                    onCancel={() => {}}
-                    placeholder={columnsHeaders[2]}
-                    additionalData={additionalData}
-                    hasError={formErrors.accountId}
-                  />
-                </div>
-              </TableCell>
-              <TableCell>
-                <div className="relative w-full">
-                  <TransactionLogFormSelect
-                    id="new"
-                    field="ddsDirectoryId"
-                    initialValue={addedData.ddsDirectoryId}
-                    onSubmit={(_, __, value) => handleAddNewField("ddsDirectoryId", value)}
-                    onCancel={() => {}}
-                    placeholder={columnsHeaders[3]}
-                    additionalData={additionalData}
-                    hasError={formErrors.ddsDirectoryId}
-                  />
-                </div>
-              </TableCell>
-              <TableCell>
-                <div className="relative w-full">
-                  <TransactionLogFormSelect
-                    id="new"
-                    field="directionsId"
-                    initialValue={addedData.directionsId}
-                    onSubmit={(_, __, value) => handleAddNewField("directionsId", value)}
-                    onCancel={() => {}}
-                    placeholder={columnsHeaders[4]}
-                    additionalData={additionalData}
-                    hasError={formErrors.directionsId}
-                  />
-                </div>
-              </TableCell>
-              <TableCell>
-                <div className="relative w-full h-full min-h-[60px]">
-                  <div className="flex flex-row gap-2 p-2">
-                    <div className="flex items-center gap-2 z-10 relative">
-                      <Checkbox
-                        id="ignore-period-opu"
-                        checked={ignorePeriodOpu}
-                        onCheckedChange={handleIgnorePeriodOpuChange}
-                        className="size-4 rounded border border-gray-200"
-                      />
-                    </div>
-                    {ignorePeriodOpu ? (
-                      <div className="relative">
-                        <TransactionLogFormDate
-                          key={`periodOpu-${addedData.periodOpu}`}
-                          id="new"
-                          field="periodOpu"
-                          initialValue={addedData.periodOpu}
-                          onSubmit={(_, __, value) => handleAddNewField("periodOpu", value)}
-                          onCancel={() => {}}
-                          fixMode={true}
-                          noAbsolute={true}
-                        />
-                      </div>
-                    ) : (
-                      <span className="text-sm text-gray-500 italic">Дата не учитывается</span>
-                    )}
-                  </div>
-                </div>
-              </TableCell>
-              <TableCell>
-                <div className="relative w-full">
-                  <TransactionLogFormField
-                    id="new"
-                    field="paymentAmount"
-                    initialValue={addedData.paymentAmount}
-                    onSubmit={(_, __, value) => handleAddNewField("paymentAmount", value)}
-                    onCancel={() => {}}
-                    placeholder={columnsHeaders[6]}
-                    hasError={formErrors.paymentAmount}
-                  />
-                </div>
-              </TableCell>
-              <TableCell>
-                <div className="relative w-full">
-                  <TransactionLogFormSelect
-                    id="new"
-                    field="taxRateId"
-                    initialValue={addedData.taxRateId ?? ''}
-                    onSubmit={(_, __, value) => handleAddNewField("taxRateId", value)}
-                    onCancel={() => {}}
-                    placeholder={columnsHeaders[7]}
-                    additionalData={additionalData}
-                    hasError={formErrors.taxRateId}
-                  />
-                </div>
-              </TableCell>
-              <TableCell>
-                <div className="relative w-full">
-                  <TransactionLogFormSelect
-                    id="new"
-                    field="contractorsId"
-                    initialValue={addedData.contractorsId ?? ""}
-                    onSubmit={(_, __, value) => handleAddNewField("contractorsId", value === "NULL" ? null : value)}
-                    onCancel={() => {}}
-                    placeholder={columnsHeaders[8]}
-                    additionalData={additionalData}
-                    hasError={formErrors.contractorsId}
-                  />
-                </div>
-              </TableCell>
-              <TableCell>
-                <div className="relative w-full">
-                  <TransactionLogFormField
-                    id="new"
-                    field="whatPayingFor"
-                    initialValue={addedData.whatPayingFor ?? ''}
-                    onSubmit={(_, __, value) => handleAddNewField("whatPayingFor", value)}
-                    onCancel={() => {}}
-                    placeholder={columnsHeaders[9]}
-                    hasError={formErrors.whatPayingFor}
-                  />
-                </div>
-              </TableCell>
-              <TableCell>
-                <div className="relative w-full">
-                  <TransactionLogFormField
-                    id="new"
-                    field="comment"
-                    initialValue={addedData.comment ?? ''}
-                    onSubmit={(_, __, value) => handleAddNewField("comment", value)}
-                    onCancel={() => {}}
-                    placeholder={columnsHeaders[10]}
-                  />
-                </div>
-              </TableCell>
-              <TableCell>
-                <div className="flex justify-end gap-2">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={handleAddSubmit}
-                    disabled={!hasUnsavedChanges}
-                    className={!hasUnsavedChanges ? 'opacity-50' : ''}
-                  >
-                    <Check className="h-5 w-5"/>
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={handleAddCancel}
-                  >
-                    <X className="h-5 w-5"/>
-                  </Button>
-                </div>
-              </TableCell>
-            </TableRow>
-          )}
-          {data.length ? (
-            table.getRowModel().rows.map((row, i) => (
+    <>
+      <div className="min-[1025px]:hidden">
+        <TransactionLogMobileCards
+          rows={rows}
+          isLoading={isLoading}
+          isAddingNew={isAddingNew}
+          addedData={addedData}
+          formErrors={formErrors}
+          hasUnsavedChanges={hasUnsavedChanges}
+          ignorePeriodOpu={ignorePeriodOpu}
+          additionalData={additionalData}
+          editingId={editingId}
+          fieldLabels={fieldLabels}
+          findAccountInfo={findAccountInfo}
+          findDDSDirectoryInfo={findDDSDirectoryInfo}
+          findDirectionInfo={findDirectionInfo}
+          findTaxRateInfo={findTaxRateInfo}
+          findContractorInfo={findContractorInfo}
+          renderEditableCell={renderEditableCell}
+          handleAddNewField={handleAddNewField}
+          handleIgnorePeriodOpuChange={handleIgnorePeriodOpuChange}
+          handleAddSubmit={handleAddSubmit}
+          handleAddCancel={handleAddCancel}
+          onSelectionChange={onSelectionChange}
+        />
+      </div>
+
+      <div className="hidden min-[1025px]:block">
+        <Table className="table-fill-height w-full table-fixed border-separate text-sm [border-spacing:0_12px]">
+          <TableHeader>
+            {table.getHeaderGroups().map((headerGroup) => (
               <TableRow
-                key={row.id}
-                className={`${i % 2 === 0 ? "bg-slate-50" : "bg-slate-100"} h-[71px] border-y-2 border-white`}
+                key={headerGroup.id}
+                className="border-0 hover:bg-transparent"
               >
-                {row.getVisibleCells().map((cell, ind) => (
-                  <TableCell
-                    key={cell.id}
-                    className={`${ind === 0 ? "rounded-l-xl pl-6" : ""} ${ind === row.getVisibleCells().length - 1 ? "rounded-r-xl" : ""} cursor-pointer`}
-                    onDoubleClick={() => {
-                      const fieldName = cell.column.id as string;
-                      if (fieldName !== "isSelected") {
-                        onEdit(row.original.id, fieldName as FieldNames);
-                      }
-                    }}
+                {headerGroup.headers.map((header) => (
+                  <TableHead
+                    key={header.id}
+                    className={`min-w-0 whitespace-normal break-words bg-transparent px-3 pb-2 pt-1 text-[10px] font-semibold uppercase leading-4 tracking-[0.14em] text-slate-500 first:pl-3 last:pr-3 ${getDesktopColumnWidthClassName(header.column.id)}`}
                   >
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </TableCell>
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(
+                          header.column.columnDef.header,
+                          header.getContext(),
+                        )}
+                  </TableHead>
                 ))}
               </TableRow>
-            ))
-          ) : null}
-        </TableBody>
-      )}
-    </Table>
+            ))}
+          </TableHeader>
+          {isLoading ? (
+            <TableBody>
+              <TableRow>
+                <TableCell colSpan={columns.length} className="text-center">
+                  <Loader />
+                </TableCell>
+              </TableRow>
+            </TableBody>
+          ) : (
+            <TableBody>
+              {isAddingNew && (
+                <TableRow className="group/new h-[78px] border-0 bg-transparent hover:bg-transparent">
+                  <TableCell
+                    className={`${addRowCellClassName(
+                      0,
+                      columns.length,
+                    )} ${getDesktopColumnWidthClassName("isSelected")}`}
+                  >
+                    <div className="relative w-full"></div>
+                  </TableCell>
+                  <TableCell
+                    className={`${addRowCellClassName(
+                      1,
+                      columns.length,
+                    )} ${getDesktopColumnWidthClassName("paymentDate")}`}
+                  >
+                    <div className="relative w-full">
+                      <TransactionLogFormDate
+                        key={`paymentDate-${addedData.paymentDate}`}
+                        id="new"
+                        field="paymentDate"
+                        initialValue={addedData.paymentDate}
+                        onSubmit={(_, __, value) =>
+                          handleAddNewField("paymentDate", value)
+                        }
+                        onCancel={() => {}}
+                        fixMode={true}
+                        noAbsolute={true}
+                      />
+                    </div>
+                  </TableCell>
+                  <TableCell
+                    className={`${addRowCellClassName(
+                      2,
+                      columns.length,
+                    )} ${getDesktopColumnWidthClassName("accountId")}`}
+                  >
+                    <div className="relative w-full">
+                      <TransactionLogFormSelect
+                        id="new"
+                        field="accountId"
+                        initialValue={addedData.accountId}
+                        onSubmit={(_, __, value) =>
+                          handleAddNewField("accountId", value)
+                        }
+                        onCancel={() => {}}
+                        placeholder={columnsHeaders[2]}
+                        additionalData={additionalData}
+                        hasError={formErrors.accountId}
+                      />
+                    </div>
+                  </TableCell>
+                  <TableCell
+                    className={`${addRowCellClassName(
+                      3,
+                      columns.length,
+                    )} ${getDesktopColumnWidthClassName("ddsDirectoryId")}`}
+                  >
+                    <div className="relative w-full">
+                      <TransactionLogFormSelect
+                        id="new"
+                        field="ddsDirectoryId"
+                        initialValue={addedData.ddsDirectoryId}
+                        onSubmit={(_, __, value) =>
+                          handleAddNewField("ddsDirectoryId", value)
+                        }
+                        onCancel={() => {}}
+                        placeholder={columnsHeaders[3]}
+                        additionalData={additionalData}
+                        hasError={formErrors.ddsDirectoryId}
+                      />
+                    </div>
+                  </TableCell>
+                  <TableCell
+                    className={`${addRowCellClassName(
+                      4,
+                      columns.length,
+                    )} ${getDesktopColumnWidthClassName("directionsId")}`}
+                  >
+                    <div className="relative w-full">
+                      <TransactionLogFormSelect
+                        id="new"
+                        field="directionsId"
+                        initialValue={addedData.directionsId}
+                        onSubmit={(_, __, value) =>
+                          handleAddNewField("directionsId", value)
+                        }
+                        onCancel={() => {}}
+                        placeholder={columnsHeaders[4]}
+                        additionalData={additionalData}
+                        hasError={formErrors.directionsId}
+                      />
+                    </div>
+                  </TableCell>
+                  <TableCell
+                    className={`${addRowCellClassName(
+                      5,
+                      columns.length,
+                    )} ${getDesktopColumnWidthClassName("periodOpu")}`}
+                  >
+                    <div className="relative h-full min-h-[60px] w-full">
+                      <div className="flex flex-row gap-2 p-2">
+                        <div className="relative z-10 flex items-center gap-2">
+                          <Checkbox
+                            id="ignore-period-opu"
+                            checked={ignorePeriodOpu}
+                            onCheckedChange={handleIgnorePeriodOpuChange}
+                            className="size-4 rounded border border-gray-200"
+                          />
+                        </div>
+                        {ignorePeriodOpu ? (
+                          <div className="relative">
+                            <TransactionLogFormDate
+                              key={`periodOpu-${addedData.periodOpu}`}
+                              id="new"
+                              field="periodOpu"
+                              initialValue={addedData.periodOpu}
+                              onSubmit={(_, __, value) =>
+                                handleAddNewField("periodOpu", value)
+                              }
+                              onCancel={() => {}}
+                              fixMode={true}
+                              noAbsolute={true}
+                            />
+                          </div>
+                        ) : (
+                          <span className="text-sm italic text-gray-500">
+                            Дата не учитывается
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell
+                    className={`${addRowCellClassName(
+                      6,
+                      columns.length,
+                    )} ${getDesktopColumnWidthClassName("paymentAmount")}`}
+                  >
+                    <div className="relative w-full">
+                      <TransactionLogFormField
+                        id="new"
+                        field="paymentAmount"
+                        initialValue={addedData.paymentAmount}
+                        onSubmit={(_, __, value) =>
+                          handleAddNewField("paymentAmount", value)
+                        }
+                        onCancel={() => {}}
+                        placeholder={columnsHeaders[6]}
+                        hasError={formErrors.paymentAmount}
+                      />
+                    </div>
+                  </TableCell>
+                  <TableCell
+                    className={`${addRowCellClassName(
+                      7,
+                      columns.length,
+                    )} ${getDesktopColumnWidthClassName("taxRateId")}`}
+                  >
+                    <div className="relative w-full">
+                      <TransactionLogFormSelect
+                        id="new"
+                        field="taxRateId"
+                        initialValue={addedData.taxRateId ?? ""}
+                        onSubmit={(_, __, value) =>
+                          handleAddNewField("taxRateId", value)
+                        }
+                        onCancel={() => {}}
+                        placeholder={columnsHeaders[7]}
+                        additionalData={additionalData}
+                        hasError={formErrors.taxRateId}
+                      />
+                    </div>
+                  </TableCell>
+                  <TableCell
+                    className={`${addRowCellClassName(
+                      8,
+                      columns.length,
+                    )} ${getDesktopColumnWidthClassName("contractorsId")}`}
+                  >
+                    <div className="relative w-full">
+                      <TransactionLogFormSelect
+                        id="new"
+                        field="contractorsId"
+                        initialValue={addedData.contractorsId ?? ""}
+                        onSubmit={(_, __, value) =>
+                          handleAddNewField(
+                            "contractorsId",
+                            value === "NULL" ? null : value,
+                          )
+                        }
+                        onCancel={() => {}}
+                        placeholder={columnsHeaders[8]}
+                        additionalData={additionalData}
+                        hasError={formErrors.contractorsId}
+                      />
+                    </div>
+                  </TableCell>
+                  <TableCell
+                    className={`${addRowCellClassName(
+                      9,
+                      columns.length,
+                    )} ${getDesktopColumnWidthClassName("whatPayingFor")}`}
+                  >
+                    <div className="relative w-full">
+                      <TransactionLogFormField
+                        id="new"
+                        field="whatPayingFor"
+                        initialValue={addedData.whatPayingFor ?? ""}
+                        onSubmit={(_, __, value) =>
+                          handleAddNewField("whatPayingFor", value)
+                        }
+                        onCancel={() => {}}
+                        placeholder={columnsHeaders[9]}
+                        hasError={formErrors.whatPayingFor}
+                      />
+                    </div>
+                  </TableCell>
+                  <TableCell
+                    className={`${addRowCellClassName(
+                      10,
+                      columns.length,
+                    )} ${getDesktopColumnWidthClassName("comment")}`}
+                  >
+                    <div className="relative w-full">
+                      <TransactionLogFormField
+                        id="new"
+                        field="comment"
+                        initialValue={addedData.comment ?? ""}
+                        onSubmit={(_, __, value) =>
+                          handleAddNewField("comment", value)
+                        }
+                        onCancel={() => {}}
+                        placeholder={columnsHeaders[10]}
+                      />
+                    </div>
+                  </TableCell>
+                  <TableCell
+                    className={`${addRowCellClassName(
+                      11,
+                      columns.length,
+                    )} w-[96px] min-w-[96px]`}
+                  >
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={handleAddSubmit}
+                        disabled={!hasUnsavedChanges}
+                        className={!hasUnsavedChanges ? "opacity-50" : ""}
+                      >
+                        <Check className="h-5 w-5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={handleAddCancel}
+                      >
+                        <X className="h-5 w-5" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              )}
+              {data.length
+                ? rows.map((row) => {
+                    const isSelectedRow = row.original.isSelected;
+                    const isEditingRow = editingId === row.original.id;
+                    const visibleCells = row.getVisibleCells();
+
+                    return (
+                      <TableRow
+                        key={row.id}
+                        className="group/row h-[78px] border-0 bg-transparent hover:bg-transparent"
+                      >
+                        {visibleCells.map((cell, ind) => (
+                          <TableCell
+                            key={cell.id}
+                            className={`${getTableCellClassName(
+                              ind,
+                              visibleCells.length,
+                              isSelectedRow,
+                              isEditingRow,
+                            )} ${getDesktopColumnWidthClassName(cell.column.id)} cursor-pointer`}
+                          >
+                            {flexRender(
+                              cell.column.columnDef.cell,
+                              cell.getContext(),
+                            )}
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    );
+                  })
+                : null}
+            </TableBody>
+          )}
+        </Table>
+      </div>
+    </>
   );
 }
