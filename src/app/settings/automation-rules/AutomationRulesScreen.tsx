@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ComponentType } from "react";
+import { useCallback, useEffect, useState, type ComponentType } from "react";
 import {
   ArrowRight,
   CheckCircle2,
@@ -409,17 +409,17 @@ export default function AutomationRulesScreen() {
     (item) => item.willChange,
   ).length;
 
-  const openCreateMode = (rulesSnapshot: AutomationRule[] = rules) => {
+  const openCreateMode = useCallback((rulesSnapshot: AutomationRule[] = rules) => {
     setSelectedRuleId(null);
     setDraft(createEmptyDraft(getNextPriority(rulesSnapshot), ddsOptions));
-  };
+  }, [ddsOptions, rules]);
 
-  const selectRule = (rule: AutomationRule) => {
+  const selectRule = useCallback((rule: AutomationRule) => {
     setSelectedRuleId(rule.id);
     setDraft(mapRuleToDraft(rule));
-  };
+  }, []);
 
-  const loadDdsOptions = async () => {
+  const loadDdsOptions = useCallback(async () => {
     setIsDdsLoading(true);
     try {
       const tree = await fetchAutomationRuleDdsDirectoryTree();
@@ -438,9 +438,9 @@ export default function AutomationRulesScreen() {
     } finally {
       setIsDdsLoading(false);
     }
-  };
+  }, []);
 
-  const loadRules = async (nextSelectedId?: string | null) => {
+  const loadRules = useCallback(async (nextSelectedId?: string | null) => {
     setIsRulesLoading(true);
     try {
       const nextRules = (await fetchAutomationRules()).sort(sortRules);
@@ -480,12 +480,12 @@ export default function AutomationRulesScreen() {
     } finally {
       setIsRulesLoading(false);
     }
-  };
+  }, [openCreateMode, selectRule, selectedRuleId]);
 
   useEffect(() => {
     void loadDdsOptions();
     void loadRules(null);
-  }, []);
+  }, [loadDdsOptions, loadRules]);
 
   useEffect(() => {
     if (selectedRuleId || draft.actionValue || !ddsOptions.length) {

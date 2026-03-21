@@ -83,14 +83,14 @@ export default function Header() {
   if (isAuthPage) return null;
 
   return (
-    <header className="sticky top-4 z-50 flex w-full justify-center px-3 sm:justify-end sm:px-6">
-      <div className="flex w-full max-w-full flex-wrap items-center gap-3 rounded-2xl border border-white/20 bg-white/40 px-4 py-2.5 shadow-lg shadow-black/5 backdrop-blur-xl sm:w-auto sm:flex-nowrap sm:gap-5 sm:px-5">
+    <header className="sticky top-3 z-50 flex w-full justify-center px-3 sm:justify-end sm:px-4">
+      <div className="flex w-full max-w-full flex-wrap items-center gap-2.5 rounded-xl border border-white/20 bg-white/40 px-3 py-2 shadow-lg shadow-black/5 backdrop-blur-xl sm:w-auto sm:flex-nowrap sm:gap-4 sm:px-4">
         <Button
           type="button"
           variant="ghost"
           size="icon"
           onClick={toggleSideBar}
-          className="h-10 w-10 shrink-0 rounded-xl lg:hidden"
+          className="h-9 w-9 shrink-0 rounded-xl lg:hidden"
           aria-label={isOpen ? "Закрыть меню" : "Открыть меню"}
         >
           <Menu size={18} />
@@ -99,12 +99,12 @@ export default function Header() {
         {profileData ? (
           <>
             <div className="min-w-0 flex-1 leading-tight sm:flex-none sm:text-right">
-              <p className="truncate text-left text-[10px] font-bold uppercase tracking-widest text-slate-400 sm:text-right">
+              <p className="truncate text-left text-[9px] font-bold uppercase tracking-[0.2em] text-slate-400 sm:text-right">
                 {profileData.CompanyName || "Загрузка..."}
               </p>
 
               {currentBalance !== null ? (
-                <p className="text-left text-lg font-black text-slate-900 sm:text-right sm:text-xl">
+                <p className="text-left text-base font-black text-slate-900 sm:text-right sm:text-lg xl:text-xl">
                   {currentBalance.toLocaleString("ru-RU")} ₽
                 </p>
               ) : (
@@ -112,10 +112,10 @@ export default function Header() {
               )}
             </div>
 
-            <div className="ml-auto flex items-center gap-2 sm:gap-3">
+            <div className="ml-auto flex items-center gap-2 sm:gap-2.5">
               <button
                 type="button"
-                className="relative rounded-lg p-2 transition hover:bg-slate-100"
+                className="relative rounded-lg p-1.5 transition hover:bg-slate-100"
                 aria-label="Уведомления"
               >
                 <Bell size={18} />
@@ -126,9 +126,9 @@ export default function Header() {
                 <button
                   type="button"
                   onClick={() => setMenuOpen((prev) => !prev)}
-                  className="flex items-center gap-2 rounded-xl py-1 pl-2 pr-1 transition hover:bg-slate-100"
+                  className="flex items-center gap-2 rounded-xl py-1 pl-1.5 pr-1 transition hover:bg-slate-100"
                 >
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 via-blue-500 to-cyan-500 text-sm font-bold text-white">
+                  <div className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 via-blue-500 to-cyan-500 text-xs font-bold text-white">
                     {profileData.CompanyName?.[0] || "U"}
                   </div>
 

@@ -129,6 +129,8 @@ const Table = React.forwardRef<
     };
   }, [updateSizes]);
 
+  const shouldShowSyncedTopScrollbar = hasHorizontalOverflow;
+
   React.useEffect(() => {
     const topScroll = topScrollRef.current;
     const bottomScroll = bottomScrollRef.current;
@@ -162,7 +164,7 @@ const Table = React.forwardRef<
       topScroll?.removeEventListener("scroll", handleScroll);
       bottomScroll?.removeEventListener("scroll", handleScroll);
     };
-  }, []);
+  }, [shouldShowSyncedTopScrollbar]);
 
   const resolvedMinWidth = tableWidth > 0 || containerWidth > 0
     ? Math.max(tableWidth, containerWidth)
@@ -178,15 +180,20 @@ const Table = React.forwardRef<
           : undefined
       }
     >
-      {hasHorizontalOverflow ? (
-        <div ref={topScrollRef} className="mb-2 h-4 overflow-x-auto scrollbar-thin">
-          <div style={{ width: tableWidth, height: 1 }} />
+      {shouldShowSyncedTopScrollbar ? (
+        <div className="mb-2 rounded-[16px] border border-slate-200/80 bg-white/90 px-2 py-1.5 shadow-[0_10px_24px_-22px_rgba(15,23,42,0.35)] backdrop-blur">
+          <div
+            ref={topScrollRef}
+            className="table-top-scroll h-3 overflow-x-auto overflow-y-hidden rounded-full scrollbar-thin"
+          >
+            <div style={{ width: tableWidth, height: 1 }} />
+          </div>
         </div>
       ) : null}
 
       <div
         ref={bottomScrollRef}
-        className={`w-full max-w-full overflow-x-auto scrollbar-thin ${
+        className={`table-scroll-shell w-full max-w-full overflow-x-auto scrollbar-thin ${
           shouldFillHeight ? "flex-1 overflow-y-auto" : ""
         }`}
       >

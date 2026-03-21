@@ -10,9 +10,7 @@ import { formatCurrency } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import EmptyState from "@/components/EmptyState/EmptyState";
 
-
-
-
+const TOTAL_COLUMN = "Итого";
 
 export default function ProfitAndLossTable({
   nodes,
@@ -30,12 +28,11 @@ export default function ProfitAndLossTable({
     "operatingProfitMargin",
     "netProfitMargin",
   ];
-  const tableMinWidth = Math.max(920, 320 + columns.length * 140);
+  const tableMinWidth = Math.max(860, 280 + columns.length * 128);
 
-  /* ===================== SPARK CHART ===================== */
   const SparkChart = ({ rowData }: { rowData: TreeNode }) => {
     const values = columns
-      .filter((col) => col !== "Итого")
+      .filter((col) => col !== TOTAL_COLUMN)
       .map((col) => {
         const val = rowData.data?.[col];
         return typeof val === "number" ? val : 0;
@@ -47,8 +44,8 @@ export default function ProfitAndLossTable({
     const max = Math.max(...values);
     const range = max - min > 0 ? max - min : 1;
 
-    const width = 60;
-    const height = 24;
+    const width = 52;
+    const height = 22;
     const padding = 2;
     const chartWidth = width - padding * 2;
     const chartHeight = height - padding * 2;
@@ -59,6 +56,7 @@ export default function ProfitAndLossTable({
       const y = padding + chartHeight - normalizedY * chartHeight;
       return `${x},${y}`;
     });
+
     return (
       <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
         <polyline
@@ -72,6 +70,7 @@ export default function ProfitAndLossTable({
           const x = padding + (i / (values.length - 1 || 1)) * chartWidth;
           const normalizedY = (val - min) / range;
           const y = padding + chartHeight - normalizedY * chartHeight;
+
           return (
             <circle
               key={i}
@@ -87,32 +86,24 @@ export default function ProfitAndLossTable({
     );
   };
 
-
-
-  /* ===================== LEVEL ===================== */
-
   const getNodeLevel = (node: TreeNode): number => {
     const isRootLevel = nodes.some((rootNode) => rootNode.key === node.key);
     if (isRootLevel) return 0;
 
     const isDirectChildOfRoot = nodes.some((rootNode) =>
-      rootNode.children?.some((child) => child.key === node.key)
+      rootNode.children?.some((child) => child.key === node.key),
     );
     if (isDirectChildOfRoot) return 1;
 
     const isChildOfLevel1 = nodes.some((rootNode) =>
       rootNode.children?.some((level1Node) =>
-        level1Node.children?.some(
-          (level2Node) => level2Node.key === node.key
-        )
-      )
+        level1Node.children?.some((level2Node) => level2Node.key === node.key),
+      ),
     );
     if (isChildOfLevel1) return 2;
 
     return 3;
   };
-
-  /* ===================== ROW STYLE ===================== */
 
   const rowClassName = (node: TreeNode) => {
     const level = getNodeLevel(node);
@@ -125,36 +116,31 @@ export default function ProfitAndLossTable({
     };
   };
 
-  /* ===================== VALUE FORMAT ===================== */
-
   const valueTemplate = (rowData: TreeNode, options: ColumnBodyOptions) => {
     const value = rowData.data?.[options.field as string];
+    const numericValue =
+      value === undefined || value === null
+        ? 0
+        : typeof value === "number"
+          ? value
+          : parseFloat(String(value));
 
-    // Если значение отсутствует, используем 0
-    const numericValue = value === undefined || value === null ? 0 : 
-      (typeof value === "number" ? value : parseFloat(String(value)));
+    if (Number.isNaN(numericValue)) return value;
 
-    if (isNaN(numericValue)) return value;
+    const formattedValue = percentKeys.includes(String(rowData.key))
+      ? `${numericValue.toFixed(1)} %`
+      : formatCurrency(numericValue);
 
-    let formattedValue: string | number = value;
-
-    if (percentKeys.includes(String(rowData.key))) {
-      formattedValue = `${numericValue.toFixed(1)} %`;
-    } else {
-      formattedValue = formatCurrency(numericValue);
-    }
-
-    let textColorClass = "text-slate-700 font-medium";
-
-    if (numericValue < 0) {
-      textColorClass = "text-rose-600 font-medium";
-    }
+    const textColorClass =
+      numericValue < 0
+        ? "text-rose-600 font-medium"
+        : "text-slate-700 font-medium";
 
     return (
       <div
         className={cn(
           textColorClass,
-          "w-full truncate px-3 py-2 text-right text-sm tabular-nums 2xl:px-4 2xl:text-base"
+          "w-full truncate px-2 py-1.5 text-right text-xs tabular-nums 2xl:px-3 2xl:text-[13px]",
         )}
       >
         {formattedValue}
@@ -162,68 +148,63 @@ export default function ProfitAndLossTable({
     );
   };
 
-  /* ===================== NAME COLUMN ===================== */
-const nameTemplate = (rowData: TreeNode) => {
-  const level = getNodeLevel(rowData);
-  const hasChildren = !!rowData.children?.length;
-  const isExpanded = !!expandedKeys[rowData.key as string];
+  const nameTemplate = (rowData: TreeNode) => {
+    const level = getNodeLevel(rowData);
+    const hasChildren = !!rowData.children?.length;
+    const isExpanded = !!expandedKeys[rowData.key as string];
 
-  const toggle = () => {
-    if (!rowData.key) return;
+    const toggle = () => {
+      if (!rowData.key) return;
 
-    setExpandedKeys((prev) => {
-      const next = { ...prev };
-      if (isExpanded) delete next[rowData.key as string];
-      else next[rowData.key as string] = true;
-      return next;
-    });
-  };
+      setExpandedKeys((prev) => {
+        const next = { ...prev };
+        if (isExpanded) delete next[rowData.key as string];
+        else next[rowData.key as string] = true;
+        return next;
+      });
+    };
 
-  return (
-    <div
-      className={cn(
-        "group flex items-center justify-between py-2 gap-4",
-        level === 0 && "pl-2",
-        level === 1 && "pl-6",
-        level === 2 && "pl-10",
-        level >= 3 && "pl-14"
-      )}
-    >
-      {/* LEFT: Название */}
-      <div className="flex items-center flex-1 min-w-0">
-        <span className="mr-2 flex items-center justify-center w-4 flex-shrink-0">
-          {hasChildren && (
-            <button
-              type="button"
-              onClick={toggle}
-              className="flex items-center justify-center w-4 h-4 text-slate-400"
-            >
-              <ChevronDown
-                className={cn(
-                  "w-4 h-4 transition-transform duration-200",
-                  !isExpanded && "-rotate-90"
-                )}
-              />
-            </button>
-          )}
-        </span>
+    return (
+      <div
+        className={cn(
+          "group flex items-center justify-between gap-3 py-1.5",
+          level === 0 && "pl-2",
+          level === 1 && "pl-5",
+          level === 2 && "pl-8",
+          level >= 3 && "pl-11",
+        )}
+      >
+        <div className="flex min-w-0 flex-1 items-center">
+          <span className="mr-2 flex w-4 flex-shrink-0 items-center justify-center">
+            {hasChildren && (
+              <button
+                type="button"
+                onClick={toggle}
+                className="flex h-4 w-4 items-center justify-center text-slate-400"
+              >
+                <ChevronDown
+                  className={cn(
+                    "h-4 w-4 transition-transform duration-200",
+                    !isExpanded && "-rotate-90",
+                  )}
+                />
+              </button>
+            )}
+          </span>
 
-        <span className="truncate text-[15px] text-slate-600 2xl:text-[16px]">
-          {rowData.data?.expense}
-        </span>
-      </div>
-
-      {/* RIGHT: Trend */}
-      {columns.length > 1 && (
-        <div className="w-[60px] h-[24px] flex-shrink-0 overflow-hidden">
-          <SparkChart rowData={rowData} />
+          <span className="truncate text-[13px] text-slate-600 2xl:text-[14px]">
+            {rowData.data?.expense}
+          </span>
         </div>
-      )}
-    </div>
-  );
-};
 
-  /* ===================== EMPTY STATE ===================== */
+        {columns.length > 1 && (
+          <div className="h-[22px] w-[52px] flex-shrink-0 overflow-hidden">
+            <SparkChart rowData={rowData} />
+          </div>
+        )}
+      </div>
+    );
+  };
 
   if (!nodes || nodes.length === 0) {
     return (
@@ -234,10 +215,8 @@ const nameTemplate = (rowData: TreeNode) => {
     );
   }
 
-  /* ===================== RENDER ===================== */
-
   return (
-    <div className="overflow-x-auto">
+    <div className="table-scroll-shell overflow-x-auto">
       <TreeTable
         scrollable
         value={nodes}
@@ -245,29 +224,31 @@ const nameTemplate = (rowData: TreeNode) => {
         onToggle={(e) => setExpandedKeys(e.value)}
         rowClassName={rowClassName}
         tableStyle={{ minWidth: `${tableMinWidth}px` }}
-        className="w-full min-w-max"
+        className="pnl-report-table w-full min-w-max"
       >
-      <Column
-        field="expense"
-        body={nameTemplate}
-        header={
-          <div className="pl-10 flex justify-between items-center">
-            <span>Статья</span>
-            {columns.length > 1 && <span className="w-[60px] text-center text-xs">Тренд</span>}
-          </div>
-        }
-        className="w-[320px] 2xl:w-[360px]"
-      />
-
-      {columns.map((col, i) => (
         <Column
-          key={i}
-          field={col}
-          header={col}
-          body={valueTemplate}
-          className="w-[140px] 2xl:w-[160px]"
+          field="expense"
+          body={nameTemplate}
+          header={
+            <div className="flex items-center justify-between pl-8 pr-3">
+              <span>Статья</span>
+              {columns.length > 1 && (
+                <span className="w-[52px] text-center text-[10px]">Тренд</span>
+              )}
+            </div>
+          }
+          className="w-[280px] 2xl:w-[320px]"
         />
-      ))}
+
+        {columns.map((col, i) => (
+          <Column
+            key={i}
+            field={col}
+            header={col}
+            body={valueTemplate}
+            className="w-[128px] 2xl:w-[144px]"
+          />
+        ))}
       </TreeTable>
     </div>
   );

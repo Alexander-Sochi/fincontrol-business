@@ -38,7 +38,7 @@ export default function CashFlowPage() {
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex justify-end">
         <InstructionsButton href="/knowledge-base/reports" />
       </div>

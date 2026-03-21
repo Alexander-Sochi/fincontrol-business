@@ -12,6 +12,14 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { useStore } from "@/store/store";
 import AddNewUserBtn from "./Buttons/AddNewUserBtn";
 import ChangeAccessBtn from "./Buttons/ChangeAccessBtn";
@@ -149,27 +157,31 @@ export default function Users() {
             </p>
           </div>
 
-          <div className="overflow-x-auto p-4 sm:p-6">
+          <div className="p-4 sm:p-6">
             <div className="rounded-[26px] border border-slate-200 bg-white shadow-[0_18px_50px_-40px_rgba(15,23,42,0.24)]">
-              <table className="w-full min-w-[960px] overflow-hidden">
-                <thead className="text-left">
-                  <tr className="border-b border-slate-200 bg-slate-50/80 text-sm text-slate-500">
-                    <th className="px-4 py-4 font-semibold">
+              <Table className="min-w-[960px] overflow-hidden text-sm">
+                <TableHeader className="text-left">
+                  <TableRow className="border-b border-slate-200 bg-slate-50/80 text-sm text-slate-500 hover:bg-slate-50/80">
+                    <TableHead className="px-4 py-4 font-semibold">
                       Название компании
-                    </th>
-                    <th className="px-4 py-4 font-semibold">ID компании</th>
-                    <th className="px-4 py-4 font-semibold">Действие</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="border-t border-slate-100">
-                    <td className="px-4 py-4 text-base font-medium text-slate-900">
+                    </TableHead>
+                    <TableHead className="px-4 py-4 font-semibold">
+                      ID компании
+                    </TableHead>
+                    <TableHead className="px-4 py-4 font-semibold">
+                      Действие
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow className="border-t border-slate-100 hover:bg-transparent">
+                    <TableCell className="px-4 py-4 text-base font-medium text-slate-900">
                       {companyName ?? "Загрузка..."}
-                    </td>
-                    <td className="break-all px-4 py-4 font-mono text-sm text-slate-700">
+                    </TableCell>
+                    <TableCell className="break-all px-4 py-4 font-mono text-sm text-slate-700">
                       {companyId ?? "Загрузка..."}
-                    </td>
-                    <td className="px-4 py-4">
+                    </TableCell>
+                    <TableCell className="px-4 py-4">
                       <button
                         onClick={handleCopy}
                         className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-700"
@@ -186,10 +198,10 @@ export default function Users() {
                           </>
                         )}
                       </button>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+                    </TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
             </div>
           </div>
         </Card>
@@ -214,26 +226,29 @@ export default function Users() {
             </div>
           </div>
 
-          <div className="overflow-x-auto p-4 sm:p-6">
+          <div className="p-4 sm:p-6">
             {users ? (
               <div className="rounded-[26px] border border-slate-200 bg-white shadow-[0_18px_50px_-40px_rgba(15,23,42,0.24)]">
-                <table className="w-full min-w-[960px] overflow-hidden">
-                  <thead className="text-left">
-                    <tr className="border-b border-slate-200 bg-slate-50/80 text-sm text-slate-500">
+                <Table className="min-w-[960px] overflow-hidden text-sm">
+                  <TableHeader className="text-left">
+                    <TableRow className="border-b border-slate-200 bg-slate-50/80 text-sm text-slate-500 hover:bg-slate-50/80">
                       {employeeListColumns.map((header, index) => (
-                        <th key={index} className="px-4 py-4 font-semibold">
+                        <TableHead
+                          key={index}
+                          className="px-4 py-4 font-semibold"
+                        >
                           {header}
-                        </th>
+                        </TableHead>
                       ))}
-                    </tr>
-                  </thead>
-                  <tbody>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {users.map((user, index) => (
-                      <tr
+                      <TableRow
                         key={index}
                         className="border-t border-slate-100 transition hover:bg-slate-50/80"
                       >
-                        <td className="px-4 py-4 text-slate-900">
+                        <TableCell className="px-4 py-4 text-slate-900">
                           <div className="flex items-center gap-3">
                             <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-600">
                               <UserRound className="h-4 w-4" />
@@ -242,31 +257,31 @@ export default function Users() {
                               {user.FirstName + " " + user.LastName}
                             </div>
                           </div>
-                        </td>
-                        <td className="px-4 py-4 text-slate-700">
+                        </TableCell>
+                        <TableCell className="px-4 py-4 text-slate-700">
                           {user.Email}
-                        </td>
-                        <td className="px-4 py-4 text-slate-700">
+                        </TableCell>
+                        <TableCell className="px-4 py-4 text-slate-700">
                           {user.Roles.join(" ")}
-                        </td>
-                        <td className="px-4 py-4 text-slate-800">
+                        </TableCell>
+                        <TableCell className="px-4 py-4 text-slate-800">
                           <ChangeRoleBtn
                             userEmail={user.Email}
                             role={user.Roles.join(" ")}
                             isActive={user.IsActive}
                           />
-                        </td>
-                        <td className="px-4 py-4 text-slate-800">
+                        </TableCell>
+                        <TableCell className="px-4 py-4 text-slate-800">
                           <ChangeAccessBtn
                             isActive={user.IsActive}
                             role={user.Roles.join(" ")}
                             userEmail={user.Email}
                           />
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               </div>
             ) : (
               <>

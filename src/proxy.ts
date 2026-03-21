@@ -35,7 +35,7 @@ const staticPaths = [
   ".ico",
 ];
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const isStaticResource = staticPaths.some(
     (path) =>
       req.nextUrl.pathname.includes(path) ||

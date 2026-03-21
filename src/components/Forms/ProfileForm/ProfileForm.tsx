@@ -1,21 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { InfoIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Form,
-  FormField,
-} from "@/components/ui/form";
-import PhoneInput from "../PhoneInput/PhoneInput";
-import { useStore } from "@/store/store";
-import { toast } from "sonner";
-import { transformNumberToPhone, transformPhoneNumber } from "@/lib/utils";
+
 import ChangePassword from "../ChangePassword/ChangePassword";
 import TextInput from "../Inputs/TextInput/TextInput";
+import PhoneInput from "../PhoneInput/PhoneInput";
+import { Button } from "@/components/ui/button";
+import { Form, FormField } from "@/components/ui/form";
+import { useStore } from "@/store/store";
+import { transformNumberToPhone, transformPhoneNumber } from "@/lib/utils";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { InfoIcon } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { z } from "zod";
 
 const schema = z.object({
   firstName: z.string().min(1, "Введите имя"),
@@ -25,7 +23,7 @@ const schema = z.object({
     .string()
     .refine(
       (value) => !value.includes("_"),
-      "Номер телефона введён некорректно. Пожалуйста, заполните все цифры.",
+      "Номер телефона введен некорректно. Пожалуйста, заполните все цифры.",
     ),
 });
 
@@ -33,20 +31,6 @@ export default function ProfileForm() {
   const [isPasswordForm, setIsPasswordForm] = useState(false);
   const { fetchProfileData } = useStore();
   const profileData = useStore((store) => store.profileData);
-
-  useEffect(() => {
-    if (profileData) {
-      form.setValue("firstName", profileData.FirstName || "");
-      form.setValue("lastName", profileData.LastName || "");
-      form.setValue("legalEntity", profileData.CompanyName || "");
-      form.setValue(
-        "phone",
-        profileData.PhoneNumber
-          ? transformNumberToPhone(profileData.PhoneNumber)
-          : "",
-      );
-    }
-  }, [profileData]);
 
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
@@ -59,6 +43,19 @@ export default function ProfileForm() {
     },
   });
 
+  useEffect(() => {
+    if (profileData) {
+      form.reset({
+        firstName: profileData.FirstName || "",
+        lastName: profileData.LastName || "",
+        legalEntity: profileData.CompanyName || "",
+        phone: profileData.PhoneNumber
+          ? transformNumberToPhone(profileData.PhoneNumber)
+          : "",
+      });
+    }
+  }, [form, profileData]);
+
   const onSubmit = async (values: z.infer<typeof schema>) => {
     try {
       const body: Record<string, string> = {
@@ -66,17 +63,19 @@ export default function ProfileForm() {
         lastName: values.lastName,
         phoneNumber: transformPhoneNumber(values.phone),
       };
+
       if (values.legalEntity) {
         body.companyName = values.legalEntity;
       }
-      const res = await fetch("/api/auth/user", {
+
+      const response = await fetch("/api/auth/user", {
         method: "PUT",
         body: JSON.stringify(body),
         headers: {
           "Content-Type": "application/json",
         },
       });
-      const data = await res.json();
+      const data = await response.json();
 
       if (data.success) {
         toast.message("Данные успешно изменены");
@@ -89,13 +88,15 @@ export default function ProfileForm() {
         error instanceof Error ? error.message : "неизвестная ошибка",
       );
       toast.error(
-        `Ошибка изменения данных: ${error instanceof Error ? error.message : "неизвестная ошибка"}`,
+        `Ошибка изменения данных: ${
+          error instanceof Error ? error.message : "неизвестная ошибка"
+        }`,
       );
     }
   };
 
   const showPasswordForm = () => {
-    setIsPasswordForm(!isPasswordForm);
+    setIsPasswordForm((current) => !current);
   };
 
   return isPasswordForm ? (
@@ -137,38 +138,32 @@ export default function ProfileForm() {
             render={({ field }) => (
               <TextInput
                 field={field}
-                labelText="Юр.лицо"
+                labelText="Юр. лицо"
                 placeholder="ИП Иванов И.И."
               />
             )}
           />
-        <FormField
-          control={form.control}
-          name="phone"
-          render={({ field }) => (
-            <PhoneInput
-              field={field}
-              labelText="Телефон"
-              required
-            />
-          )}
-        />
+          <FormField
+            control={form.control}
+            name="phone"
+            render={({ field }) => (
+              <PhoneInput field={field} labelText="Телефон" required />
+            )}
+          />
         </div>
         <div className="mt-6 flex flex-wrap justify-between gap-6">
-       <Button
-          type="submit"
-          disabled={!form.formState.isDirty || !form.formState.isValid}
-          className="
-            h-12 rounded-2xl px-8 text-base font-medium
-            transition-colors
-            disabled:opacity-50
-            disabled:cursor-not-allowed
-          "
-        >
-          Сохранить изменения
-        </Button>
-
-
+          <Button
+            type="submit"
+            disabled={!form.formState.isDirty || !form.formState.isValid}
+            className="
+              h-12 rounded-2xl px-8 text-base font-medium
+              transition-colors
+              disabled:cursor-not-allowed
+              disabled:opacity-50
+            "
+          >
+            Сохранить изменения
+          </Button>
 
           <Button
             type="button"

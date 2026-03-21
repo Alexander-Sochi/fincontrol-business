@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -11,7 +11,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import TextInput from "../Inputs/TextInput/TextInput";
 import {
@@ -35,6 +35,9 @@ interface AddCategoryFormProps {
   initialData?: TreeItemData;
 }
 
+const createTempTreeItemId = () =>
+  `TEMP_ID-${globalThis.crypto?.randomUUID?.() ?? Date.now()}`;
+
 const AddCategoryForm = ({
   isOpen,
   onClose,
@@ -44,8 +47,6 @@ const AddCategoryForm = ({
   isEditing = false,
   initialData,
 }: AddCategoryFormProps) => {
-  const [paymentType, setPaymentType] = useState<TypeOfPayment | "">(initialData?.typeOfPayment || "");
-
   const formSchema = z
     .object({
       name: z.string().min(1, "Введите название"),
@@ -82,23 +83,28 @@ const AddCategoryForm = ({
     },
   });
 
+  const paymentType =
+    (useWatch({
+      control: form.control,
+      name: "typeOfPayment",
+    }) || "") as TypeOfPayment | "";
+
   useEffect(() => {
-    if (initialData) {
+    if (isOpen) {
       form.reset({
-        name: initialData.name,
-        activityType: initialData.activityType?.toString() || "",
-        typeOfPayment: initialData.typeOfPayment?.toString() || "",
-        incomeStatementSection: initialData.incomeStatementSection?.toString() || "",
-        description: initialData.description || "",
-        parentId: initialData.parentId || "",
+        name: initialData?.name || "",
+        activityType: initialData?.activityType?.toString() || "",
+        typeOfPayment: initialData?.typeOfPayment?.toString() || "",
+        incomeStatementSection: initialData?.incomeStatementSection?.toString() || "",
+        description: initialData?.description || "",
+        parentId: initialData?.parentId || "",
       });
-      setPaymentType(initialData.typeOfPayment || "");
     }
-  }, [initialData, form]);
+  }, [form, initialData, isOpen]);
 
 const handleSubmit = (values: FormData) => {
   const newItem: TreeItemData = {
-    id: initialData?.id ?? `TEMP_ID-${Date.now()}`,
+    id: initialData?.id ?? createTempTreeItemId(),
     name: values.name,
 
     activityType: !isSubcategory && values.activityType
@@ -247,8 +253,9 @@ const getIncomeStatementOptions = (): IncomeStatementSection[] => {
                     <FormLabel>Тип платежа*</FormLabel>
                     <Select value={field.value} onValueChange={val => {
                       field.onChange(val);
-                      setPaymentType(val as TypeOfPayment);
-                      form.setValue("incomeStatementSection", "");
+                      form.setValue("incomeStatementSection", "", {
+                        shouldValidate: true,
+                      });
                     }}>
                       <FormControl>
                         <SelectTrigger className="h-[60px] rounded-2xl">

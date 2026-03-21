@@ -1,9 +1,10 @@
 "use client";
 
-import { Input } from "@/components/ui/input";
+import { useCallback, useEffect, useRef, useState } from "react";
+
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Check, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
 
 interface InlineEditableCellProps {
   value?: string;
@@ -27,33 +28,34 @@ export function InlineEditableCell({
   const wrapperRef = useRef<HTMLDivElement>(null);
   const longPressRef = useRef<NodeJS.Timeout | null>(null);
 
-  const startEdit = () => {
+  const startEdit = useCallback(() => {
     setDraft(value);
     setIsEditing(true);
-  };
+  }, [value]);
 
-  const cancel = () => {
+  const cancel = useCallback(() => {
     setDraft(value);
     setIsEditing(false);
     onCancel?.();
-  };
+  }, [onCancel, value]);
 
-  const submit = () => {
+  const submit = useCallback(() => {
     const trimmed = draft.trim();
     if (trimmed !== value) {
       onSave(trimmed);
     }
     setIsEditing(false);
-  };
+  }, [draft, onSave, value]);
 
-  // 👉 клик вне — как в ApiKeyForm
   useEffect(() => {
-    if (!isEditing || !autoSaveOnBlur) return;
+    if (!isEditing || !autoSaveOnBlur) {
+      return;
+    }
 
-    const handleClickOutside = (e: MouseEvent) => {
+    const handleClickOutside = (event: MouseEvent) => {
       if (
         wrapperRef.current &&
-        !wrapperRef.current.contains(e.target as Node)
+        !wrapperRef.current.contains(event.target as Node)
       ) {
         submit();
       }
@@ -61,7 +63,15 @@ export function InlineEditableCell({
 
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [isEditing, draft]);
+  }, [autoSaveOnBlur, isEditing, submit]);
+
+  useEffect(() => {
+    return () => {
+      if (longPressRef.current) {
+        clearTimeout(longPressRef.current);
+      }
+    };
+  }, []);
 
   if (isEditing) {
     return (
@@ -74,10 +84,14 @@ export function InlineEditableCell({
           value={draft}
           placeholder={placeholder}
           className="h-10 rounded-2xl bg-gray-100 text-base"
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") submit();
-            if (e.key === "Escape") cancel();
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              submit();
+            }
+            if (event.key === "Escape") {
+              cancel();
+            }
           }}
         />
 
@@ -93,14 +107,25 @@ export function InlineEditableCell({
 
   return (
     <div
-      className={`relative w-full h-full cursor-pointer ${
+      className={`relative h-full w-full cursor-pointer ${
         truncate ? "max-w-[200px] truncate" : ""
       }`}
       onDoubleClick={startEdit}
-      onTouchStart={() =>
-        (longPressRef.current = setTimeout(startEdit, 500))
-      }
-      onTouchEnd={() => longPressRef.current && clearTimeout(longPressRef.current)}
+      onTouchStart={() => {
+        longPressRef.current = setTimeout(startEdit, 500);
+      }}
+      onTouchEnd={() => {
+        if (longPressRef.current) {
+          clearTimeout(longPressRef.current);
+          longPressRef.current = null;
+        }
+      }}
+      onTouchCancel={() => {
+        if (longPressRef.current) {
+          clearTimeout(longPressRef.current);
+          longPressRef.current = null;
+        }
+      }}
     >
       {value || "—"}
     </div>

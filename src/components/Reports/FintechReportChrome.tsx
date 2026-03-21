@@ -19,30 +19,30 @@ export function ReportHero({
   pills?: ReactNode;
 }) {
   return (
-    <section className="overflow-hidden rounded-[32px] border border-slate-200/70 bg-white shadow-[0_28px_80px_-36px_rgba(15,23,42,0.35)]">
-      <div className="app-hero-surface relative overflow-hidden px-6 py-7 md:px-8 md:py-8">
+    <section className="overflow-hidden rounded-[22px] border border-slate-200/70 bg-white shadow-[0_28px_80px_-36px_rgba(15,23,42,0.35)] 2xl:rounded-[28px]">
+      <div className="app-hero-surface relative overflow-hidden px-4 py-5 md:px-5 md:py-6 xl:px-6 xl:py-6">
         <div className="pointer-events-none absolute inset-0">
           <div className="absolute -left-16 top-0 h-40 w-40 rounded-full bg-white/10 blur-3xl" />
           <div className="absolute right-0 top-0 h-56 w-56 rounded-full bg-cyan-300/10 blur-3xl" />
           <div className="absolute bottom-0 left-1/3 h-44 w-44 rounded-full bg-blue-400/10 blur-3xl" />
         </div>
 
-        <div className="relative flex flex-col gap-6 2xl:flex-row 2xl:items-end 2xl:justify-between">
+        <div className="relative flex flex-col gap-4 2xl:flex-row 2xl:items-end 2xl:justify-between">
           <div className="max-w-3xl">
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-slate-900/10 px-3 py-1.5 text-xs font-medium text-white/95 backdrop-blur">
+            <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-slate-900/10 px-2.5 py-1 text-[10px] font-medium text-white/95 backdrop-blur xl:text-[11px]">
               {eyebrow}
             </div>
 
-            <h1 className="text-2xl font-semibold tracking-tight text-white md:text-4xl">
+            <h1 className="text-xl font-semibold tracking-tight text-white md:text-2xl xl:text-[1.9rem] 2xl:text-[2.25rem]">
               {title}
             </h1>
 
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-blue-100/90 md:text-base">
+            <p className="mt-2.5 max-w-2xl text-[12px] leading-5 text-blue-100/90 md:text-[13px] xl:text-sm">
               {description}
             </p>
           </div>
 
-          {pills ? <div className="flex flex-wrap gap-2">{pills}</div> : null}
+          {pills ? <div className="flex flex-wrap gap-1.5">{pills}</div> : null}
         </div>
       </div>
     </section>
@@ -68,7 +68,7 @@ export function ReportPill({
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-medium",
+        "inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-[10px] font-medium xl:px-3 xl:text-[11px]",
         tone,
       )}
     >
@@ -80,7 +80,9 @@ export function ReportPill({
 
 export function ReportMetricsGrid({ children }: { children: ReactNode }) {
   return (
-    <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">{children}</div>
+    <div className="grid gap-2.5 md:grid-cols-2 2xl:grid-cols-4 2xl:gap-3">
+      {children}
+    </div>
   );
 }
 
@@ -128,24 +130,26 @@ export function ReportMetricCard({
   return (
     <Card
       className={cn(
-        "rounded-[24px] border p-5 shadow-[0_18px_40px_-30px_rgba(15,23,42,0.3)]",
+        "rounded-[18px] border p-3.5 shadow-[0_18px_40px_-30px_rgba(15,23,42,0.3)] 2xl:rounded-[22px] 2xl:p-4",
         palette.wrap,
       )}
     >
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <div className={cn("text-sm font-medium", palette.label)}>
+          <div className={cn("text-[10px] font-medium xl:text-[11px]", palette.label)}>
             {label}
           </div>
-          <div className="mt-2 text-2xl font-semibold tracking-tight">
+          <div className="mt-1.5 text-lg font-semibold tracking-tight xl:text-xl">
             {value}
           </div>
-          <div className="mt-2 text-xs text-slate-500">{description}</div>
+          <div className="mt-1.5 text-[10px] text-slate-500 xl:text-[11px]">
+            {description}
+          </div>
         </div>
 
         <div
           className={cn(
-            "flex h-11 w-11 items-center justify-center rounded-2xl",
+            "flex h-9 w-9 items-center justify-center rounded-xl xl:h-10 xl:w-10",
             palette.icon,
           )}
         >

@@ -42,7 +42,7 @@ const generateMonths = (startYear = 2022) => {
   while (year >= startYear) {
     months.push({
       value: `${year}-${String(month + 1).padStart(2, "0")}`,
-      label: new Date(year, month).toLocaleString("ru", {
+      label: new Date(year, month).toLocaleString("ru-RU", {
         month: "long",
         year: "numeric",
       }),
@@ -167,23 +167,25 @@ export default function DateRangeFilter({
   };
 
   const presetBtn = (key: string) =>
-    `h-9 rounded-3xl border px-4 transition ${
+    `h-[34px] rounded-xl border px-3 text-[12px] transition ${
       activePreset === key
         ? "border-[#1f75ff] bg-[#1f75ff] text-white"
         : "border-[#d0d5dd] bg-white text-[#344054] hover:bg-[#f2f4f7]"
     }`;
 
   return (
-    <div className="rounded-lg p-4">
+    <div className="rounded-2xl p-2">
       <Form {...form}>
-        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2.5 xl:flex-row xl:flex-wrap xl:items-end">
             <FormField
               control={form.control}
               name="dateFrom"
               render={({ field }) => (
-                <FormItem className="flex w-full min-w-0 flex-col sm:min-w-[180px] sm:flex-1">
-                  <FormLabel className="text-gray-500">С</FormLabel>
+                <FormItem className="flex w-full min-w-0 flex-col xl:min-w-[180px] xl:flex-1">
+                  <FormLabel className="text-[12px] font-medium text-slate-500">
+                    С
+                  </FormLabel>
                   <FormControl>
                     <Select
                       value={field.value ?? ""}
@@ -192,7 +194,7 @@ export default function DateRangeFilter({
                         setActivePreset(null);
                       }}
                     >
-                      <SelectTrigger className="h-[48px] w-full rounded-3xl sm:w-[260px]">
+                      <SelectTrigger className="h-[38px] w-full rounded-xl border-slate-200 bg-white text-[12px] xl:w-[210px] 2xl:w-[230px]">
                         <SelectValue placeholder="Выберите месяц" />
                       </SelectTrigger>
                       <SelectContent className="max-h-[300px]">
@@ -213,8 +215,10 @@ export default function DateRangeFilter({
               control={form.control}
               name="dateTo"
               render={({ field }) => (
-                <FormItem className="flex w-full min-w-0 flex-col sm:min-w-[180px] sm:flex-1">
-                  <FormLabel className="text-gray-500">По</FormLabel>
+                <FormItem className="flex w-full min-w-0 flex-col xl:min-w-[180px] xl:flex-1">
+                  <FormLabel className="text-[12px] font-medium text-slate-500">
+                    По
+                  </FormLabel>
                   <FormControl>
                     <Select
                       value={field.value ?? ""}
@@ -223,7 +227,7 @@ export default function DateRangeFilter({
                         setActivePreset(null);
                       }}
                     >
-                      <SelectTrigger className="h-[48px] w-full rounded-3xl sm:w-[260px]">
+                      <SelectTrigger className="h-[38px] w-full rounded-xl border-slate-200 bg-white text-[12px] xl:w-[210px] 2xl:w-[230px]">
                         <SelectValue placeholder="Выберите месяц" />
                       </SelectTrigger>
                       <SelectContent className="max-h-[300px]">
@@ -240,32 +244,63 @@ export default function DateRangeFilter({
               )}
             />
 
-            <Button type="submit" className="h-10 w-full rounded-3xl px-6 sm:w-auto">
+            <Button
+              type="submit"
+              className="h-[38px] w-full rounded-xl px-4 text-[12px] xl:w-auto"
+            >
               Применить
             </Button>
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <Button type="button" className={presetBtn("thisMonth")} onClick={setThisMonth}>
+            <Button
+              type="button"
+              className={presetBtn("thisMonth")}
+              onClick={setThisMonth}
+            >
               Этот месяц
             </Button>
-            <Button type="button" className={presetBtn("1m")} onClick={() => setFromTodayMonths(1, "1m")}>
+            <Button
+              type="button"
+              className={presetBtn("1m")}
+              onClick={() => setFromTodayMonths(1, "1m")}
+            >
               Последний месяц
             </Button>
-            <Button type="button" className={presetBtn("3m")} onClick={() => setFromTodayMonths(3, "3m")}>
+            <Button
+              type="button"
+              className={presetBtn("3m")}
+              onClick={() => setFromTodayMonths(3, "3m")}
+            >
               Последние 3 месяца
             </Button>
-            <Button type="button" className={presetBtn("6m")} onClick={() => setFromTodayMonths(6, "6m")}>
+            <Button
+              type="button"
+              className={presetBtn("6m")}
+              onClick={() => setFromTodayMonths(6, "6m")}
+            >
               Последние 6 месяцев
             </Button>
-            <Button type="button" className={presetBtn("12m")} onClick={() => setFromTodayMonths(12, "12m")}>
+            <Button
+              type="button"
+              className={presetBtn("12m")}
+              onClick={() => setFromTodayMonths(12, "12m")}
+            >
               Последние 12 месяцев
             </Button>
-            <Button type="button" className={presetBtn("yearStart")} onClick={setFromYearStart}>
+            <Button
+              type="button"
+              className={presetBtn("yearStart")}
+              onClick={setFromYearStart}
+            >
               С начала года
             </Button>
-            <Button type="button" className={presetBtn("allTime")} onClick={setAllTime}>
-              За всё время
+            <Button
+              type="button"
+              className={presetBtn("allTime")}
+              onClick={setAllTime}
+            >
+              За все время
             </Button>
           </div>
         </form>

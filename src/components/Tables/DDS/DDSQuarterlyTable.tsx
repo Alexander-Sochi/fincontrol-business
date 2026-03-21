@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { TreeTable } from "primereact/treetable";
 import { Column, ColumnBodyOptions } from "primereact/column";
 import { TreeNode } from "primereact/treenode";
+import { BarChart3, CalendarRange, Layers } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import Filters from "./Filters/Filters";
@@ -103,7 +104,7 @@ const createMonthsMap = (data: DDSData): Map<string, Set<number>> => {
 const formatMonthDisplay = (dateStr: string): string => {
   if (!dateStr) return "";
   const [year, month] = dateStr.split("-");
-  const monthIndex = parseInt(month) - 1;
+  const monthIndex = parseInt(month, 10) - 1;
   return `${MONTHS_RU[monthIndex]} ${year}`;
 };
 
@@ -111,9 +112,9 @@ const sortMonths = (months: string[]): string[] => {
   return months.sort((a, b) => {
     const [yearA, monthA] = a.split("-");
     const [yearB, monthB] = b.split("-");
-    const yearDiff = parseInt(yearA) - parseInt(yearB);
+    const yearDiff = parseInt(yearA, 10) - parseInt(yearB, 10);
     if (yearDiff !== 0) return yearDiff;
-    return parseInt(monthA) - parseInt(monthB);
+    return parseInt(monthA, 10) - parseInt(monthB, 10);
   });
 };
 
@@ -137,6 +138,7 @@ const createPaymentNode = (
           }),
         ),
       };
+
       return {
         key: `${parentKey}-${category.categoryName}-${article.id}`,
         data: nodeData,
@@ -154,14 +156,12 @@ const createPaymentNode = (
       }),
     );
 
-    const categoryNodeData = {
-      expense: category.categoryName,
-      ...categorySummary,
-    };
-
     return {
       key: `${parentKey}-${category.categoryName}`,
-      data: categoryNodeData,
+      data: {
+        expense: category.categoryName,
+        ...categorySummary,
+      },
       children: articlesChildren,
     };
   });
@@ -189,7 +189,6 @@ const createPaymentNode = (
 const createActivityNode = (
   activityKey: string,
   activity: ActivityData,
-  index: number,
   months: string[],
 ): TreeNode => {
   const nodeData = {
@@ -198,8 +197,7 @@ const createActivityNode = (
       months.map((month) => {
         const income = activity.income?.[month] || 0;
         const consumption = activity.consumption?.[month] || 0;
-        const total = income + consumption;
-        return [month, total];
+        return [month, income + consumption];
       }),
     ),
   };
@@ -264,7 +262,6 @@ const createSaldoNode = (data: DDSData, months: string[]): TreeNode => {
 const createStartEndPeriodNode = (
   type: "startPeriod" | "endPeriod",
   accounts: AccountData[],
-  index: number,
   months: string[],
 ): TreeNode => {
   const label =
@@ -321,13 +318,12 @@ const createTreeNodes = (
   const startPeriodNode = createStartEndPeriodNode(
     "startPeriod",
     accounts as AccountData[],
-    0,
     months,
   );
 
   const activityNodes = Object.keys(ACTIVITY_LABELS)
     .filter((key) => key !== "startPeriod" && key !== "endPeriod")
-    .map((activityKey, index) => {
+    .map((activityKey) => {
       const activity = data[activityKey as keyof DDSData];
       if (
         typeof activity === "object" &&
@@ -335,12 +331,7 @@ const createTreeNodes = (
         "typeOfPayment_1" in activity &&
         "typeOfPayment_2" in activity
       ) {
-        return createActivityNode(
-          activityKey,
-          activity as ActivityData,
-          index + 1,
-          months,
-        );
+        return createActivityNode(activityKey, activity as ActivityData, months);
       }
       return null;
     })
@@ -349,7 +340,6 @@ const createTreeNodes = (
   const endPeriodNode = createStartEndPeriodNode(
     "endPeriod",
     accounts as AccountData[],
-    activityNodes.length + 1,
     months,
   );
   const saldoNode = createSaldoNode(data, months);
@@ -357,7 +347,23 @@ const createTreeNodes = (
   return [startPeriodNode, ...activityNodes, endPeriodNode, saldoNode];
 };
 
-export default function DDSTable({
+const getAllKeys = (nodesToScan: TreeNode[]): { [key: string]: boolean } => {
+  let keys: { [key: string]: boolean } = {};
+
+  nodesToScan.forEach((node) => {
+    if (node.key) {
+      keys[node.key] = true;
+    }
+    if (node.children && node.children.length > 0) {
+      const childKeys = getAllKeys(node.children as TreeNode[]);
+      keys = { ...keys, ...childKeys };
+    }
+  });
+
+  return keys;
+};
+
+export default function DDSQuarterlyTable({
   modeSelector,
 }: {
   modeSelector?: ReactNode;
@@ -374,6 +380,7 @@ export default function DDSTable({
     const today = new Date();
     const oneYearAgo = new Date();
     oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
+
     return {
       dateFrom: oneYearAgo,
       dateTo: today,
@@ -394,7 +401,7 @@ export default function DDSTable({
         setLoading(true);
         let resultData;
         const rawAccountsData = await fetchAccountsBalance();
-        const accountsData = rawAccountsData.accounts;
+        const accountsData = rawAccountsData.accounts as AccountData[];
 
         if (dateRange.dateFrom && dateRange.dateTo) {
           resultData = await fetchDDSDataWithDate(
@@ -406,7 +413,7 @@ export default function DDSTable({
         } else if (filters.month) {
           const monthNumber = String(
             MONTHS_RU.findIndex(
-              (m) => m.toLowerCase() === filters.month?.toLowerCase(),
+              (month) => month.toLowerCase() === filters.month?.toLowerCase(),
             ) + 1,
           ).padStart(2, "0");
           const year = new Date().getFullYear();
@@ -415,6 +422,7 @@ export default function DDSTable({
           const currentYear = new Date().getFullYear();
           resultData = await fetchDDSDataByYear(currentYear);
         }
+
         setDDSData(resultData);
         setAccounts(accountsData);
       } catch (error) {
@@ -480,32 +488,30 @@ export default function DDSTable({
     const keyStr = String(node.key);
     const level = keyStr.split("-").length - 1;
 
-    // Листовые узлы (финансовые статьи)
     if (!node.children || node.children.length === 0) {
       return { "leaf-row": true };
     }
 
-    // Родительские узлы (категории / активности)
     return {
       "parent-row-0": level === 0,
       "parent-row-1": level === 1,
       "parent-row-2": level > 1,
     };
   };
+
   const valueTemplate = (rowData: TreeNode, options: ColumnBodyOptions) => {
     if (!rowData.data) return null;
     const value = (rowData.data as TreeNodeData)[options.field];
     if (value === undefined || value === null) return null;
-    if (value === "-")
-      return <span className="text-[10px] text-slate-200">—</span>;
+    if (value === "-") {
+      return <span className="text-[12px] text-slate-200">—</span>;
+    }
 
     const keyStr = String(rowData.key);
     const parts = keyStr.split("-");
     const level = parts.length - 1;
     const isLeaf = !rowData.children || rowData.children.length === 0;
 
-    // Определяем, является ли это верхней категорией активности
-    // level 1, не листовой, starts with period/activity/saldo
     const isMainActivity =
       level === 1 &&
       !isLeaf &&
@@ -517,40 +523,37 @@ export default function DDSTable({
       const paddingClass =
         {
           0: "pl-0",
-          1: "pl-6",
-          2: "pl-10",
-          3: "pl-12",
-        }[Math.min(level, 3)] || "pl-14";
+          1: "pl-4",
+          2: "pl-7",
+          3: "pl-9",
+        }[Math.min(level, 3)] || "pl-10";
 
-      // Стили в зависимости от типа узла:
-      // Главные активности (ОПЕРАЦИОННАЯ, ИНВЕСТИЦИОННАЯ и т.д.): font-bold (700)
-      // Листовые узлы: font-medium (500) - тоньше
-      // Остальные родительские узлы (типы платежей, категории): font-semibold (600)
       let fontWeight = "font-medium text-slate-500";
-      let fontSize = "text-[10px]";
+      let fontSize = "text-[12px]";
 
       if (isMainActivity) {
-        fontWeight = "font-bold text-slate-900";
-        fontSize = "text-[11px]";
+        fontWeight = "font-semibold text-slate-900";
+        fontSize = "text-[13px]";
       } else if (!isLeaf) {
         fontWeight = "font-semibold text-slate-600";
       }
 
       return (
         <span
-          className={`${paddingClass} ${fontSize} ${fontWeight} uppercase leading-none tracking-tight`}
+          className={`${paddingClass} ${fontSize} ${fontWeight} uppercase leading-tight tracking-tight`}
         >
           {value}
         </span>
       );
     }
 
-    // Обработка числовых значений
     const parsedValue =
       typeof value === "number" ? value : parseFloat(value.toString());
-    if (isNaN(parsedValue)) return <span className="text-[10px]">{value}</span>;
 
-    // Стили для сумм - главные активности темнее, остальные светлее
+    if (Number.isNaN(parsedValue)) {
+      return <span className="text-[10px]">{value}</span>;
+    }
+
     const color =
       parsedValue < 0
         ? "text-rose-500"
@@ -561,10 +564,10 @@ export default function DDSTable({
 
     return (
       <span
-        className={`${color} whitespace-nowrap text-[10px] font-bold leading-none`}
+        className={`${color} whitespace-nowrap text-[12px] font-semibold leading-none`}
       >
         {formatted}
-        <span className="ml-1 text-[9px] font-normal opacity-60">₽</span>
+        <span className="ml-1 text-[10px] font-normal opacity-60">₽</span>
       </span>
     );
   };
@@ -574,14 +577,14 @@ export default function DDSTable({
   const monthsMap = createMonthsMap(ddsData);
   const months = sortMonths(Array.from(monthsMap.keys()));
   const nodes = createTreeNodes(ddsData, months, accounts);
-  const tableMinWidth = Math.max(920, 360 + months.length * 120);
+  const tableMinWidth = Math.max(860, 320 + months.length * 112);
 
   return (
-    <Card className="overflow-hidden rounded-[32px] border border-slate-200/70 bg-white/90 shadow-[0_28px_80px_-36px_rgba(15,23,42,0.28)]">
-      <div className="border-b border-slate-200/70 bg-white/80 px-3 py-2 md:px-4">
+    <Card className="overflow-hidden rounded-[24px] border border-slate-200/70 bg-white/90 shadow-[0_24px_70px_-38px_rgba(15,23,42,0.28)]">
+      <div className="border-b border-slate-200/70 bg-white/80 px-2.5 py-2 md:px-3">
         <AccordionFilters>
           <div
-            className={`grid gap-3 ${
+            className={`grid gap-2.5 ${
               modeSelector
                 ? "xl:grid-cols-2 2xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.95fr)_minmax(320px,0.82fr)]"
                 : "xl:grid-cols-2 2xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.95fr)]"
@@ -599,60 +602,61 @@ export default function DDSTable({
       </div>
 
       <Card className="rounded-none border-0 bg-white p-0 shadow-none">
-        <div className="border-b border-slate-200/70 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.1),transparent_42%),linear-gradient(180deg,rgba(248,250,252,1),rgba(255,255,255,1))] px-6 py-5">
-          <button
-            onClick={() => {
-              const allKeys = nodes.reduce(
-                (acc: { [key: string]: boolean }, node) => {
-                  if (node.key) {
-                    acc[node.key] = true;
-                  }
-                  if (node.children && node.children.length > 0) {
-                    node.children.forEach((child) => {
-                      if (child.key) {
-                        acc[child.key] = true;
-                      }
-                      if (child.children && child.children.length > 0) {
-                        child.children.forEach((grandchild) => {
-                          if (grandchild.key) {
-                            acc[grandchild.key] = true;
-                          }
-                        });
-                      }
-                    });
-                  }
-                  return acc;
-                },
-                {},
-              );
+        <div className="border-b border-slate-200/70 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.1),transparent_42%),linear-gradient(180deg,rgba(248,250,252,1),rgba(255,255,255,1))] px-4 py-3.5">
+          <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
+            <div className="space-y-2">
+              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700">
+                <BarChart3 className="h-3.5 w-3.5" />
+                Структура ДДС
+              </div>
+              <div>
+                <h3 className="text-[17px] font-semibold text-slate-900 md:text-lg">
+                  Квартальная таблица движения денег
+                </h3>
+                <p className="mt-1 max-w-3xl text-[12px] leading-5 text-slate-500">
+                  Сверяйте денежный поток поквартально, раскрывайте статьи и
+                  держите обзор на одном экране ноутбука.
+                </p>
+              </div>
+            </div>
 
-              const isExpanded = Object.keys(expandedKeys).length > 0;
-              setExpandedKeys(isExpanded ? {} : allKeys);
-            }}
-            className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-400 transition-colors hover:text-slate-600"
-          >
-            {Object.keys(expandedKeys).length === 0 ? (
-              <>
-                <span className="text-xs text-slate-300">▼</span>
-                Развернуть всё
-              </>
-            ) : (
-              <>
-                <span className="text-xs text-slate-300">▲</span>
-                Свернуть всё
-              </>
-            )}
-          </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm">
+                <CalendarRange className="h-3 w-3" />
+                Периодов: {months.length}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm">
+                <Layers className="h-3 w-3" />
+                Квартальный режим
+              </span>
+              <button
+                onClick={() => {
+                  const allKeys = getAllKeys(nodes);
+                  const isExpanded = Object.keys(expandedKeys).length > 0;
+                  setExpandedKeys(isExpanded ? {} : allKeys);
+                }}
+                className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm transition hover:border-slate-300 hover:text-slate-900"
+              >
+                <span className="text-[10px] text-slate-400">
+                  {Object.keys(expandedKeys).length === 0 ? "▼" : "▲"}
+                </span>
+                {Object.keys(expandedKeys).length === 0
+                  ? "Развернуть все"
+                  : "Свернуть все"}
+              </button>
+            </div>
+          </div>
         </div>
+
         {isLoading ? (
-          <div className="bg-gradient-to-b from-slate-50 to-white p-3 md:p-4">
-            <div className="rounded-[28px] border border-slate-200/80 bg-white/90 p-2 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.3)]">
+          <div className="bg-gradient-to-b from-slate-50 to-white p-2.5 md:p-3">
+            <div className="rounded-[20px] border border-slate-200/80 bg-white/90 p-1.5 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.3)]">
               <Loader />
             </div>
           </div>
         ) : (
-          <div className="bg-gradient-to-b from-slate-50 to-white p-3 md:p-4">
-            <div className="overflow-x-auto rounded-[28px] border border-slate-200/80 bg-white/90 p-2 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.3)]">
+          <div className="bg-gradient-to-b from-slate-50 to-white p-2.5 md:p-3">
+            <div className="table-scroll-shell overflow-x-auto rounded-[20px] border border-slate-200/80 bg-white/90 p-1.5 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.3)]">
               <TreeTable
                 value={nodes}
                 rowClassName={rowClassName}
@@ -660,24 +664,24 @@ export default function DDSTable({
                 onToggle={(e) => setExpandedKeys(e.value)}
                 scrollable
                 tableStyle={{ minWidth: `${tableMinWidth}px` }}
-                className="dds-treetable-compact" // Добавим класс для тонких линий
+                className="dds-treetable-compact dds-report-table"
               >
                 <Column
                   field="expense"
-                  header="СТАТЬИ"
+                  header="Статьи"
                   expander
-                  style={{ width: "300px" }}
+                  style={{ width: "260px" }}
                   body={valueTemplate}
-                  headerClassName="text-[9px] font-black text-slate-300 uppercase tracking-widest bg-slate-50/5 py-4"
+                  headerClassName="bg-slate-50/5 py-3 text-[11px] font-black uppercase tracking-[0.18em] text-slate-300"
                 />
-                {months.map((col, i) => (
+                {months.map((col) => (
                   <Column
-                    key={i}
+                    key={col}
                     field={col}
                     header={formatMonthDisplay(col).toUpperCase()}
-                    style={{ width: "120px" }} // Можно чуть сузить колонки
+                    style={{ width: "112px" }}
                     body={valueTemplate}
-                    headerClassName="text-[9px] font-black text-slate-300 uppercase tracking-widest bg-slate-50/5 py-4 text-right"
+                    headerClassName="bg-slate-50/5 py-3 text-right text-[11px] font-black uppercase tracking-[0.18em] text-slate-300"
                   />
                 ))}
               </TreeTable>

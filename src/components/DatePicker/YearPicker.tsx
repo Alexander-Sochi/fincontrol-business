@@ -23,9 +23,11 @@ const generateYearOptions = () => {
   const currentYear = new Date().getFullYear();
   const years = [];
   const startYear = 2020;
+
   for (let year = currentYear; year >= startYear; year -= 1) {
     years.push(year);
   }
+
   return years;
 };
 
@@ -37,7 +39,7 @@ export default function YearPicker({
   const years = generateYearOptions();
 
   const handleYearChange = (year: string) => {
-    const date = new Date(parseInt(year), 0, 1);
+    const date = new Date(parseInt(year, 10), 0, 1);
     field.onChange(date);
   };
 
@@ -48,7 +50,7 @@ export default function YearPicker({
     >
       <SelectTrigger
         className={cn(
-          "h-12 w-full rounded-2xl border-slate-200 bg-white pl-3 text-left font-normal",
+          "h-[38px] w-full rounded-xl border-slate-200 bg-white pl-3 text-left text-[12px] font-normal",
           !field.value && "text-muted-foreground",
         )}
       >

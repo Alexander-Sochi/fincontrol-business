@@ -323,10 +323,10 @@ export default function TransactionLogTable({
     };
 
     return isEditing ? (
-      <div className="relative h-full min-h-[60px] w-full">
+      <div className="relative h-full min-h-[68px] w-full">
         {field === "periodOpu" ? (
-          <div className="flex flex-row gap-2 p-2">
-            <div className="relative z-10 flex items-center gap-2">
+          <div className="flex min-h-[60px] flex-col gap-1.5 px-1 py-1 xl:flex-row xl:items-center">
+            <div className="relative z-10 flex items-center gap-2 px-2">
               <Checkbox
                 id={`ignore-period-opu-${row.original.id}`}
                 checked={isIgnoringDate}
@@ -335,7 +335,7 @@ export default function TransactionLogTable({
               />
             </div>
             {isIgnoringDate ? (
-              <div className="relative">
+              <div className="relative w-full xl:flex-1">
                 <TransactionLogFormDate
                   id={row.original.id}
                   field={field}
@@ -347,7 +347,7 @@ export default function TransactionLogTable({
                 />
               </div>
             ) : (
-              <span className="text-sm italic text-gray-500">
+              <span className="px-2 text-[13px] italic text-gray-500">
                 Дата не учитывается
               </span>
             )}
@@ -379,6 +379,7 @@ export default function TransactionLogTable({
             id={row.original.id}
             field={field}
             initialValue={String(row.original[field] || "")}
+            autoOpen={true}
             onSubmit={onAcceptChange}
             onCancel={onCancelChange}
             placeholder={fieldLabels[field]}
@@ -395,7 +396,7 @@ export default function TransactionLogTable({
             ? "items-center whitespace-nowrap"
             : "items-start whitespace-normal break-words"
         }`}
-        onDoubleClick={() => !isLongPress && onEdit(row.original.id, field)}
+        onClick={() => !isLongPress && onEdit(row.original.id, field)}
         onTouchStart={() => handleTouchStartMobile(row.original.id, field)}
         onTouchEnd={handleTouchEndMobile}
         onTouchCancel={handleTouchEndMobile}
@@ -414,10 +415,12 @@ export default function TransactionLogTable({
       <Button
         variant="ghost"
         onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        className="h-8 w-full justify-start rounded-xl px-0 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500 hover:bg-transparent hover:text-slate-700"
+        className="h-auto w-full items-start justify-start gap-1 rounded-xl px-0 py-0.5 text-[10px] font-semibold tracking-[0.02em] text-slate-500 hover:bg-transparent hover:text-slate-700"
       >
-        {title}
-        <ArrowUpDown className="ml-2 h-3.5 w-3.5 text-slate-400" />
+        <span className="min-w-0 whitespace-normal break-words text-left leading-[1.1rem]">
+          {title}
+        </span>
+        <ArrowUpDown className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
       </Button>
     );
   };
@@ -436,23 +439,26 @@ export default function TransactionLogTable({
   const getDesktopColumnWidthClassName = (columnId: string) => {
     switch (columnId) {
       case "isSelected":
-        return "w-[4%] min-w-0";
+        return "w-[56px] min-w-[56px]";
       case "paymentDate":
       case "periodOpu":
-        return "w-[8%] min-w-0";
+        return "w-[132px] min-w-[132px]";
       case "paymentAmount":
-        return "w-[7%] min-w-0";
+        return "w-[126px] min-w-[126px]";
       case "accountId":
-      case "taxRateId":
-      case "contractorsId":
-        return "w-[10%] min-w-0";
+        return "w-[180px] min-w-[180px]";
       case "ddsDirectoryId":
+        return "w-[220px] min-w-[220px]";
       case "directionsId":
-        return "w-[8%] min-w-0";
+        return "w-[168px] min-w-[168px]";
+      case "taxRateId":
+        return "w-[156px] min-w-[156px]";
+      case "contractorsId":
+        return "w-[220px] min-w-[220px]";
       case "whatPayingFor":
-        return "w-[17%] min-w-0";
+        return "w-[220px] min-w-[220px]";
       case "comment":
-        return "w-[10%] min-w-0";
+        return "w-[200px] min-w-[200px]";
       default:
         return "";
     }
@@ -474,12 +480,12 @@ export default function TransactionLogTable({
         : "border-slate-200/95 bg-white group-hover/row:border-slate-300 group-hover/row:bg-slate-50/70";
 
     return [
-      cellIndex === 0 ? "w-[4%] min-w-0" : "min-w-0",
-      "min-h-[84px] border-y px-3 py-4 align-top text-[13px] leading-5 text-slate-800 shadow-[0_10px_24px_-24px_rgba(15,23,42,0.18)] transition-all duration-200",
+      cellIndex === 0 ? "w-[56px] min-w-[56px]" : "min-w-0",
+      "min-h-[76px] border-y px-2.5 py-2.5 align-top text-[12px] leading-5 text-slate-800 shadow-[0_10px_24px_-24px_rgba(15,23,42,0.18)] transition-all duration-200",
       tone,
-      firstCell ? "rounded-l-[18px] border-l pl-3" : "",
+      firstCell ? "rounded-l-[16px] border-l pl-3" : "",
       !firstCell ? "border-l-0" : "",
-      lastCell ? "rounded-r-[18px] border-r pr-3" : "",
+      lastCell ? "rounded-r-[16px] border-r pr-3" : "",
     ].join(" ");
   };
 
@@ -488,11 +494,11 @@ export default function TransactionLogTable({
     const lastCell = cellIndex === totalCells - 1;
 
     return [
-      cellIndex === 0 ? "w-[4%] min-w-0" : "min-w-0",
-      "min-h-[84px] border-y border-amber-200/90 bg-amber-50/45 px-3 py-4 align-top text-[13px] leading-5 text-slate-800 shadow-[0_10px_24px_-24px_rgba(245,158,11,0.24)]",
-      firstCell ? "rounded-l-[18px] border-l pl-3" : "",
+      cellIndex === 0 ? "w-[56px] min-w-[56px]" : "min-w-0",
+      "min-h-[76px] border-y border-amber-200/90 bg-amber-50/45 px-2.5 py-2.5 align-top text-[12px] leading-5 text-slate-800 shadow-[0_10px_24px_-24px_rgba(245,158,11,0.24)]",
+      firstCell ? "rounded-l-[16px] border-l pl-3" : "",
       !firstCell ? "border-l-0" : "",
-      lastCell ? "rounded-r-[18px] border-r pr-4" : "",
+      lastCell ? "rounded-r-[16px] border-r pr-3" : "",
     ].join(" ");
   };
 
@@ -596,9 +602,7 @@ export default function TransactionLogTable({
         return renderEditableCell(
           row,
           "taxRateId",
-          taxInfo !== noDataMessage || taxInfo !== null
-            ? `${taxInfo}`
-            : `${taxInfo}%`,
+          taxInfo === noDataMessage || taxInfo === null ? "\u2014" : `${taxInfo}%`,
         );
       },
     },
@@ -656,7 +660,7 @@ export default function TransactionLogTable({
   }
   return (
     <>
-      <div className="min-[1025px]:hidden">
+      <div className="min-[1180px]:hidden">
         <TransactionLogMobileCards
           rows={rows}
           isLoading={isLoading}
@@ -682,8 +686,9 @@ export default function TransactionLogTable({
         />
       </div>
 
-      <div className="hidden min-[1025px]:block">
-        <Table className="table-fill-height w-full table-fixed border-separate text-sm [border-spacing:0_12px]">
+      <div className="hidden min-[1180px]:block">
+        <div className="pb-2">
+          <Table className="table-fill-height min-w-[1690px] w-max table-auto border-separate text-sm [border-spacing:0_10px]">
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow
@@ -693,7 +698,7 @@ export default function TransactionLogTable({
                 {headerGroup.headers.map((header) => (
                   <TableHead
                     key={header.id}
-                    className={`min-w-0 whitespace-normal break-words bg-transparent px-3 pb-2 pt-1 text-[10px] font-semibold uppercase leading-4 tracking-[0.14em] text-slate-500 first:pl-3 last:pr-3 ${getDesktopColumnWidthClassName(header.column.id)}`}
+                    className={`min-w-0 whitespace-normal break-words bg-transparent px-2.5 pb-1.5 pt-1 text-[9px] font-semibold leading-4 tracking-[0.02em] text-slate-500 first:pl-2.5 last:pr-2.5 ${getDesktopColumnWidthClassName(header.column.id)}`}
                   >
                     {header.isPlaceholder
                       ? null
@@ -717,7 +722,7 @@ export default function TransactionLogTable({
           ) : (
             <TableBody>
               {isAddingNew && (
-                <TableRow className="group/new h-[78px] border-0 bg-transparent hover:bg-transparent">
+                <TableRow className="group/new h-[76px] border-0 bg-transparent hover:bg-transparent">
                   <TableCell
                     className={`${addRowCellClassName(
                       0,
@@ -816,9 +821,9 @@ export default function TransactionLogTable({
                       columns.length,
                     )} ${getDesktopColumnWidthClassName("periodOpu")}`}
                   >
-                    <div className="relative h-full min-h-[60px] w-full">
-                      <div className="flex flex-row gap-2 p-2">
-                        <div className="relative z-10 flex items-center gap-2">
+                    <div className="relative h-full min-h-[68px] w-full">
+                      <div className="flex min-h-[60px] flex-col gap-1.5 px-1 py-1 xl:flex-row xl:items-center">
+                        <div className="relative z-10 flex items-center gap-2 px-2">
                           <Checkbox
                             id="ignore-period-opu"
                             checked={ignorePeriodOpu}
@@ -827,7 +832,7 @@ export default function TransactionLogTable({
                           />
                         </div>
                         {ignorePeriodOpu ? (
-                          <div className="relative">
+                          <div className="relative w-full xl:flex-1">
                             <TransactionLogFormDate
                               key={`periodOpu-${addedData.periodOpu}`}
                               id="new"
@@ -842,7 +847,7 @@ export default function TransactionLogTable({
                             />
                           </div>
                         ) : (
-                          <span className="text-sm italic text-gray-500">
+                          <span className="px-2 text-[13px] italic text-gray-500">
                             Дата не учитывается
                           </span>
                         )}
@@ -989,7 +994,7 @@ export default function TransactionLogTable({
                     return (
                       <TableRow
                         key={row.id}
-                        className="group/row h-[78px] border-0 bg-transparent hover:bg-transparent"
+                        className="group/row h-[76px] border-0 bg-transparent hover:bg-transparent"
                       >
                         {visibleCells.map((cell, ind) => (
                           <TableCell
@@ -999,7 +1004,7 @@ export default function TransactionLogTable({
                               visibleCells.length,
                               isSelectedRow,
                               isEditingRow,
-                            )} ${getDesktopColumnWidthClassName(cell.column.id)} cursor-pointer`}
+                            )} ${getDesktopColumnWidthClassName(cell.column.id)} cursor-text`}
                           >
                             {flexRender(
                               cell.column.columnDef.cell,
@@ -1013,7 +1018,8 @@ export default function TransactionLogTable({
                 : null}
             </TableBody>
           )}
-        </Table>
+          </Table>
+        </div>
       </div>
     </>
   );

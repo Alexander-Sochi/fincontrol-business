@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { TreeTable } from "primereact/treetable";
 import { Column, ColumnBodyOptions } from "primereact/column";
 import { TreeNode } from "primereact/treenode";
+import { BarChart3, CalendarRange, Layers } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import Filters from "./Filters/Filters";
@@ -32,6 +33,7 @@ type TreeNodeData = {
   expense: string;
   [key: string]: string | number;
 };
+
 interface Article {
   id: string;
   name: string;
@@ -115,7 +117,7 @@ const createMonthsMap = (data: DDSData): Map<string, Set<number>> => {
 const formatMonthDisplay = (dateStr: string): string => {
   if (!dateStr) return "";
   const [year, month] = dateStr.split("-");
-  const monthIndex = parseInt(month) - 1;
+  const monthIndex = parseInt(month, 10) - 1;
   return `${MONTHS_RU[monthIndex]} ${year}`;
 };
 
@@ -123,9 +125,9 @@ const sortMonths = (months: string[]): string[] => {
   return months.sort((a, b) => {
     const [yearA, monthA] = a.split("-");
     const [yearB, monthB] = b.split("-");
-    const yearDiff = parseInt(yearA) - parseInt(yearB);
+    const yearDiff = parseInt(yearA, 10) - parseInt(yearB, 10);
     if (yearDiff !== 0) return yearDiff;
-    return parseInt(monthA) - parseInt(monthB);
+    return parseInt(monthA, 10) - parseInt(monthB, 10);
   });
 };
 
@@ -153,6 +155,7 @@ const createPaymentNode = (
           }),
         ),
       };
+
       return {
         key: `${parentKey}-${category.categoryName}-${article.id}`,
         data: nodeData,
@@ -167,9 +170,10 @@ const createPaymentNode = (
           return acc + (result?.paymentAmount ?? 0);
         }, 0);
 
-        const hasData = category.articles.some((a) =>
-          a.result?.find((r) => r.paymentDate === month),
+        const hasData = category.articles.some((article) =>
+          article.result?.find((result) => result.paymentDate === month),
         );
+
         if (sum === 0 && !hasData) {
           return [month, "-"];
         }
@@ -179,14 +183,12 @@ const createPaymentNode = (
       }),
     );
 
-    const categoryNodeData = {
-      expense: category.categoryName,
-      ...categorySummary,
-    };
-
     return {
       key: `${parentKey}-${category.categoryName}`,
-      data: categoryNodeData,
+      data: {
+        expense: category.categoryName,
+        ...categorySummary,
+      },
       children: articlesChildren,
     };
   });
@@ -217,7 +219,6 @@ const createPaymentNode = (
 const createActivityNode = (
   activityKey: string,
   activity: ActivityData,
-  index: number,
   months: string[],
 ): TreeNode => {
   const nodeData = {
@@ -226,8 +227,7 @@ const createActivityNode = (
       months.map((month) => {
         const income = activity.income?.[month] || 0;
         const consumption = activity.consumption?.[month] || 0;
-        const total = income - consumption;
-        return [month, total];
+        return [month, income - consumption];
       }),
     ),
   };
@@ -292,7 +292,6 @@ const createSaldoNode = (data: DDSData, months: string[]): TreeNode => {
 const createStartEndPeriodNode = (
   type: "startPeriod" | "endPeriod",
   accounts: AccountData[],
-  index: number,
   months: string[],
 ): TreeNode => {
   const label =
@@ -337,7 +336,7 @@ const createStartEndPeriodNode = (
         }),
       ),
     },
-    children: children.length > 0 ? (children as TreeNode[]) : [],
+    children: children.length > 0 ? children : [],
   };
 };
 
@@ -349,13 +348,12 @@ const createTreeNodes = (
   const startPeriodNode = createStartEndPeriodNode(
     "startPeriod",
     accounts as AccountData[],
-    0,
     months,
   );
 
   const activityNodes = Object.keys(ACTIVITY_LABELS)
     .filter((key) => key !== "startPeriod" && key !== "endPeriod")
-    .map((activityKey, index) => {
+    .map((activityKey) => {
       const activity = data[activityKey as keyof DDSData];
       if (
         typeof activity === "object" &&
@@ -363,12 +361,7 @@ const createTreeNodes = (
         "typeOfPayment_1" in activity &&
         "typeOfPayment_2" in activity
       ) {
-        return createActivityNode(
-          activityKey,
-          activity as ActivityData,
-          index + 1,
-          months,
-        );
+        return createActivityNode(activityKey, activity as ActivityData, months);
       }
       return null;
     })
@@ -377,7 +370,6 @@ const createTreeNodes = (
   const endPeriodNode = createStartEndPeriodNode(
     "endPeriod",
     accounts as AccountData[],
-    activityNodes.length + 1,
     months,
   );
   const saldoNode = createSaldoNode(data, months);
@@ -402,6 +394,7 @@ export default function DDSTable({
     const today = new Date();
     const oneYearAgo = new Date();
     oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
+
     return {
       dateFrom: oneYearAgo,
       dateTo: today,
@@ -434,7 +427,7 @@ export default function DDSTable({
         } else if (filters.month) {
           const monthNumber = String(
             MONTHS_RU.findIndex(
-              (m) => m.toLowerCase() === filters.month?.toLowerCase(),
+              (month) => month.toLowerCase() === filters.month?.toLowerCase(),
             ) + 1,
           ).padStart(2, "0");
           const year = new Date().getFullYear();
@@ -443,6 +436,7 @@ export default function DDSTable({
           const currentYear = new Date().getFullYear();
           resultData = await fetchDDSDataByYear(currentYear);
         }
+
         setDDSData(resultData);
         setAccounts(accountsData);
 
@@ -494,6 +488,7 @@ export default function DDSTable({
 
   const handleFiltersChange = (newFilters: DDSFilters) => {
     setDateRange({ dateFrom: null, dateTo: null });
+
     const changedFilter = Object.entries(newFilters).find(
       ([key, value]) => value !== filters[key as keyof DDSFilters],
     );
@@ -519,7 +514,6 @@ export default function DDSTable({
     const keyStr = String(node.key);
     const level = keyStr.split("-").length - 1;
 
-    // Листовые узлы (финансовые статьи)
     if (!node.children || node.children.length === 0) {
       return { "leaf-row": true };
     }
@@ -530,21 +524,20 @@ export default function DDSTable({
       "parent-row-2": level > 1,
     };
   };
+
   const valueTemplate = (rowData: TreeNode, options: ColumnBodyOptions) => {
     if (!rowData.data) return null;
     const value = (rowData.data as TreeNodeData)[options.field];
     if (value === undefined || value === null) return null;
-
-    // Прочерк для пустых значений
-    if (value === "-")
-      return <span className="text-[18px] text-slate-200">—</span>;
+    if (value === "-") {
+      return <span className="text-[14px] text-slate-200">—</span>;
+    }
 
     const keyStr = String(rowData.key);
     const parts = keyStr.split("-");
     const level = parts.length - 1;
     const isLeaf = !rowData.children || rowData.children.length === 0;
 
-    // Определяем главную строку (уровень 0 или 1 в зависимости от вашей структуры ключей)
     const isMain =
       level === 0 ||
       (level === 1 &&
@@ -556,35 +549,34 @@ export default function DDSTable({
       const paddingClass =
         {
           0: "pl-0",
-          1: "pl-4",
-          2: "pl-8",
-          3: "pl-10",
-        }[Math.min(level, 3)] || "pl-12";
+          1: "pl-3",
+          2: "pl-6",
+          3: "pl-8",
+        }[Math.min(level, 3)] || "pl-10";
 
-      // Шрифт и размер точно как в псевдокоде
-      const fontSize = isMain ? "text-[16px]" : "text-[14px]";
+      const fontSize = isMain ? "text-[13px]" : "text-[12px]";
       const fontWeight = isMain
-        ? "font-bold text-slate-600"
-        : "font-medium text-slate-500";
+        ? "font-semibold text-slate-700"
+        : !isLeaf
+          ? "font-medium text-slate-600"
+          : "font-medium text-slate-500";
 
       return (
         <span
-          className={`${paddingClass} ${fontSize} ${fontWeight} inline-flex items-center uppercase leading-none tracking-tight`}
+          className={`${paddingClass} ${fontSize} ${fontWeight} inline-flex items-center uppercase leading-tight tracking-tight`}
         >
-          {!isLeaf && (
-            <span className="mr-2 text-[7px] leading-none text-slate-300"></span>
-          )}
           {value}
         </span>
       );
     }
 
-    // Обработка числовых значений
     const parsedValue =
       typeof value === "number" ? value : parseFloat(value.toString());
-    if (isNaN(parsedValue)) return <span className="text-[10px]">{value}</span>;
 
-    // Цвета и шрифт для сумм
+    if (Number.isNaN(parsedValue)) {
+      return <span className="text-[10px]">{value}</span>;
+    }
+
     const color =
       parsedValue < 0
         ? "text-rose-500"
@@ -595,75 +587,17 @@ export default function DDSTable({
 
     return (
       <span
-        className={`${color} whitespace-nowrap text-[16px] font-bold leading-none`}
+        className={`${color} whitespace-nowrap text-[13px] font-semibold leading-none`}
       >
         {formatted}
-        <span className="ml-1 text-[15px] font-normal opacity-60">₽</span>
+        <span className="ml-1 text-[11px] font-normal opacity-60">₽</span>
       </span>
     );
   };
 
-  // const valueTemplate = (rowData: TreeNode, options: ColumnBodyOptions) => {
-  //     if (!rowData.data) return null;
-  //     const value = (rowData.data as TreeNodeData)[options.field];
-  //     if (value === undefined || value === null) return null;
-  //     if (value === '-') return <span className="text-slate-200 text-sm">—</span>;
-
-  //     const keyStr = String(rowData.key);
-  //     const parts = keyStr.split('-');
-  //     const level = parts.length - 1;
-  //     const isLeaf = !rowData.children || rowData.children.length === 0;
-
-  //     // Определяем, является ли это верхней категорией активности
-  //     // level 1, не листовой, starts with period/activity/saldo
-  //     const isMainActivity = level === 1 && !isLeaf && (parts[0] === 'period' || parts[0] === 'activity' || parts[0] === 'saldo');
-
-  //     if (options.field === 'expense') {
-  //       const paddingClass = {
-  //         0: 'pl-0',
-  //         1: 'pl-6',
-  //         2: 'pl-12',
-  //         3: 'pl-16'
-  //       }[Math.min(level, 3)] || 'pl-20';
-
-  //       // Стили в зависимости от типа узла:
-  //       // Главные активности (ОПЕРАЦИОННАЯ, ИНВЕСТИЦИОННАЯ и т.д.): font-bold (700)
-  //       // Листовые узлы: font-medium (500) - тоньше
-  //       // Остальные родительские узлы (типы платежей, категории): font-semibold (600)
-  //       let fontWeight = "font-medium text-slate-600";
-  //       let fontSize = "text-base";
-
-  //       if (isMainActivity) {
-  //         fontWeight = "font-bold text-slate-800";
-  //         fontSize = "text-sm";
-  //       } else if (!isLeaf) {
-  //         fontWeight = "font-semibold text-slate-700";
-  //       }
-
-  //       return <span className={`${paddingClass} ${fontWeight} ${fontSize}`}>{value}</span>;
-  //     }
-
-  //     // Обработка числовых значений
-  //     const parsedValue = typeof value === 'number' ? value : parseFloat(value.toString());
-  //     if (isNaN(parsedValue)) return <span>{value}</span>;
-
-  //     // Стили для сумм - главные активности темнее, остальные светлее
-  //     const color = parsedValue < 0 ? "text-rose-500" : (isMainActivity ? "text-slate-900" : "text-slate-400");
-  //     const formatted = formatCurrency(parsedValue).split('₽')[0].trim();
-
-  //     return <span className={`${color} text-sm font-bold justify-items-end`}>
-  //       {formatted}
-  //       <span className="ml-1 opacity-50 font-normal text-xs">₽</span>
-  //     </span>;
-  //   };
-
-  // expander flag no longer needed, columns use boolean property
-  // const expander = (data: TreeNode) => {
-  //   return !!(data.children && data.children.length > 0);
-  // };
-
   const getAllKeys = (nodesToScan: TreeNode[]): { [key: string]: boolean } => {
     let keys: { [key: string]: boolean } = {};
+
     nodesToScan.forEach((node) => {
       if (node.key) {
         keys[node.key] = true;
@@ -673,6 +607,7 @@ export default function DDSTable({
         keys = { ...keys, ...childKeys };
       }
     });
+
     return keys;
   };
 
@@ -682,20 +617,19 @@ export default function DDSTable({
     setExpandedKeys(isAnythingExpanded ? {} : allKeys);
   };
 
-  if (isLoading) return <Loader />;
-  if (!ddsData) return null;
+  if (!ddsData && !isLoading) return null;
 
-  const monthsMap = createMonthsMap(ddsData);
+  const monthsMap = ddsData ? createMonthsMap(ddsData) : new Map<string, Set<number>>();
   const months = sortMonths(Array.from(monthsMap.keys()));
-  const nodes = createTreeNodes(ddsData, months, accounts);
-  const tableMinWidth = Math.max(960, 330 + months.length * 150);
+  const nodes = ddsData ? createTreeNodes(ddsData, months, accounts) : [];
+  const tableMinWidth = Math.max(860, 300 + months.length * 132);
 
   return (
-    <Card className="overflow-hidden rounded-[32px] border border-slate-200/70 bg-white/90 shadow-[0_28px_80px_-36px_rgba(15,23,42,0.28)]">
-      <div className="border-b border-slate-200/70 bg-white/80 px-3 py-2 md:px-4">
+    <Card className="overflow-hidden rounded-[24px] border border-slate-200/70 bg-white/90 shadow-[0_24px_70px_-38px_rgba(15,23,42,0.28)]">
+      <div className="border-b border-slate-200/70 bg-white/80 px-2.5 py-2 md:px-3">
         <AccordionFilters>
           <div
-            className={`grid gap-3 ${
+            className={`grid gap-2.5 ${
               modeSelector
                 ? "xl:grid-cols-2 2xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.95fr)_minmax(320px,0.82fr)]"
                 : "xl:grid-cols-2 2xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.95fr)]"
@@ -713,68 +647,98 @@ export default function DDSTable({
       </div>
 
       <Card className="rounded-none border-0 bg-white p-0 shadow-none">
-        <div className="border-b border-slate-200/70 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.1),transparent_42%),linear-gradient(180deg,rgba(248,250,252,1),rgba(255,255,255,1))] px-6 py-5">
-          <button
-            onClick={() => toggleExpandAll(nodes)}
-            className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-400 transition-colors hover:text-slate-600"
-          >
-            {Object.keys(expandedKeys).length === 0 ? (
-              <>
-                <span className="text-xs text-slate-300">▼</span>
-                Развернуть всё
-              </>
-            ) : (
-              <>
-                <span className="text-xs text-slate-300">▲</span>
-                Свернуть всё
-              </>
-            )}
-          </button>
-        </div>
+        <div className="border-b border-slate-200/70 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.1),transparent_42%),linear-gradient(180deg,rgba(248,250,252,1),rgba(255,255,255,1))] px-4 py-3.5">
+          <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
+            <div className="space-y-2">
+              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700">
+                <BarChart3 className="h-3.5 w-3.5" />
+                Структура ДДС
+              </div>
+              <div>
+                <h3 className="text-[17px] font-semibold text-slate-900 md:text-lg">
+                  Таблица движения денег
+                </h3>
+                <p className="mt-1 max-w-3xl text-[12px] leading-5 text-slate-500">
+                  Следите за движением денежных средств по видам деятельности,
+                  раскрывайте статьи и сравнивайте месяцы без перегруженного
+                  интерфейса.
+                </p>
+              </div>
+            </div>
 
-        <div className="bg-gradient-to-b from-slate-50 to-white p-3 md:p-4">
-          <div className="overflow-x-auto rounded-[28px] border border-slate-200/80 bg-white/90 p-2 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.3)]">
-            <TreeTable
-              value={nodes}
-              rowClassName={rowClassName}
-              expandedKeys={expandedKeys}
-              onToggle={(e) => setExpandedKeys(e.value)}
-              scrollable
-              className="dds-compact-table" // Добавляем класс для CSS
-              tableStyle={{ minWidth: `${tableMinWidth}px` }}
-            >
-              <Column
-                field="expense"
-                // Передаем не строку, а обертку со стилем
-                header={
-                  <span className="text-[13px] font-black uppercase tracking-widest">
-                    СТАТЬИ
-                  </span>
-                }
-                expander
-                style={{ width: "250px" }}
-                body={valueTemplate}
-                headerClassName="py-5 px-6 border-b border-slate-50"
-              />
-              {months.map((col, i) => (
-                <Column
-                  key={i}
-                  field={col}
-                  // Здесь тоже делаем обертку
-                  header={
-                    <span className="text-[13px] font-black uppercase tracking-widest">
-                      {formatMonthDisplay(col)}
-                    </span>
-                  }
-                  style={{ width: "150px" }}
-                  body={valueTemplate}
-                  className="text-right"
-                  headerClassName="px-6 text-right py-5 border-b border-slate-50"
-                />
-              ))}
-            </TreeTable>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm">
+                <CalendarRange className="h-3 w-3" />
+                Периодов: {months.length}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm">
+                <Layers className="h-3 w-3" />
+                Месячный режим
+              </span>
+              <button
+                onClick={() => toggleExpandAll(nodes)}
+                className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm transition hover:border-slate-300 hover:text-slate-900"
+              >
+                <span className="text-[10px] text-slate-400">
+                  {Object.keys(expandedKeys).length === 0 ? "▼" : "▲"}
+                </span>
+                {Object.keys(expandedKeys).length === 0
+                  ? "Развернуть все"
+                  : "Свернуть все"}
+              </button>
+            </div>
           </div>
         </div>
+
+        {isLoading ? (
+          <div className="bg-gradient-to-b from-slate-50 to-white p-2.5 md:p-3">
+            <div className="rounded-[20px] border border-slate-200/80 bg-white/90 p-1.5 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.3)]">
+              <Loader />
+            </div>
+          </div>
+        ) : (
+          <div className="bg-gradient-to-b from-slate-50 to-white p-2.5 md:p-3">
+            <div className="table-scroll-shell overflow-x-auto rounded-[20px] border border-slate-200/80 bg-white/90 p-1.5 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.3)]">
+              <TreeTable
+                value={nodes}
+                rowClassName={rowClassName}
+                expandedKeys={expandedKeys}
+                onToggle={(e) => setExpandedKeys(e.value)}
+                scrollable
+                className="dds-compact-table dds-report-table"
+                tableStyle={{ minWidth: `${tableMinWidth}px` }}
+              >
+                <Column
+                  field="expense"
+                  header={
+                    <span className="text-[11px] font-black uppercase tracking-[0.18em]">
+                      Статьи
+                    </span>
+                  }
+                  expander
+                  style={{ width: "240px" }}
+                  body={valueTemplate}
+                  headerClassName="border-b border-slate-50 px-4 py-3"
+                />
+                {months.map((col) => (
+                  <Column
+                    key={col}
+                    field={col}
+                    header={
+                      <span className="text-[11px] font-black uppercase tracking-[0.18em]">
+                        {formatMonthDisplay(col)}
+                      </span>
+                    }
+                    style={{ width: "132px" }}
+                    body={valueTemplate}
+                    className="text-right"
+                    headerClassName="border-b border-slate-50 px-4 py-3 text-right"
+                  />
+                ))}
+              </TreeTable>
+            </div>
+          </div>
+        )}
       </Card>
     </Card>
   );

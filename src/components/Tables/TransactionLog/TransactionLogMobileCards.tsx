@@ -58,11 +58,11 @@ function MobileField({
   return (
     <div
       className={[
-        "rounded-2xl border border-slate-200/80 bg-white/85 p-3 shadow-[0_12px_30px_-24px_rgba(15,23,42,0.35)]",
+        "rounded-[20px] border border-slate-200/80 bg-white/85 p-2.5 shadow-[0_12px_30px_-24px_rgba(15,23,42,0.35)] xl:rounded-2xl xl:p-3",
         wide ? "md:col-span-2" : "",
       ].join(" ")}
     >
-      <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+      <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500 xl:text-[11px]">
         {label}
       </div>
       <div className="min-h-[32px] text-sm font-medium text-slate-800">
@@ -104,9 +104,9 @@ export default function TransactionLogMobileCards({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {isAddingNew && (
-        <section className="rounded-[24px] border border-amber-200/80 bg-amber-50/80 p-4 shadow-[0_24px_60px_-36px_rgba(245,158,11,0.45)]">
+        <section className="rounded-[22px] border border-amber-200/80 bg-amber-50/80 p-3.5 shadow-[0_24px_60px_-36px_rgba(245,158,11,0.45)] xl:rounded-[24px] xl:p-4">
           <div className="mb-4 flex items-center justify-between gap-3 border-b border-amber-200/80 pb-3">
             <div>
               <div className="text-sm font-semibold text-slate-900">
@@ -348,7 +348,7 @@ export default function TransactionLogMobileCards({
           <section
             key={row.id}
             className={[
-              "rounded-[24px] border p-4 shadow-[0_24px_60px_-36px_rgba(15,23,42,0.35)] transition-all duration-200",
+              "rounded-[22px] border p-3.5 shadow-[0_24px_60px_-36px_rgba(15,23,42,0.35)] transition-all duration-200 xl:rounded-[24px] xl:p-4",
               isSelectedRow
                 ? "border-blue-200 bg-blue-50/85"
                 : isEditingRow

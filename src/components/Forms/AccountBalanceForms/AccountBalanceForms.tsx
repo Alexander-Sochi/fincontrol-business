@@ -1,20 +1,28 @@
 "use client";
 
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import DatePicker from "@/components/DatePicker/DatePicker";
+import { Input } from "@/components/ui/input";
 import { Form, FormField, FormItem } from "@/components/ui/form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { Input } from "@/components/ui/input";
-import DatePicker from "@/components/DatePicker/DatePicker";
-import React, { useEffect, useRef, useState, useCallback } from 'react';
 
-type FieldNames = "name" | "correspondentAccount" | "accountNumber" | "bic" | "bankName" | "remainder";
+type FieldNames =
+  | "name"
+  | "correspondentAccount"
+  | "accountNumber"
+  | "bic"
+  | "bankName"
+  | "remainder";
 
 const formSchemaName = z.object({
-  name: z.string()
+  name: z
+    .string()
     .trim()
-    .min(1, "Именование обязательно для заполнения")
-    .max(50, "Именование слишком длинное"),
+    .min(1, "Наименование обязательно для заполнения")
+    .max(50, "Наименование слишком длинное"),
 });
 
 const formSchemaBalanceDate = z.object({
@@ -24,15 +32,14 @@ const formSchemaBalanceDate = z.object({
 });
 
 const formSchemaAccountNumber = z.object({
-  accountNumber: z.string()
-    .trim()
-    .regex(/^\d+$/, "Только числа!")
+  accountNumber: z.string().trim().regex(/^\d+$/, "Только цифры!"),
 });
 
 const formSchemaBIC = z.object({
-  bic: z.string()
+  bic: z
+    .string()
     .trim()
-    .length(9, "Длинна БИК составляет 9 символов")
+    .length(9, "Длина БИК составляет 9 символов")
     .regex(/^\d+$/, "Только цифры!"),
 });
 
@@ -43,16 +50,14 @@ const formSchemaBankName = z.object({
 const formSchemaRemainder = z.object({
   remainder: z.union([
     z.number().int().min(0),
-    z.string().refine(val => val === "" || !isNaN(Number(val)), {
-      message: "Должно быть числом"
-    })
+    z.string().refine((value) => value === "" || !isNaN(Number(value)), {
+      message: "Должно быть числом",
+    }),
   ]),
 });
 
 const formSchemaCorrespondentAccount = z.object({
-  correspondentAccount: z.string()
-    .trim()
-    .regex(/^\d+$/, "Только цифры!"),
+  correspondentAccount: z.string().trim().regex(/^\d+$/, "Только цифры!"),
 });
 
 type FormValues = {
@@ -61,39 +66,48 @@ type FormValues = {
   accountNumber: string;
   bic: string;
   bankName: string;
-  remainder: number;
+  remainder: string | number;
 };
 
-export function AccountBalanceFormField(
-  {
-    initialValue = "",
-    id,
-    field,
-    placeholder,
-    onSubmit,
-    onCancel,
-    hasError,
-  }: {
-    initialValue?: string | number;
-    id: string;
-    field: FieldNames;
-    placeholder: string;
-    onSubmit: (id: string, key: FieldNames, value: string | number) => void;
-    onCancel: () => void;
-    hasError?: boolean;
-  }) {
+export function AccountBalanceFormField({
+  initialValue = "",
+  id,
+  field,
+  placeholder,
+  onSubmit,
+  onCancel,
+  hasError,
+}: {
+  initialValue?: string | number;
+  id: string;
+  field: FieldNames;
+  placeholder: string;
+  onSubmit: (id: string, key: FieldNames, value: string | number) => void;
+  onCancel: () => void;
+  hasError?: boolean;
+}) {
   const fieldKey = field;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const formRef = useRef<HTMLDivElement>(null);
-  const numbersFieldKeys = ["correspondentAccount", "bic", "accountNumber", "remainder"]
+  const numericFields = new Set<FieldNames>([
+    "correspondentAccount",
+    "bic",
+    "accountNumber",
+    "remainder",
+  ]);
 
   const schema =
-    fieldKey === "name" ? formSchemaName :
-    fieldKey === "correspondentAccount" ? formSchemaCorrespondentAccount :
-    fieldKey === "accountNumber" ? formSchemaAccountNumber :
-    fieldKey === "bic" ? formSchemaBIC :
-    fieldKey === "bankName" ? formSchemaBankName :
-    formSchemaRemainder;
+    fieldKey === "name"
+      ? formSchemaName
+      : fieldKey === "correspondentAccount"
+        ? formSchemaCorrespondentAccount
+        : fieldKey === "accountNumber"
+          ? formSchemaAccountNumber
+          : fieldKey === "bic"
+            ? formSchemaBIC
+            : fieldKey === "bankName"
+              ? formSchemaBankName
+              : formSchemaRemainder;
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -103,53 +117,72 @@ export function AccountBalanceFormField(
       accountNumber: "",
       bic: "",
       bankName: "",
-      remainder: initialValue !== undefined ? Number(initialValue) : 0,
+      remainder:
+        fieldKey === "remainder" && initialValue !== undefined
+          ? String(initialValue)
+          : "",
       [fieldKey]: initialValue !== undefined ? String(initialValue) : "",
     },
   });
 
-  const handleSubmit = useCallback(() => {
-    if (form.getValues()[fieldKey] !== initialValue) {
-      if (isSubmitting) return;
-      setIsSubmitting(true);
-      
-      form.trigger(fieldKey).then((isValid) => {
-        if (isValid) {
-          const formValue = form.getValues()[fieldKey];
-          if (fieldKey === "remainder") {
-            const numValue = Number(formValue);
-            onSubmit(id, fieldKey, isNaN(numValue) ? 0 : numValue);
-          } else {
-            onSubmit(id, fieldKey, formValue || "");
-          }
-        }
-        setIsSubmitting(false);
-      });
-    }
-    onCancel();
-  }, [form, fieldKey, id, onSubmit, onCancel, isSubmitting]);
+  const handleSubmit = useCallback(async () => {
+    const currentValue = form.getValues()[fieldKey];
+    const normalizedInitialValue =
+      initialValue === undefined || initialValue === null
+        ? ""
+        : String(initialValue);
+    const hasValueChanged =
+      fieldKey === "remainder"
+        ? Number(currentValue || 0) !== Number(initialValue || 0)
+        : String(currentValue ?? "") !== normalizedInitialValue;
 
-  const handleChange = (value: string | number) => {
-    form.setValue(fieldKey, value, { shouldValidate: true });
-  };
+    if (!hasValueChanged) {
+      onCancel();
+      return;
+    }
+
+    if (isSubmitting) {
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const isValid = await form.trigger(fieldKey);
+      if (!isValid) {
+        return;
+      }
+
+      const formValue = form.getValues()[fieldKey];
+      if (fieldKey === "remainder") {
+        const numericValue = Number(formValue);
+        onSubmit(id, fieldKey, Number.isNaN(numericValue) ? 0 : numericValue);
+      } else {
+        onSubmit(id, fieldKey, String(formValue ?? ""));
+      }
+
+      onCancel();
+    } finally {
+      setIsSubmitting(false);
+    }
+  }, [fieldKey, form, id, initialValue, isSubmitting, onCancel, onSubmit]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (formRef.current && !formRef.current.contains(event.target as Node)) {
-        handleSubmit();
+        void handleSubmit();
       }
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [handleSubmit]);
 
-  const getMaxLength = (field: FieldNames): number => {
-    switch (field) {
+  const getMaxLength = (targetField: FieldNames): number => {
+    switch (targetField) {
       case "accountNumber":
-        return 20;
       case "correspondentAccount":
         return 20;
       case "bic":
@@ -157,43 +190,55 @@ export function AccountBalanceFormField(
       case "bankName":
         return 30;
       case "name":
-        return 50;
       default:
         return 50;
     }
   };
 
   return (
-    <div className={`flex flex-row w-full items-center absolute inset-0 justify-start min-w-[98px]`} ref={formRef}>
+    <div
+      ref={formRef}
+      className="absolute inset-0 flex w-full min-w-[98px] flex-row items-center justify-start"
+    >
       <Form {...form}>
         <form
-          className="flex flex-col items-start gap-[13px] rounded-3xl w-full justify-start pr-8"
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleSubmit();
+          className="flex w-full flex-col items-start justify-start gap-[13px] rounded-3xl pr-8"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleSubmit();
           }}
           autoComplete="off"
         >
           <FormField
             control={form.control}
             name={fieldKey}
-            render={({ field, fieldState }) => (
+            render={({ field: formField, fieldState }) => (
               <FormItem className="w-full">
                 <Input
+                  {...formField}
                   placeholder={placeholder}
-                  required={true}
+                  required
                   type="text"
                   maxLength={getMaxLength(fieldKey)}
-                  pattern={numbersFieldKeys.includes(fieldKey) ? "^[0-9]*$" : undefined}
-                  inputMode={numbersFieldKeys.includes(fieldKey) ? "numeric" : "text"}
+                  pattern={
+                    numericFields.has(fieldKey)
+                      ? "^[0-9]*$"
+                      : undefined
+                  }
+                  inputMode={
+                    numericFields.has(fieldKey) ? "numeric" : "text"
+                  }
                   className={`mt-0 h-full min-h-10 rounded-2xl px-2 py-0 text-base text-gray-800 sm:max-w-80 ${
-                    fieldState.error || hasError ? 'border-red-500 bg-red-50' : 'bg-gray-100'
+                    fieldState.error || hasError
+                      ? "border-red-500 bg-red-50"
+                      : "bg-gray-100"
                   }`}
                   style={{ marginTop: "0" }}
-                  {...field}
-                  onChange={(e) => {
-                      field.onChange(e);
-                      handleChange(e.target.value);
+                  onChange={(event) => {
+                    formField.onChange(event);
+                    form.setValue(fieldKey, event.target.value, {
+                      shouldValidate: true,
+                    });
                   }}
                 />
               </FormItem>
@@ -205,83 +250,105 @@ export function AccountBalanceFormField(
   );
 }
 
-export function AccountBalanceFormDate
-  ({
-    initialValue = "",
-    id,
-    onSubmit,
-    onCancel,
-    fixMode = false,
-  }: {
-    initialValue?: string | number;
-    id: string;
-    onSubmit: (id: string, key: string, value: string) => void;
-    onCancel: () => void;
-    fixMode?: boolean,
-  }) {
-
-  const schema = formSchemaBalanceDate;
+export function AccountBalanceFormDate({
+  initialValue = "",
+  id,
+  onSubmit,
+  onCancel,
+}: {
+  initialValue?: string | number;
+  id: string;
+  onSubmit: (id: string, key: string, value: string) => void;
+  onCancel: () => void;
+  fixMode?: boolean;
+}) {
+  const parsedInitialDate = initialValue ? new Date(String(initialValue)) : null;
 
   const form = useForm<z.infer<typeof formSchemaBalanceDate>>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(formSchemaBalanceDate),
     defaultValues: {
-      date: initialValue ? new Date(String(initialValue)) : undefined,
+      date:
+        parsedInitialDate && !Number.isNaN(parsedInitialDate.getTime())
+          ? parsedInitialDate
+          : undefined,
     },
   });
 
-  const handleSubmit = (date: Date, initialDate: Date) => {
-    if (date !== undefined && initialDate !== undefined && String(initialDate.toISOString()) !== initialValue) {
-      // Форматируем дату в формате YYYY-MM-DD без timezone смещения
+  const initialDateValue =
+    initialValue === undefined || initialValue === null
+      ? ""
+      : String(initialValue).slice(0, 10);
+
+  const handleSubmit = useCallback(
+    (date: Date | null) => {
+      if (!date) {
+        onCancel();
+        return;
+      }
+
       const year = date.getFullYear();
-      const month = String(date.getMonth() + 1).padStart(2, '0');
-      const day = String(date.getDate()).padStart(2, '0');
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
       const dateString = `${year}-${month}-${day}`;
-      onSubmit(id, "balanceDate", dateString);
-    }
-    onCancel();
-  };
+
+      if (dateString !== initialDateValue) {
+        onSubmit(id, "balanceDate", dateString);
+      }
+
+      onCancel();
+    },
+    [id, initialDateValue, onCancel, onSubmit],
+  );
 
   const formRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (formRef.current && !formRef.current.contains(event.target as Node)) {
-        const isDatePickerClick = (event.target as Element)?.closest('[data-radix-popper-content-wrapper]');
+        const isDatePickerClick = (event.target as Element)?.closest(
+          "[data-radix-popper-content-wrapper]",
+        );
         if (!isDatePickerClick) {
           onCancel();
         }
       }
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, []);
+  }, [onCancel]);
 
   return (
-    <div className="flex flex-row w-full items-center absolute inset-0 justify-start" ref={formRef}>
+    <div
+      className="absolute inset-0 flex w-full flex-row items-center justify-start"
+      ref={formRef}
+    >
       <Form {...form}>
-        <form className="flex items-center gap-5 justify-start">
+        <form
+          className="flex items-center justify-start gap-5"
+          onSubmit={(event) => event.preventDefault()}
+        >
           <FormField
             control={form.control}
             name="date"
             render={({ field }) => (
-              <FormItem className="flex items-center gap-2 justify-start">
-               <DatePicker
-                field={{
-                  ...field,
-                  onChange: (date: Date | null) => {
-                    if (!date) {
-                      field.onChange(null);
-                      return;
-                    }
+              <FormItem className="flex items-center justify-start gap-2">
+                <DatePicker
+                  field={{
+                    ...field,
+                    onChange: (date: Date | null) => {
+                      if (!date) {
+                        field.onChange(null);
+                        return;
+                      }
 
-                    field.onChange(date);
-                    handleSubmit(date, date);
-                  },
-                }}
-              />
+                      field.onChange(date);
+                      handleSubmit(date);
+                    },
+                  }}
+                />
               </FormItem>
             )}
           />

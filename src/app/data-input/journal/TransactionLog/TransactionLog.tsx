@@ -39,7 +39,6 @@ import {
   PopoverTrigger,
   PopoverContent,
 } from "@/components/ui/popover";
-import * as XLSX from "xlsx";
 import { formatCurrency } from "@/lib/utils";
 import type { FieldNames } from "@/components/Forms/TransactionLog/TransactionLogForms";
 
@@ -124,6 +123,21 @@ const formatPeriodLabel = (dateFrom: Date | null, dateTo: Date | null) => {
     year: "numeric",
   }).formatRange(dateFrom, dateTo);
 };
+
+const formatExportDate = (value: string | null) => {
+  if (!value) {
+    return "";
+  }
+
+  return new Intl.DateTimeFormat("ru-RU").format(new Date(value));
+};
+
+const escapeCsvValue = (value: string | number | null | undefined) => {
+  const normalized = String(value ?? "");
+  const escaped = normalized.replace(/"/g, '""');
+  return /[",;\n]/.test(normalized) ? `"${escaped}"` : escaped;
+};
+
 export default function TransactionLog() {
   const [data, setData] = useState<TransactionLogDataModifyState[]>([]);
   const [additionalData, setAdditionalData] = useState<
@@ -423,12 +437,64 @@ export default function TransactionLog() {
     Boolean(dateRange.dateFrom && dateRange.dateTo);
 
   const exportToExcel = () => {
-    const cleanData = filteredData.map(({ ...rest }) => rest);
+    const exportRows = filteredData.map((item) => ({
+      "Дата платежа ДДС": formatExportDate(item.paymentDate),
+      Счет:
+        additionalData.accounts?.find((account) => account.id === item.accountId)
+          ?.name ?? "",
+      Статья:
+        additionalData.ddsDirectory?.find((dds) => dds.id === item.ddsDirectoryId)
+          ?.name ?? "",
+      Направление:
+        additionalData.directions?.find(
+          (direction) => direction.id === item.directionsId,
+        )?.name ?? "",
+      "Период ОПиУ": formatExportDate(item.periodOpu),
+      Сумма: item.paymentAmount ?? "",
+      "Налоговая ставка":
+        additionalData.taxRate?.find((tax) => tax.id === item.taxRateId)?.value ??
+        "",
+      Контрагент:
+        additionalData.contractors?.find(
+          (contractor) => contractor.id === item.contractorsId,
+        )?.name ?? "",
+      "За что платим": item.whatPayingFor ?? "",
+      Комментарий: item.comment ?? "",
+    }));
 
-    const worksheet = XLSX.utils.json_to_sheet(cleanData);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "TransactionLog");
-    XLSX.writeFile(workbook, "transaction-log.xlsx");
+    const headers = Object.keys(exportRows[0] ?? {
+      "Дата платежа ДДС": "",
+      Счет: "",
+      Статья: "",
+      Направление: "",
+      "Период ОПиУ": "",
+      Сумма: "",
+      "Налоговая ставка": "",
+      Контрагент: "",
+      "За что платим": "",
+      Комментарий: "",
+    });
+
+    const csvContent = [
+      headers.map(escapeCsvValue).join(";"),
+      ...exportRows.map((row) =>
+        headers
+          .map((header) => escapeCsvValue(row[header as keyof typeof row]))
+          .join(";"),
+      ),
+    ].join("\n");
+
+    const blob = new Blob([`\uFEFF${csvContent}`], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "transaction-log.csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   };
 
   const handleSubmit = async () => {
@@ -527,7 +593,7 @@ export default function TransactionLog() {
   }, []);
 
   const handleBulkEditSave = useCallback(
-    (editedFields: Record<string, string | number>) => {
+    (editedFields: Record<string, string | number | null>) => {
       setData((prev) =>
         prev.map((item) => {
           if (!item.isSelected || item.isDeleted) {
@@ -554,32 +620,32 @@ export default function TransactionLog() {
 
   return (
     <>
-      <div className="space-y-6">
-        <section className="overflow-hidden rounded-[32px] border border-slate-200/70 bg-white shadow-[0_28px_80px_-36px_rgba(15,23,42,0.35)]">
-          <div className="app-hero-surface relative overflow-hidden px-6 py-7 md:px-8 md:py-8">
+      <div className="space-y-3">
+        <section className="overflow-hidden rounded-[22px] border border-slate-200/70 bg-white shadow-[0_28px_80px_-36px_rgba(15,23,42,0.35)] xl:rounded-[24px]">
+          <div className="app-hero-surface relative overflow-hidden px-4 py-4 md:px-[18px] md:py-5 xl:px-5 xl:py-5">
             <div className="pointer-events-none absolute inset-0">
               <div className="absolute -left-16 top-0 h-40 w-40 rounded-full bg-white/10 blur-3xl" />
               <div className="absolute right-0 top-0 h-56 w-56 rounded-full bg-cyan-300/10 blur-3xl" />
               <div className="absolute bottom-0 left-1/3 h-44 w-44 rounded-full bg-blue-400/10 blur-3xl" />
             </div>
 
-            <div className="relative flex flex-col gap-6 2xl:flex-row 2xl:items-end 2xl:justify-between">
+            <div className="relative flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
               <div className="max-w-3xl">
-                <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-slate-900/10 px-3 py-1.5 text-xs font-medium text-white/95 backdrop-blur">
+                <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/20 bg-slate-900/10 px-2 py-1 text-[10px] font-medium text-white/95 backdrop-blur">
                   <Layers className="h-4 w-4" />
                   {UI.heroEyebrow}
                 </div>
 
-                <h2 className="text-2xl font-semibold tracking-tight text-white md:text-4xl">
+                <h2 className="text-lg font-semibold tracking-tight text-white md:text-xl xl:text-[1.75rem]">
                   {UI.heroTitle}
                 </h2>
 
-                <p className="mt-3 max-w-2xl text-sm leading-6 text-blue-100/90 md:text-base">
+                <p className="mt-2 max-w-2xl text-[12px] leading-5 text-blue-100/90 xl:text-[13px]">
                   {UI.heroDescription}
                 </p>
               </div>
 
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-1.5">
                 <JournalPill
                   icon={<Filter className="h-4 w-4" />}
                   label={`${UI.currentView}: ${periodLabel}`}
@@ -604,7 +670,7 @@ export default function TransactionLog() {
             </div>
           </div>
 
-          <div className="grid gap-4 border-t border-slate-200/70 bg-slate-50/80 p-4 md:grid-cols-2 2xl:grid-cols-4">
+          <div className="grid gap-2 border-t border-slate-200/70 bg-slate-50/80 p-2 md:grid-cols-2 xl:grid-cols-4 xl:p-2.5">
             <JournalMetricCard
               label={UI.filteredOperations}
               value={String(filteredData.length)}
@@ -640,8 +706,8 @@ export default function TransactionLog() {
           </div>
         </section>
 
-        <Card className="overflow-hidden rounded-[32px] border border-slate-200/70 bg-white/90 shadow-[0_28px_80px_-36px_rgba(15,23,42,0.3)]">
-          <div className="border-b border-slate-200/70 bg-white/80 px-3 py-2 md:px-4">
+        <Card className="overflow-hidden rounded-[22px] border border-slate-200/70 bg-white/90 shadow-[0_28px_80px_-36px_rgba(15,23,42,0.3)] xl:rounded-[24px]">
+          <div className="border-b border-slate-200/70 bg-white/80 px-2 py-1.5 md:px-2.5">
             <Accordion
               type="single"
               collapsible
@@ -649,13 +715,13 @@ export default function TransactionLog() {
               className="w-full"
             >
               <AccordionItem value="filters" className="border-none">
-                <AccordionTrigger className="rounded-2xl px-3 py-3 text-left hover:no-underline">
+                <AccordionTrigger className="rounded-xl px-2 py-2 text-left hover:no-underline">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50">
-                      <Filter className="h-4 w-4 text-blue-600" />
+                    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50">
+                      <Filter className="h-3.5 w-3.5 text-blue-600" />
                     </div>
                     <div>
-                      <div className="text-sm font-semibold text-slate-900">
+                      <div className="text-[12px] font-semibold text-slate-900">
                         {UI.filtersTitle}
                       </div>
                       <div className="text-xs text-slate-500">
@@ -667,7 +733,7 @@ export default function TransactionLog() {
                   </div>
                 </AccordionTrigger>
                 <AccordionContent className="px-1 pb-2">
-                  <div className="rounded-[24px] bg-slate-50/80 p-3 md:p-4">
+                  <div className="rounded-[18px] bg-slate-50/80 p-2 xl:rounded-[20px] xl:p-2.5">
                     <DateRangeFilter
                       onDateRangeChange={(dateFrom, dateTo) =>
                         setDateRange({ dateFrom, dateTo })
@@ -685,18 +751,18 @@ export default function TransactionLog() {
             </Accordion>
           </div>
 
-          <div className="border-b border-slate-200/70 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.1),transparent_42%),linear-gradient(180deg,rgba(248,250,252,1),rgba(255,255,255,1))] px-4 py-5 md:px-6">
-            <div className="mb-6 flex flex-col gap-4 2xl:flex-row 2xl:items-end 2xl:justify-between">
+          <div className="border-b border-slate-200/70 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.1),transparent_42%),linear-gradient(180deg,rgba(248,250,252,1),rgba(255,255,255,1))] px-2.5 py-3 md:px-3 xl:px-4">
+            <div className="mb-3 flex flex-col gap-2.5 xl:flex-row xl:items-end xl:justify-between">
               <div className="space-y-3">
-                <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+                <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700">
                   <Layers className="h-4 w-4" />
                   {UI.operationsSection}
                 </div>
                 <div>
-                  <h3 className="text-xl font-semibold text-slate-900 md:text-2xl">
+                  <h3 className="text-[15px] font-semibold text-slate-900 xl:text-base">
                     {UI.actionsTitle}
                   </h3>
-                  <p className="mt-1 text-sm text-slate-500">
+                  <p className="mt-1 text-[12px] text-slate-500">
                     {UI.operationsHint}
                   </p>
                 </div>
@@ -705,7 +771,7 @@ export default function TransactionLog() {
                     {activeFilterPills.map((pill) => (
                       <span
                         key={pill}
-                        className="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600 shadow-sm"
+                        className="inline-flex items-center rounded-full border border-slate-200 bg-white px-2 py-1 text-[10px] font-medium text-slate-600 shadow-sm"
                       >
                         {pill}
                       </span>
@@ -714,12 +780,12 @@ export default function TransactionLog() {
                 )}
               </div>
 
-              <div className="flex flex-wrap justify-between gap-4">
+              <div className="flex flex-wrap justify-between gap-1.5">
                 {/* ЛЕВАЯ ГРУППА */}
-                <div className="flex flex-wrap gap-3">
+                <div className="flex flex-wrap gap-1.5">
                   {/* Добавить запись */}
                   <Button
-                    className="h-12 rounded-2xl px-6 text-sm font-medium shadow-sm"
+                    className="h-[36px] rounded-xl px-3 text-[12px] font-medium shadow-sm"
                     onClick={() => setIsAddingNew(true)}
                   >
                     <Plus className="mr-2 h-4 w-4" />
@@ -729,7 +795,7 @@ export default function TransactionLog() {
                   {/* Групповое редактирование */}
                   <Button
                     variant="secondary"
-                    className="h-12 rounded-2xl px-6 text-sm font-medium shadow-sm"
+                    className="h-[36px] rounded-xl px-3 text-[12px] font-medium shadow-sm"
                     onClick={() => setIsBulkEditOpen(true)}
                     disabled={!data.some((item) => item.isSelected)}
                   >
@@ -742,18 +808,18 @@ export default function TransactionLog() {
                     <PopoverTrigger asChild>
                       <Button
                         variant="outline"
-                        className="h-12 rounded-2xl px-6 text-sm font-medium shadow-sm"
+                        className="h-[36px] rounded-xl px-3 text-[12px] font-medium shadow-sm"
                       >
                         <Paperclip className="mr-2 h-4 w-4" />
                         Импорт / Экспорт
                       </Button>
                     </PopoverTrigger>
 
-                    <PopoverContent className="w-64 space-y-3 rounded-2xl p-4">
+                    <PopoverContent className="w-56 space-y-2 rounded-2xl p-2.5">
                       {/* Импорт 1С */}
                       <Button
                         variant="outline"
-                        className="h-14 w-full justify-start gap-3 rounded-xl border-dashed"
+                        className="h-[38px] w-full justify-start gap-3 rounded-xl border-dashed text-[12px]"
                         onClick={handleTxtImportClick}
                       >
                         <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-100">
@@ -761,10 +827,10 @@ export default function TransactionLog() {
                         </div>
 
                         <div className="flex flex-col items-start text-left">
-                          <span className="text-sm font-semibold">
+                          <span className="text-[12px] font-semibold">
                             Импорт выписки 1С
                           </span>
-                          <span className="text-xs text-muted-foreground">
+                          <span className="text-[11px] text-muted-foreground">
                             TXT файл банковской выписки
                           </span>
                         </div>
@@ -773,7 +839,7 @@ export default function TransactionLog() {
                       {/* Импорт Excel */}
                       <Button
                         variant="outline"
-                        className="h-12 w-full justify-start gap-3 rounded-xl"
+                        className="h-[36px] w-full justify-start gap-3 rounded-xl text-[12px]"
                         onClick={handleImportClick}
                       >
                         <FileSpreadsheet className="h-4 w-4 text-green-600" />
@@ -783,7 +849,7 @@ export default function TransactionLog() {
                       {/* Экспорт Excel */}
                       <Button
                         variant="outline"
-                        className="h-12 w-full justify-start gap-3 rounded-xl"
+                        className="h-[36px] w-full justify-start gap-3 rounded-xl text-[12px]"
                         onClick={exportToExcel}
                         disabled={!filteredData.length}
                       >
@@ -795,12 +861,12 @@ export default function TransactionLog() {
                 </div>
 
                 {/* ПРАВАЯ ГРУППА */}
-                <div className="flex flex-wrap gap-3">
+                <div className="flex flex-wrap gap-1.5">
                   {/* Удаление */}
                   {selectedCount > 0 && (
                     <Button
                       variant="destructive"
-                      className="h-12 rounded-2xl px-6 text-sm font-medium shadow-sm"
+                      className="h-[36px] rounded-xl px-3 text-[12px] font-medium shadow-sm"
                       onClick={handleBulkDelete}
                     >
                       <Trash2 className="mr-2 h-4 w-4" />
@@ -812,7 +878,7 @@ export default function TransactionLog() {
                   <Button
                     disabled={!isChanged}
                     onClick={handleSubmit}
-                    className="h-12 rounded-2xl px-8 text-sm font-semibold shadow-md"
+                    className="h-[36px] rounded-xl px-3 text-[12px] font-semibold shadow-md"
                   >
                     <Save className="mr-2 h-4 w-4" />
                     Сохранить изменения
@@ -822,8 +888,8 @@ export default function TransactionLog() {
             </div>
           </div>
 
-          <div className="bg-gradient-to-b from-slate-50 to-white p-3 md:p-4">
-            <div className="rounded-[28px] border border-slate-200/80 bg-white/85 p-2 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.3)]">
+          <div className="bg-gradient-to-b from-slate-50 to-white p-1.5 md:p-2 xl:p-2.5">
+            <div className="rounded-[20px] border border-slate-200/80 bg-white/85 p-1 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.3)] xl:rounded-[22px]">
               <TransactionLogTable
                 data={filteredData}
                 additionalData={additionalData}
@@ -849,12 +915,14 @@ export default function TransactionLog() {
         </Card>
       </div>
 
-      <BulkEditModal
-        isOpen={isBulkEditOpen}
-        onClose={() => setIsBulkEditOpen(false)}
-        onSave={handleBulkEditSave}
-        additionalData={additionalData}
-      />
+      {isBulkEditOpen ? (
+        <BulkEditModal
+          isOpen={isBulkEditOpen}
+          onClose={() => setIsBulkEditOpen(false)}
+          onSave={handleBulkEditSave}
+          additionalData={additionalData}
+        />
+      ) : null}
       {/* Hidden file inputs for imports */}
       <input
         ref={fileInputRef}
@@ -891,7 +959,7 @@ function JournalPill({
 
   return (
     <div
-      className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-medium ${tone}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[10px] font-medium xl:px-2.5 xl:py-1 xl:text-[10px] ${tone}`}
     >
       {icon}
       <span>{label}</span>
@@ -937,19 +1005,19 @@ function JournalMetricCard({
 
   return (
     <div
-      className={`rounded-[24px] border p-5 shadow-[0_18px_40px_-30px_rgba(15,23,42,0.3)] ${palette.wrap}`}
+      className={`rounded-[16px] border p-3 shadow-[0_18px_40px_-30px_rgba(15,23,42,0.3)] xl:rounded-[18px] xl:p-3.5 ${palette.wrap}`}
     >
       <div className="flex items-start justify-between gap-4">
         <div>
-          <div className={`text-sm font-medium ${palette.label}`}>{label}</div>
-          <div className="mt-2 text-2xl font-semibold tracking-tight">
+          <div className={`text-[10px] font-medium xl:text-[11px] ${palette.label}`}>{label}</div>
+          <div className="mt-1 text-base font-semibold tracking-tight xl:text-lg">
             {value}
           </div>
-          <div className="mt-2 text-xs text-slate-500">{description}</div>
+          <div className="mt-1 text-[10px] text-slate-500">{description}</div>
         </div>
 
         <div
-          className={`flex h-11 w-11 items-center justify-center rounded-2xl ${palette.icon}`}
+          className={`flex h-8 w-8 items-center justify-center rounded-xl xl:h-9 xl:w-9 ${palette.icon}`}
         >
           {icon}
         </div>

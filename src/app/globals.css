@@ -6,6 +6,10 @@ body {
   font-family: "Roboto", sans-serif;
 }
 
+html {
+  font-size: 16px;
+}
+
 @layer utilities {
   .text-balance {
     text-wrap: balance;
@@ -40,8 +44,8 @@ body {
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
     --radius: 0.5rem;
-    --sidebar-width: 325px;
-    --sidebar-width-collapsed: 85px;
+    --sidebar-width: 16rem;
+    --sidebar-width-collapsed: 5rem;
   }
   .dark {
     --background: 224 71.4% 4.1%;
@@ -68,6 +72,24 @@ body {
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1440px) {
+  html {
+    font-size: 14px;
+  }
+
+  :root {
+    --sidebar-width: 15rem;
+    --sidebar-width-collapsed: 4.5rem;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1280px) {
+  :root {
+    --sidebar-width: 14.5rem;
+    --sidebar-width-collapsed: 4.25rem;
   }
 }
 
@@ -114,6 +136,37 @@ input[type="number"] {
 .scrollbar-hidden {
   -ms-overflow-style: none; /* IE and Edge */
   scrollbar-width: none; /* Firefox */
+}
+
+.table-scroll-shell {
+  scrollbar-gutter: stable both-edges;
+  overscroll-behavior-x: contain;
+  scroll-behavior: smooth;
+}
+
+.table-top-scroll {
+  scrollbar-gutter: stable both-edges;
+  overscroll-behavior-x: contain;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(148, 163, 184, 0.24) 0%,
+      rgba(148, 163, 184, 0.18) 100%
+    );
+}
+
+.table-top-scroll::-webkit-scrollbar {
+  height: 10px;
+}
+
+.table-top-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(100, 116, 139, 0.7);
+}
+
+.table-top-scroll::-webkit-scrollbar-track {
+  border-radius: 999px;
+  background: rgba(226, 232, 240, 0.65);
 }
 [data-sonner-toaster] {
   --width: 380px;

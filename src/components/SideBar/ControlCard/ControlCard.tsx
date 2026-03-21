@@ -1,6 +1,14 @@
 "use client";
 
-import Link from "next/link";
+import { type MouseEvent as ReactMouseEvent, useState } from "react";
+
+import {
+  PAGES_DATA_INPUT,
+  PAGES_KNOWLEDGE,
+  PAGES_REPORTS,
+  PAGES_SETTINGS,
+  Planning,
+} from "@/data/pages";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertTriangle,
@@ -9,20 +17,13 @@ import {
   ChevronRight,
   Clipboard,
   Cpu,
-  LucideIcon,
+  type LucideIcon,
   Monitor,
   NotebookPen,
   Settings,
 } from "lucide-react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  PAGES_DATA_INPUT,
-  PAGES_KNOWLEDGE,
-  PAGES_REPORTS,
-  PAGES_SETTINGS,
-  Planning,
-} from "@/data/pages";
-import { useState } from "react";
 
 type MenuLink = {
   name: string;
@@ -35,6 +36,12 @@ type MenuItem = {
   icon: LucideIcon;
   links?: readonly MenuLink[];
 };
+
+type HoveredMenuState = {
+  left: number;
+  top: number;
+  value: string;
+} | null;
 
 const MENU: readonly MenuItem[] = [
   { value: "desktop", name: "Рабочий стол", icon: Monitor },
@@ -50,8 +57,18 @@ const MENU: readonly MenuItem[] = [
     icon: NotebookPen,
     links: PAGES_DATA_INPUT,
   },
-  { value: "planning", name: "Планирование", icon: Calendar, links: Planning },
-  { value: "reports", name: "Отчеты", icon: Clipboard, links: PAGES_REPORTS },
+  {
+    value: "planning",
+    name: "Планирование",
+    icon: Calendar,
+    links: Planning,
+  },
+  {
+    value: "reports",
+    name: "Отчеты",
+    icon: Clipboard,
+    links: PAGES_REPORTS,
+  },
   {
     value: "knowledge-base",
     name: "База знаний",
@@ -72,19 +89,19 @@ export default function ControlCard({
   onlyItem?: string;
 }) {
   const pathname = usePathname();
-  const [hovered, setHovered] = useState<string | null>(null);
+  const [hovered, setHovered] = useState<HoveredMenuState>(null);
 
   const itemsToRender = MENU.filter((item) => {
-    if (onlyItem) return item.value === onlyItem;
+    if (onlyItem) {
+      return item.value === onlyItem;
+    }
+
     if (excludeItem) {
       return item.value !== excludeItem && item.value !== "knowledge-base";
     }
+
     return true;
   });
-
-  const labelClassName = isCollapsed
-    ? "max-w-0 overflow-hidden opacity-0 transition-all group-hover:max-w-[12rem] group-hover:opacity-100"
-    : "max-w-[12rem] opacity-100 transition-all";
 
   return (
     <div className="relative flex flex-col gap-2">
@@ -96,26 +113,58 @@ export default function ControlCard({
           ? links.some((link) => pathname === `/${item.value}/${link.path}`)
           : pathname === `/${item.value}`;
 
+        const itemBaseClassName = `flex items-center rounded-lg py-2 text-sm transition ${
+          isActive
+            ? "bg-slate-700 text-white"
+            : "text-slate-400 hover:bg-slate-800 hover:text-white"
+        } ${isCollapsed ? "justify-center px-0" : "gap-2 px-3"}`;
+
+        const openPopover = (
+          event: ReactMouseEvent<HTMLDivElement>,
+        ) => {
+          if (!hasLinks) {
+            return;
+          }
+
+          const rect = event.currentTarget.getBoundingClientRect();
+          const estimatedPopoverHeight = links.length * 44 + 16;
+          const maxTop = Math.max(
+            12,
+            window.innerHeight - estimatedPopoverHeight - 12,
+          );
+
+          setHovered({
+            value: item.value,
+            left: rect.right + 8,
+            top: Math.min(Math.max(rect.top, 12), maxTop),
+          });
+        };
+
         return (
           <div
             key={item.value}
             className="relative"
-            onMouseEnter={() => hasLinks && setHovered(item.value)}
+            onMouseEnter={openPopover}
             onMouseLeave={() => hasLinks && setHovered(null)}
           >
             {hasLinks ? (
               <div
-                className={`flex items-center justify-between rounded-lg px-3 py-2 transition-all ${
-                  isActive
-                    ? "bg-slate-700 text-white"
-                    : "cursor-default text-slate-400 hover:bg-slate-800 hover:text-white"
+                className={`${itemBaseClassName} ${
+                  isCollapsed ? "" : "justify-between"
                 }`}
+                title={isCollapsed ? item.name : undefined}
               >
-                <div className="flex min-w-0 items-center gap-2">
+                <div
+                  className={`flex min-w-0 items-center ${
+                    isCollapsed ? "justify-center" : "gap-2"
+                  }`}
+                >
                   <Icon className="size-5 shrink-0" />
-                  <span className={`text-sm ${labelClassName}`}>
-                    {item.name}
-                  </span>
+                  {!isCollapsed ? (
+                    <span className="min-w-0 truncate whitespace-nowrap text-sm">
+                      {item.name}
+                    </span>
+                  ) : null}
                 </div>
                 {!isCollapsed ? (
                   <ChevronRight className="size-4 shrink-0 opacity-60" />
@@ -124,14 +173,15 @@ export default function ControlCard({
             ) : (
               <Link
                 href={`/${item.value}`}
-                className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition ${
-                  isActive
-                    ? "bg-slate-700 text-white"
-                    : "text-slate-400 hover:bg-slate-800 hover:text-white"
-                }`}
+                className={itemBaseClassName}
+                title={isCollapsed ? item.name : undefined}
               >
                 <Icon className="size-5 shrink-0" />
-                <span className={labelClassName}>{item.name}</span>
+                {!isCollapsed ? (
+                  <span className="min-w-0 truncate whitespace-nowrap text-sm">
+                    {item.name}
+                  </span>
+                ) : null}
               </Link>
             )}
 
@@ -160,19 +210,20 @@ export default function ControlCard({
 
             {hasLinks ? (
               <AnimatePresence>
-                {hovered === item.value ? (
+                {hovered?.value === item.value ? (
                   <motion.div
                     initial={{ opacity: 0, x: -10, scale: 0.95 }}
                     animate={{ opacity: 1, x: 0, scale: 1 }}
                     exit={{ opacity: 0, x: -10, scale: 0.95 }}
                     transition={{ duration: 0.18 }}
-                    className={`absolute left-full top-0 z-[999] ml-2 hidden w-60 rounded-xl border border-slate-700 bg-slate-900/95 shadow-2xl backdrop-blur lg:block ${
-                      item.value === "settings"
-                        ? "origin-bottom-left"
-                        : "origin-top-left"
-                    }`}
+                    className="fixed z-[999] hidden w-60 rounded-xl border border-slate-700 bg-slate-900/95 shadow-2xl backdrop-blur lg:block"
+                    style={{
+                      left: hovered.left,
+                      top: hovered.top,
+                      maxHeight: "calc(100vh - 24px)",
+                    }}
                   >
-                    <div className="p-2">
+                    <div className="max-h-[calc(100vh-24px)] overflow-y-auto p-2">
                       {links.map((link) => {
                         const active =
                           pathname === `/${item.value}/${link.path}`;

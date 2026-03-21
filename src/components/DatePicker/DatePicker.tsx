@@ -12,32 +12,48 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 
 interface DatePickerProps {
   field: {
     value: Date | null;
     onChange: (date: Date | null) => void;
   };
+  buttonClassName?: string;
+  popoverClassName?: string;
 }
 
-export default function DatePicker({ field }: DatePickerProps) {
+export default function DatePicker({
+  field,
+  buttonClassName,
+  popoverClassName,
+}: DatePickerProps) {
   return (
     <Popover>
       <PopoverTrigger asChild>
         <Button
           variant="outline"
-          className="w-full justify-between rounded-3xl text-left font-normal sm:w-[160px]"
+          className={cn(
+            "h-[34px] w-full justify-between rounded-xl px-3 text-left text-[12px] font-normal sm:w-[132px]",
+            buttonClassName,
+          )}
         >
           {field.value ? (
             format(field.value, "dd.MM.yyyy", { locale: ru })
           ) : (
             <span className="text-gray-400">Выберите дату</span>
           )}
-          <CalendarIcon className="h-4 w-4 opacity-60" />
+          <CalendarIcon className="h-4 w-4 shrink-0 opacity-60" />
         </Button>
       </PopoverTrigger>
 
-      <PopoverContent align="start" className="w-auto max-w-[calc(100vw-2rem)] p-0">
+      <PopoverContent
+        align="start"
+        className={cn(
+          "w-auto max-w-[calc(100vw-2rem)] rounded-[20px] p-0",
+          popoverClassName,
+        )}
+      >
         <Calendar
           mode="single"
           selected={field.value ?? undefined}

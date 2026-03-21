@@ -332,7 +332,7 @@ export default function ProfitAndLoss() {
   const detailedPeriodsCount = Math.max(columns.length - 1, 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <ReportHero
         eyebrow="Отчет ОПиУ"
         title="Прибыли и убытки"
@@ -388,51 +388,51 @@ export default function ProfitAndLoss() {
         />
       </ReportMetricsGrid>
 
-      <Card className="overflow-hidden rounded-[32px] border border-slate-200/70 bg-white/90 shadow-[0_28px_80px_-36px_rgba(15,23,42,0.3)]">
-        <div className="border-b border-slate-200/70 bg-white/80 px-3 py-2 md:px-4">
+      <Card className="overflow-hidden rounded-[24px] border border-slate-200/70 bg-white/90 shadow-[0_24px_70px_-38px_rgba(15,23,42,0.3)]">
+        <div className="border-b border-slate-200/70 bg-white/80 px-2.5 py-2 md:px-3">
           <PeriodSelector onSubmit={handlePeriodSubmit} />
         </div>
 
-        <div className="border-b border-slate-200/70 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.1),transparent_42%),linear-gradient(180deg,rgba(248,250,252,1),rgba(255,255,255,1))] px-4 py-5 md:px-6">
-          <div className="flex flex-col gap-4 2xl:flex-row 2xl:items-end 2xl:justify-between">
-            <div className="space-y-3">
-              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-                <BarChart3 className="h-4 w-4" />
+        <div className="border-b border-slate-200/70 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.1),transparent_42%),linear-gradient(180deg,rgba(248,250,252,1),rgba(255,255,255,1))] px-4 py-4 md:px-5">
+          <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
+            <div className="space-y-2.5">
+              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700">
+                <BarChart3 className="h-3.5 w-3.5" />
                 Структура PnL
               </div>
               <div>
-                <h3 className="text-xl font-semibold text-slate-900 md:text-2xl">
+                <h3 className="text-lg font-semibold text-slate-900 md:text-xl">
                   Таблица прибыли и убытков
                 </h3>
-                <p className="mt-1 max-w-3xl text-sm text-slate-500">
-                  Анализируйте динамику по периодам и разворачивайте категории,
+                <p className="mt-1 max-w-3xl text-[12px] leading-5 text-slate-500">
+                  Анализируйте динамику по периодам и раскрывайте категории,
                   чтобы быстро увидеть, из чего складывается результат.
                 </p>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 shadow-sm">
+              <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm">
                 {reportTypeLabel}
               </span>
-              <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 shadow-sm">
+              <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm">
                 Периодов: {detailedPeriodsCount || 0}
               </span>
-              <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 shadow-sm">
+              <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm">
                 {periodLabel}
               </span>
             </div>
           </div>
         </div>
 
-        <div className="bg-gradient-to-b from-slate-50 to-white p-3 md:p-4">
-          <div className="rounded-[28px] border border-slate-200/80 bg-white/85 p-2 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.3)]">
+        <div className="bg-gradient-to-b from-slate-50 to-white p-2.5 md:p-3">
+          <div className="rounded-[20px] border border-slate-200/80 bg-white/85 p-1.5 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.3)]">
             {loading ? (
-              <div className="flex min-h-[280px] items-center justify-center text-sm text-slate-500">
+              <div className="flex min-h-[240px] items-center justify-center text-sm text-slate-500">
                 Обновляем данные отчета...
               </div>
             ) : error ? (
-              <div className="flex min-h-[280px] items-center justify-center px-6 text-center text-sm font-medium text-rose-600">
+              <div className="flex min-h-[240px] items-center justify-center px-6 text-center text-sm font-medium text-rose-600">
                 {error}
               </div>
             ) : (

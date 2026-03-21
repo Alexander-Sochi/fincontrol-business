@@ -22,17 +22,17 @@ export default function AccordionFilters({ children }: AccordionFiltersProps) {
       className="w-full"
     >
       <AccordionItem value="filters" className="border-none">
-        <AccordionTrigger className="rounded-2xl px-3 py-3 text-left hover:no-underline">
+        <AccordionTrigger className="rounded-xl px-2 py-2 text-left hover:no-underline xl:px-2.5 xl:py-2.5">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-50 shadow-sm">
-              <CalendarRange className="h-4 w-4 text-blue-600" />
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 shadow-sm">
+              <CalendarRange className="h-3.5 w-3.5 text-blue-600" />
             </div>
 
             <div>
-              <div className="text-sm font-semibold text-slate-900">
+              <div className="text-[12px] font-semibold text-slate-900 xl:text-[13px]">
                 Фильтры отчета
               </div>
-              <div className="text-xs text-slate-500">
+              <div className="text-[10px] text-slate-500 xl:text-xs">
                 Период, параметры среза и формат представления отчета
               </div>
             </div>
@@ -40,7 +40,7 @@ export default function AccordionFilters({ children }: AccordionFiltersProps) {
         </AccordionTrigger>
 
         <AccordionContent className="px-1 pb-2">
-          <div className="space-y-3 rounded-[26px] bg-slate-50/80 p-3 md:p-4">
+          <div className="space-y-2 rounded-[20px] bg-slate-50/80 p-2 md:p-3 2xl:rounded-[24px] 2xl:p-4">
             {children}
           </div>
         </AccordionContent>

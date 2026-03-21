@@ -122,27 +122,34 @@ export default function DateRangeFilter({
     setActivePreset(null);
   };
 
-  const hasError = !!form.formState.errors.dateFrom || !!form.formState.errors.dateTo;
+  const hasError =
+    !!form.formState.errors.dateFrom || !!form.formState.errors.dateTo;
 
   const presetBtn = (key: string) =>
-    `h-9 rounded-3xl border px-4 transition ${
+    `h-[34px] rounded-xl border px-3 text-[12px] transition ${
       activePreset === key
         ? "border-[#1f75ff] bg-[#1f75ff] text-white"
         : "border-[#d0d5dd] bg-white text-[#344054] hover:bg-[#f2f4f7]"
     }`;
 
   return (
-    <div className="rounded-lg p-4">
+    <div className="rounded-lg p-2">
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+        <form
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="flex flex-col gap-2.5"
+        >
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
             <FormField
               control={form.control}
               name="dateFrom"
               render={({ field }) => (
                 <FormItem className="flex w-full flex-col sm:w-auto">
-                  <FormLabel className="text-gray-500">С</FormLabel>
+                  <FormLabel className="text-[11px] font-medium text-gray-500">
+                    С
+                  </FormLabel>
                   <DatePicker
+                    buttonClassName="h-[36px] rounded-xl px-3 text-[12px] sm:w-[152px]"
                     field={{
                       ...field,
                       onChange: (date) => {
@@ -160,8 +167,11 @@ export default function DateRangeFilter({
               name="dateTo"
               render={({ field }) => (
                 <FormItem className="flex w-full flex-col sm:w-auto">
-                  <FormLabel className="text-gray-500">По</FormLabel>
+                  <FormLabel className="text-[11px] font-medium text-gray-500">
+                    По
+                  </FormLabel>
                   <DatePicker
+                    buttonClassName="h-[36px] rounded-xl px-3 text-[12px] sm:w-[152px]"
                     field={{
                       ...field,
                       onChange: (date) => {
@@ -176,7 +186,7 @@ export default function DateRangeFilter({
 
             <Button
               type="submit"
-              className="h-10 w-full rounded-3xl px-6 sm:w-auto"
+              className="h-[36px] w-full rounded-xl px-4 text-[12px] sm:w-auto"
               disabled={hasError}
             >
               Применить
@@ -185,14 +195,14 @@ export default function DateRangeFilter({
             <Button
               type="button"
               variant="outline"
-              className="h-10 w-full rounded-3xl px-6 sm:w-auto"
+              className="h-[36px] w-full rounded-xl px-4 text-[12px] sm:w-auto"
               onClick={handleClear}
             >
               Сбросить
             </Button>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             <Button type="button" className={presetBtn("7d")} onClick={() => daysAgo(7, "7d")}>
               За неделю
             </Button>

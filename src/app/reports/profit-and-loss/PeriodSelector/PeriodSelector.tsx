@@ -71,37 +71,37 @@ export function PeriodSelector({ onSubmit }: PeriodSelectorProps) {
       className="w-full"
     >
       <AccordionItem value="period" className="border-none">
-        <AccordionTrigger className="rounded-2xl px-3 py-3 text-left hover:no-underline">
+        <AccordionTrigger className="rounded-xl px-2 py-2 text-left hover:no-underline">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50">
-              <CalendarRange className="h-4 w-4 text-blue-600" />
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50">
+              <CalendarRange className="h-3.5 w-3.5 text-blue-600" />
             </div>
             <div>
-              <div className="text-sm font-semibold text-slate-900">
+              <div className="text-[13px] font-semibold text-slate-900">
                 Период и метод отчета
               </div>
-              <div className="text-xs text-slate-500">
+              <div className="text-[11px] text-slate-500">
                 Выберите диапазон месяцев и способ расчета PnL
               </div>
             </div>
           </div>
         </AccordionTrigger>
 
-        <AccordionContent className="px-1 pb-2">
-          <div className="rounded-[24px] bg-slate-50/80 p-3 md:p-4">
-            <div className="space-y-4 rounded-[24px] border border-slate-200/70 bg-white p-4 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.25)]">
+        <AccordionContent className="px-0.5 pb-1.5">
+          <div className="rounded-[18px] bg-slate-50/80 p-2.5 md:p-3">
+            <div className="space-y-3 rounded-[18px] border border-slate-200/70 bg-white p-3 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.25)]">
               <DateRangeFilter onDateRangeChange={handleDateRangeChange} />
 
-              <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-slate-50/80 p-4 2xl:flex-row 2xl:items-center 2xl:justify-between">
+              <div className="flex flex-col gap-2.5 rounded-xl border border-slate-200 bg-slate-50/80 p-3 2xl:flex-row 2xl:items-center 2xl:justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white shadow-sm">
-                    <Scale className="h-4 w-4 text-slate-700" />
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white shadow-sm">
+                    <Scale className="h-3.5 w-3.5 text-slate-700" />
                   </div>
                   <div>
-                    <div className="text-sm font-semibold text-slate-900">
+                    <div className="text-[13px] font-semibold text-slate-900">
                       Метод расчета
                     </div>
-                    <div className="text-xs text-slate-500">
+                    <div className="text-[11px] text-slate-500">
                       Переключение между кассовым методом и начислением
                     </div>
                   </div>
@@ -118,7 +118,7 @@ export function PeriodSelector({ onSubmit }: PeriodSelectorProps) {
                     }
                   }}
                 >
-                  <SelectTrigger className="h-11 w-full rounded-2xl border-slate-200 bg-white text-sm 2xl:w-[260px]">
+                  <SelectTrigger className="h-[38px] w-full rounded-xl border-slate-200 bg-white text-[12px] 2xl:w-[220px]">
                     <SelectValue />
                   </SelectTrigger>
 

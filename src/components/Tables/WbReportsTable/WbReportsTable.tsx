@@ -5,6 +5,14 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Download, Upload } from "lucide-react";
 import { WbBackendWeeklyReport } from "@/types/types";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 interface WbReportsTableProps {
   data: (WbBackendWeeklyReport & { isSelected: boolean })[];
@@ -36,72 +44,72 @@ export default function WbReportsTable({
         </Button>
       </div>
 
-      <div className="overflow-x-auto rounded-[24px] border border-gray-200 bg-white shadow-sm">
-        <table className="w-full min-w-[1100px] border-collapse text-xs sm:text-sm">
-          <thead>
-            <tr className="bg-gray-100">
-              <th className="whitespace-nowrap border p-2 text-center">Выбрать</th>
-              <th className="whitespace-nowrap border p-2 text-center">Неделя: начало</th>
-              <th className="whitespace-nowrap border p-2 text-center">Неделя: конец</th>
-              <th className="whitespace-nowrap border p-2 text-center">Продажи</th>
-              <th className="whitespace-nowrap border p-2 text-center">Доход</th>
-              <th className="whitespace-nowrap border p-2 text-center">К перечислению</th>
-              <th className="whitespace-nowrap border p-2 text-center">Логистика</th>
-              <th className="whitespace-nowrap border p-2 text-center">Штрафы</th>
-              <th className="whitespace-nowrap border p-2 text-center">Коррекция</th>
-              <th className="whitespace-nowrap border p-2 text-center">Удержания</th>
-              <th className="whitespace-nowrap border p-2 text-center">Хранение</th>
-            </tr>
-          </thead>
-          <tbody>
+      <div className="rounded-[24px] border border-gray-200 bg-white shadow-sm">
+        <Table className="min-w-[1100px] border-collapse text-xs sm:text-sm">
+          <TableHeader>
+            <TableRow className="bg-gray-100 hover:bg-gray-100">
+              <TableHead className="border p-2 text-center">Выбрать</TableHead>
+              <TableHead className="border p-2 text-center">Неделя: начало</TableHead>
+              <TableHead className="border p-2 text-center">Неделя: конец</TableHead>
+              <TableHead className="border p-2 text-center">Продажи</TableHead>
+              <TableHead className="border p-2 text-center">Доход</TableHead>
+              <TableHead className="border p-2 text-center">К перечислению</TableHead>
+              <TableHead className="border p-2 text-center">Логистика</TableHead>
+              <TableHead className="border p-2 text-center">Штрафы</TableHead>
+              <TableHead className="border p-2 text-center">Коррекция</TableHead>
+              <TableHead className="border p-2 text-center">Удержания</TableHead>
+              <TableHead className="border p-2 text-center">Хранение</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {data.map((item) => (
-              <tr key={item.guid} className="even:bg-slate-50/60">
-                <td className="border p-2 text-center">
+              <TableRow key={item.guid} className="even:bg-slate-50/60 hover:bg-slate-50/60">
+                <TableCell className="border p-2 text-center">
                   <Checkbox
                     checked={item.isSelected}
                     onCheckedChange={(checked) =>
                       onSelectionChange(item.guid, Boolean(checked))
                     }
                   />
-                </td>
-                <td className="whitespace-nowrap border p-2 text-center">
+                </TableCell>
+                <TableCell className="whitespace-nowrap border p-2 text-center">
                   {item.weekStartDate
                     ? new Date(item.weekStartDate).toLocaleDateString()
                     : "—"}
-                </td>
-                <td className="whitespace-nowrap border p-2 text-center">
+                </TableCell>
+                <TableCell className="whitespace-nowrap border p-2 text-center">
                   {item.weekEndDate
                     ? new Date(item.weekEndDate).toLocaleDateString()
                     : "—"}
-                </td>
-                <td className="whitespace-nowrap border p-2 text-center">
+                </TableCell>
+                <TableCell className="whitespace-nowrap border p-2 text-center">
                   {item.retailAmount?.toLocaleString("ru-RU") ?? "—"}
-                </td>
-                <td className="whitespace-nowrap border p-2 text-center">
+                </TableCell>
+                <TableCell className="whitespace-nowrap border p-2 text-center">
                   {item.retailPrice?.toLocaleString("ru-RU") ?? "—"}
-                </td>
-                <td className="whitespace-nowrap border p-2 text-center">
+                </TableCell>
+                <TableCell className="whitespace-nowrap border p-2 text-center">
                   {item.toTransfer?.toLocaleString("ru-RU") ?? "—"}
-                </td>
-                <td className="whitespace-nowrap border p-2 text-center">
+                </TableCell>
+                <TableCell className="whitespace-nowrap border p-2 text-center">
                   {item.logisticWb?.toLocaleString("ru-RU") ?? "—"}
-                </td>
-                <td className="whitespace-nowrap border p-2 text-center">
+                </TableCell>
+                <TableCell className="whitespace-nowrap border p-2 text-center">
                   {item.penalties?.toLocaleString("ru-RU") ?? "—"}
-                </td>
-                <td className="whitespace-nowrap border p-2 text-center">
+                </TableCell>
+                <TableCell className="whitespace-nowrap border p-2 text-center">
                   {item.correctionOfWbRemuneration?.toLocaleString("ru-RU") ?? "—"}
-                </td>
-                <td className="whitespace-nowrap border p-2 text-center">
+                </TableCell>
+                <TableCell className="whitespace-nowrap border p-2 text-center">
                   {item.retention?.toLocaleString("ru-RU") ?? "—"}
-                </td>
-                <td className="whitespace-nowrap border p-2 text-center">
+                </TableCell>
+                <TableCell className="whitespace-nowrap border p-2 text-center">
                   {item.paidStorage?.toLocaleString("ru-RU") ?? "—"}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </div>
   );

@@ -1,7 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+
+import TextInput from "@/components/Forms/Inputs/TextInput/TextInput";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Form,
   FormControl,
@@ -18,21 +27,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
-import TextInput from "@/components/Forms/Inputs/TextInput/TextInput";
-
-import {
-  TreeItemData,
-  TypeOfPayment,IncomeStatementLabels,IncomeStatementSection
+  IncomeStatementLabels,
+  type IncomeStatementSection,
+  type TreeItemData,
+  type TypeOfPayment,
 } from "@/types/types";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm, useWatch } from "react-hook-form";
+import { z } from "zod";
 
 interface EditSubcategoryFormProps {
   isOpen: boolean;
@@ -41,27 +43,51 @@ interface EditSubcategoryFormProps {
   initialData: TreeItemData | null;
 }
 
+const formSchema = z.object({
+  name: z.string().min(1, "Введите название"),
+  activityType: z.string().optional(),
+  typeOfPayment: z.string().min(1, "Выберите тип платежа"),
+  incomeStatementSection: z.string().min(1, "Выберите участие в ОПиУ"),
+  description: z.string().optional(),
+});
+
+type FormData = z.infer<typeof formSchema>;
+
+const getIncomeStatementOptions = (
+  paymentType: TypeOfPayment,
+): IncomeStatementSection[] => {
+  const allOptions: IncomeStatementSection[] = [
+    "DirectExpense",
+    "IndirectExpense",
+    "OtherExpense",
+    "Revenue",
+    "OtherIncome",
+    "Excluded",
+  ];
+
+  if (paymentType === "Outcoming") {
+    return allOptions.filter((option) =>
+      ["DirectExpense", "IndirectExpense", "OtherExpense", "Excluded"].includes(
+        option,
+      ),
+    );
+  }
+
+  if (paymentType === "Incoming") {
+    return allOptions.filter((option) =>
+      ["Revenue", "OtherIncome", "Excluded"].includes(option),
+    );
+  }
+
+  return [];
+};
+
 const EditSubcategoryForm = ({
   isOpen,
   onClose,
   onSubmit,
   initialData,
 }: EditSubcategoryFormProps) => {
-  const [paymentType, setPaymentType] = useState<TypeOfPayment>(
-    initialData?.typeOfPayment || "None"
-  );
-
-  // Схема валидации Zod
-  const formSchema = z.object({
-    name: z.string().min(1, "Введите название"),
-    activityType: z.string().optional(),
-    typeOfPayment: z.string().min(1, "Выберите тип платежа"),
-    incomeStatementSection: z.string().min(1, "Выберите участие в ОПиУ"),
-    description: z.string().optional(),
-  });
-
-  type FormData = z.infer<typeof formSchema>;
-
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -73,21 +99,31 @@ const EditSubcategoryForm = ({
     },
   });
 
-  // Обновляем форму при открытии или изменении initialData
+  const paymentType = (
+    useWatch({
+      control: form.control,
+      name: "typeOfPayment",
+    }) ||
+    initialData?.typeOfPayment ||
+    "None"
+  ) as TypeOfPayment;
+
   useEffect(() => {
-    if (isOpen && initialData) {
+    if (isOpen) {
       form.reset({
-        name: initialData.name,
-        typeOfPayment: initialData.typeOfPayment || "None",
-        incomeStatementSection: initialData.incomeStatementSection || "",
-        description: initialData.description || "",
+        name: initialData?.name || "",
+        activityType: "",
+        typeOfPayment: initialData?.typeOfPayment || "None",
+        incomeStatementSection: initialData?.incomeStatementSection || "",
+        description: initialData?.description || "",
       });
-      setPaymentType(initialData.typeOfPayment || "None");
     }
-  }, [isOpen, initialData, form]);
+  }, [form, initialData, isOpen]);
 
   const handleSubmit = (values: FormData) => {
-    if (!initialData) return;
+    if (!initialData) {
+      return;
+    }
 
     const updatedItem: TreeItemData = {
       ...initialData,
@@ -122,7 +158,6 @@ const EditSubcategoryForm = ({
             className="mt-4 space-y-4 sm:space-y-6"
             autoComplete="off"
           >
-            {/* Поле Названия */}
             <FormField
               control={form.control}
               name="name"
@@ -136,70 +171,46 @@ const EditSubcategoryForm = ({
               )}
             />
 
-            {/* Тип платежа */}
             <FormField
               control={form.control}
               name="typeOfPayment"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-base">Тип платежа*</FormLabel>
-                    <Select
-                      value={field.value}
-                      onValueChange={(val) => {
-                        field.onChange(val);
-                        setPaymentType(val as TypeOfPayment);
-                        form.setValue("incomeStatementSection", ""); // сброс при смене типа
-                      }}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="h-[60px] rounded-2xl">
-                          <SelectValue placeholder="Выберите тип платежа" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="Incoming">Поступление</SelectItem>
-                        <SelectItem value="Outcoming">Расход</SelectItem>
-                      </SelectContent>
-                    </Select>
+                  <Select
+                    value={field.value}
+                    onValueChange={(value) => {
+                      field.onChange(value);
+                      form.setValue("incomeStatementSection", "", {
+                        shouldValidate: true,
+                      });
+                    }}
+                  >
+                    <FormControl>
+                      <SelectTrigger className="h-[60px] rounded-2xl">
+                        <SelectValue placeholder="Выберите тип платежа" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="Incoming">Поступление</SelectItem>
+                      <SelectItem value="Outcoming">Расход</SelectItem>
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}
             />
+
             <FormField
               control={form.control}
               name="incomeStatementSection"
               render={({ field }) => {
-                const getOptions = () => {
-                  const allOptions: IncomeStatementSection[] = [
-                    "DirectExpense",
-                    "IndirectExpense",
-                    "OtherExpense",
-                    "Revenue",
-                    "OtherIncome",
-                    "Excluded",
-                  ];
-
-                  if (paymentType === "Outcoming") {
-                    return allOptions.filter((opt) =>
-                      ["DirectExpense", "IndirectExpense", "OtherExpense", "Excluded"].includes(opt)
-                    );
-                  } else if (paymentType === "Incoming") {
-                    return allOptions.filter((opt) =>
-                      ["Revenue", "OtherIncome", "Excluded"].includes(opt)
-                    );
-                  }
-                  return [];
-                };
-
-                const options = getOptions();
+                const options = getIncomeStatementOptions(paymentType);
 
                 return (
                   <FormItem>
                     <FormLabel>Как учитывать в ОПиУ*</FormLabel>
-                    <Select
-                      value={field.value}
-                      onValueChange={field.onChange}
-                    >
+                    <Select value={field.value} onValueChange={field.onChange}>
                       <FormControl>
                         <SelectTrigger className="h-[60px] rounded-2xl">
                           <SelectValue placeholder="Выберите вариант" />
@@ -219,7 +230,6 @@ const EditSubcategoryForm = ({
               }}
             />
 
-            {/* Описание */}
             <FormField
               control={form.control}
               name="description"
@@ -232,7 +242,6 @@ const EditSubcategoryForm = ({
               )}
             />
 
-            {/* Кнопки действий */}
             <div className="flex justify-end gap-4 pt-2">
               <Button
                 type="button"

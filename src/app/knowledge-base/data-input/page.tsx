@@ -2,7 +2,6 @@
 import KnowledgeBasePage from "@/components/KnowledgeBase/KnowledgeBasePage";
 import {
   FileSpreadsheet,
-  Filter,
   NotebookPen,
   Save,
   WandSparkles,

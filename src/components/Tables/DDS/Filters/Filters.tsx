@@ -90,26 +90,26 @@ export default function Filters({
   };
 
   return (
-    <div className="rounded-[24px] border border-slate-200/80 bg-white px-4 py-4 shadow-[0_16px_36px_-30px_rgba(15,23,42,0.22)]">
-      <div className="mb-4">
-        <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-          <SlidersHorizontal className="h-4 w-4" />
+    <div className="rounded-[18px] border border-slate-200/80 bg-white px-3 py-3 shadow-[0_14px_32px_-30px_rgba(15,23,42,0.22)]">
+      <div className="mb-3">
+        <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700">
+          <SlidersHorizontal className="h-3.5 w-3.5" />
           Фильтры
         </div>
-        <div className="mt-2 text-sm text-slate-500">
+        <div className="mt-1.5 text-[12px] leading-5 text-slate-500">
           Уточните отчет по счету или конкретному месяцу.
         </div>
       </div>
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-          <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] 2xl:items-end">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
+          <div className="grid gap-2.5 lg:grid-cols-2 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] 2xl:items-end">
             <FormField
               control={form.control}
               name="accountId"
               render={({ field }) => (
-                <FormItem className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3">
-                  <FormLabel className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                <FormItem className="rounded-xl border border-slate-200 bg-slate-50/80 p-2.5">
+                  <FormLabel className="text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500">
                     Счет
                   </FormLabel>
                   <Select
@@ -118,7 +118,7 @@ export default function Filters({
                     disabled={!!activeFilter && activeFilter !== "accountId"}
                   >
                     <FormControl>
-                      <SelectTrigger className="mt-2 h-11 rounded-2xl border-slate-200 bg-white">
+                      <SelectTrigger className="mt-1.5 h-[38px] rounded-xl border-slate-200 bg-white text-[12px]">
                         <SelectValue placeholder="Расчетный счет" />
                       </SelectTrigger>
                     </FormControl>
@@ -140,8 +140,8 @@ export default function Filters({
               control={form.control}
               name="month"
               render={({ field }) => (
-                <FormItem className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3">
-                  <FormLabel className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                <FormItem className="rounded-xl border border-slate-200 bg-slate-50/80 p-2.5">
+                  <FormLabel className="text-[11px] font-medium uppercase tracking-[0.14em] text-slate-500">
                     Месяц
                   </FormLabel>
                   <Select
@@ -150,7 +150,7 @@ export default function Filters({
                     disabled={!!activeFilter && activeFilter !== "month"}
                   >
                     <FormControl>
-                      <SelectTrigger className="mt-2 h-11 rounded-2xl border-slate-200 bg-white">
+                      <SelectTrigger className="mt-1.5 h-[38px] rounded-xl border-slate-200 bg-white text-[12px]">
                         <SelectValue placeholder="Выберите месяц" />
                       </SelectTrigger>
                     </FormControl>
@@ -172,13 +172,16 @@ export default function Filters({
             />
 
             <div className="flex flex-wrap gap-2 xl:justify-end">
-              <Button type="submit" className="h-11 rounded-2xl px-5">
+              <Button
+                type="submit"
+                className="h-[38px] rounded-xl px-4 text-[12px]"
+              >
                 Применить
               </Button>
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 rounded-2xl px-5"
+                className="h-[38px] rounded-xl px-4 text-[12px]"
                 onClick={handleReset}
               >
                 Сбросить

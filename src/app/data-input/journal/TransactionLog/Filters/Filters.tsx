@@ -64,7 +64,8 @@ export default function Filters({
     onFiltersChange({
       searchQuery: data.searchQuery.trim() || null,
       accountId: data.accountId === "all" ? null : data.accountId,
-      ddsDirectoryId: data.ddsDirectoryId === "all" ? null : data.ddsDirectoryId,
+      ddsDirectoryId:
+        data.ddsDirectoryId === "all" ? null : data.ddsDirectoryId,
       typeOfPayment: data.typeOfPayment?.toString() ?? null,
     });
   };
@@ -88,26 +89,28 @@ export default function Filters({
   };
 
   return (
-    <div className="space-y-4 px-3">
+    <div className="space-y-2.5 px-1.5">
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(onSubmit)}
-          className="flex flex-col gap-3 lg:flex-row lg:flex-wrap"
+          className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-end"
         >
           <FormField
             control={form.control}
             name="searchQuery"
             render={({ field }) => (
-              <FormItem className="w-full lg:min-w-[260px] lg:flex-1">
-                <FormLabel className="text-gray-500">Поиск</FormLabel>
+              <FormItem className="w-full lg:min-w-[220px] lg:flex-1">
+                <FormLabel className="text-[11px] font-medium text-gray-500">
+                  Поиск
+                </FormLabel>
                 <FormControl>
                   <div className="relative">
-                    <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <Input
                       {...field}
                       value={field.value ?? ""}
                       placeholder="Например: аренда офиса"
-                      className="h-10 rounded-3xl border-slate-200 bg-white pl-11"
+                      className="h-[36px] rounded-xl border-slate-200 bg-white pl-10 text-[12px]"
                     />
                   </div>
                 </FormControl>
@@ -119,11 +122,16 @@ export default function Filters({
             control={form.control}
             name="accountId"
             render={({ field }) => (
-              <FormItem className="w-full sm:w-[220px]">
-                <FormLabel className="text-gray-500">Счет</FormLabel>
-                <Select value={field.value ?? "all"} onValueChange={field.onChange}>
+              <FormItem className="w-full sm:w-[190px]">
+                <FormLabel className="text-[11px] font-medium text-gray-500">
+                  Счет
+                </FormLabel>
+                <Select
+                  value={field.value ?? "all"}
+                  onValueChange={field.onChange}
+                >
                   <FormControl>
-                    <SelectTrigger className="h-10 rounded-3xl">
+                    <SelectTrigger className="h-[36px] rounded-xl text-[12px]">
                       <SelectValue placeholder="Счет" />
                     </SelectTrigger>
                   </FormControl>
@@ -144,11 +152,16 @@ export default function Filters({
             control={form.control}
             name="ddsDirectoryId"
             render={({ field }) => (
-              <FormItem className="w-full sm:w-[220px]">
-                <FormLabel className="text-gray-500">DDS</FormLabel>
-                <Select value={field.value ?? "all"} onValueChange={field.onChange}>
+              <FormItem className="w-full sm:w-[190px]">
+                <FormLabel className="text-[11px] font-medium text-gray-500">
+                  DDS
+                </FormLabel>
+                <Select
+                  value={field.value ?? "all"}
+                  onValueChange={field.onChange}
+                >
                   <FormControl>
-                    <SelectTrigger className="h-10 rounded-3xl">
+                    <SelectTrigger className="h-[36px] rounded-xl text-[12px]">
                       <SelectValue placeholder="DDS" />
                     </SelectTrigger>
                   </FormControl>
@@ -169,8 +182,10 @@ export default function Filters({
             control={form.control}
             name="typeOfPayment"
             render={({ field }) => (
-              <FormItem className="w-full sm:w-[220px]">
-                <FormLabel className="text-gray-500">Тип</FormLabel>
+              <FormItem className="w-full sm:w-[190px]">
+                <FormLabel className="text-[11px] font-medium text-gray-500">
+                  Тип
+                </FormLabel>
                 <Select
                   value={field.value ?? "all"}
                   onValueChange={(value) =>
@@ -178,7 +193,7 @@ export default function Filters({
                   }
                 >
                   <FormControl>
-                    <SelectTrigger className="h-10 rounded-3xl">
+                    <SelectTrigger className="h-[36px] rounded-xl text-[12px]">
                       <SelectValue />
                     </SelectTrigger>
                   </FormControl>
@@ -193,13 +208,16 @@ export default function Filters({
           />
 
           <div className="flex flex-col gap-2 sm:flex-row lg:self-end">
-            <Button type="submit" className="h-10 w-full rounded-3xl sm:w-auto">
+            <Button
+              type="submit"
+              className="h-[36px] w-full rounded-xl px-4 text-[12px] sm:w-auto"
+            >
               Применить
             </Button>
             <Button
               type="button"
               variant="outline"
-              className="h-10 w-full rounded-3xl sm:w-auto"
+              className="h-[36px] w-full rounded-xl px-4 text-[12px] sm:w-auto"
               onClick={handleReset}
             >
               Сбросить
