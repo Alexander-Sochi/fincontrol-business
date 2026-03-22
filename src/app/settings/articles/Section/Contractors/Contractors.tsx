@@ -1,13 +1,44 @@
+"use client";
+
 import { useCallback, useEffect, useState } from "react";
-import { Building2, Search, X } from "lucide-react";
+import { Building2, Search } from "lucide-react";
+
 import TableContractors from "../../../../../components/Tables/Contractors/ContractorsTable";
 import { Button } from "@/components/ui/button";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  createContractorByInn,
   fetchContractorsData,
   sendContractorsData,
-  createContractorByInn,
 } from "@/lib/contractors";
 import { ContractorDataModifyState } from "@/types/types";
+
+const TEXT = {
+  unsavedChanges:
+    "\u041d\u0430 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0435 \u0431\u044b\u043b\u0438 \u0432\u043d\u0435\u0441\u0435\u043d\u044b \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u044f, \u0432\u044b \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0442\u0435\u043b\u044c\u043d\u043e \u0445\u043e\u0442\u0438\u0442\u0435 \u043f\u043e\u043a\u0438\u043d\u0443\u0442\u044c \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0443?",
+  addContractor:
+    "\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u043a\u043e\u043d\u0442\u0440\u0430\u0433\u0435\u043d\u0442\u0430",
+  addByInn: "\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u043f\u043e \u0418\u041d\u041d",
+  save: "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c",
+  dialogTitle:
+    "\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u043a\u043e\u043d\u0442\u0440\u0430\u0433\u0435\u043d\u0442\u0430 \u043f\u043e \u0418\u041d\u041d",
+  dialogDescription:
+    "\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u0418\u041d\u041d, \u0438 \u0434\u0430\u043d\u043d\u044b\u0435 \u043a\u043e\u043d\u0442\u0440\u0430\u0433\u0435\u043d\u0442\u0430 \u043f\u043e\u0434\u0442\u044f\u043d\u0443\u0442\u0441\u044f \u0430\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0447\u0435\u0441\u043a\u0438.",
+  inn: "\u0418\u041d\u041d",
+  innPlaceholder:
+    "\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u0418\u041d\u041d",
+  innHint:
+    "\u0414\u043b\u044f \u043e\u0440\u0433\u0430\u043d\u0438\u0437\u0430\u0446\u0438\u0439 \u043e\u0431\u044b\u0447\u043d\u043e 10 \u0446\u0438\u0444\u0440, \u0434\u043b\u044f \u0418\u041f - 12.",
+  cancel: "\u041e\u0442\u043c\u0435\u043d\u0438\u0442\u044c",
+  adding: "\u0414\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u0438\u0435...",
+  add: "\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c",
+} as const;
 
 export default function Contractors() {
   const [data, setData] = useState<ContractorDataModifyState[]>([]);
@@ -15,8 +46,6 @@ export default function Contractors() {
   const [isChanged, setChanged] = useState(false);
   const [isAddedNew, setIsAddingNew] = useState(false);
   const [isSubmit, setSubmit] = useState(false);
-
-  // Модалка по ИНН
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [inn, setInn] = useState("");
   const [isInnSubmitting, setIsInnSubmitting] = useState(false);
@@ -24,15 +53,17 @@ export default function Contractors() {
   useEffect(() => {
     const fetchData = async () => {
       const result = await fetchContractorsData();
+
       if (result) {
         setData(result);
       } else {
         setData([]);
       }
+
       setLoading(false);
     };
 
-    fetchData();
+    void fetchData();
   }, [isSubmit]);
 
   const handleDeleteContractor = (id: string) => {
@@ -48,57 +79,37 @@ export default function Contractors() {
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {
       if (isChanged) {
         event.preventDefault();
-        return "На странице были внесены изменения, вы действительно хотите покинуть страницу?";
+        return TEXT.unsavedChanges;
       }
     };
 
     window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+
+    return () =>
+      window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [isChanged]);
 
   useEffect(() => {
     const handleBeforeRouteChange = () => {
-      if (isChanged) {
-        if (
-          !window.confirm(
-            "На странице были внесены изменения, вы действительно хотите покинуть страницу?",
-          )
-        ) {
-          window.history.pushState(null, "", window.location.href);
-        }
+      if (isChanged && !window.confirm(TEXT.unsavedChanges)) {
+        window.history.pushState(null, "", window.location.href);
       }
     };
 
     window.addEventListener("popstate", handleBeforeRouteChange);
+
     return () =>
       window.removeEventListener("popstate", handleBeforeRouteChange);
   }, [isChanged]);
 
   const handleCloseModal = useCallback(() => {
-    if (isInnSubmitting) return;
+    if (isInnSubmitting) {
+      return;
+    }
+
     setIsModalOpen(false);
     setInn("");
   }, [isInnSubmitting]);
-
-  useEffect(() => {
-    if (!isModalOpen) return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        handleCloseModal();
-      }
-    };
-
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [handleCloseModal, isModalOpen]);
 
   const handleAdd = () => {
     setIsAddingNew(true);
@@ -137,12 +148,14 @@ export default function Contractors() {
       withNds: contractorData.withNds,
       okved: contractorData.okved,
     };
-    setData([...data, addedItem]);
+
+    setData((prev) => [...prev, addedItem]);
     setChanged(true);
   };
 
   const handleSubmit = async () => {
     const success = await sendContractorsData(data);
+
     if (success) {
       setChanged(false);
       setSubmit((prev) => !prev);
@@ -155,36 +168,47 @@ export default function Contractors() {
     value: string | boolean,
   ) => {
     setChanged(true);
-    const updatedData = data.map((item) =>
-      item.id === id ? { ...item, [key]: value } : item,
+    setData((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, [key]: value } : item)),
     );
-    setData(updatedData);
   };
 
-  const handleCancelChangeContractor = () => {
-    return null;
-  };
+  const handleCancelChangeContractor = () => null;
 
-  const handleOpenModal = () => {
-    setIsModalOpen(true);
-  };
+  const handleDialogChange = useCallback(
+    (open: boolean) => {
+      if (open) {
+        setIsModalOpen(true);
+      } else {
+        handleCloseModal();
+      }
+    },
+    [handleCloseModal],
+  );
 
   const handleAddByInn = async () => {
     const normalizedInn = inn.replace(/\D/g, "");
 
-    if (normalizedInn.length < 10) return;
-
-    setIsInnSubmitting(true);
-    const success = await createContractorByInn(normalizedInn);
-
-    if (success) {
-      setIsModalOpen(false);
-      setInn("");
-      setSubmit((prev) => !prev);
+    if (normalizedInn.length < 10 || isInnSubmitting) {
+      return;
     }
 
-    setIsInnSubmitting(false);
+    setIsInnSubmitting(true);
+
+    try {
+      const success = await createContractorByInn(normalizedInn);
+
+      if (success) {
+        setIsModalOpen(false);
+        setInn("");
+        setSubmit((prev) => !prev);
+      }
+    } finally {
+      setIsInnSubmitting(false);
+    }
   };
+
+  const isInnValid = inn.replace(/\D/g, "").length >= 10;
 
   return (
     <div className="space-y-4">
@@ -200,7 +224,7 @@ export default function Contractors() {
             onClick={handleAdd}
             disabled={isAddedNew}
           >
-            Добавить контрагента
+            {TEXT.addContractor}
           </Button>
 
           <Button
@@ -210,9 +234,9 @@ export default function Contractors() {
               backgroundColor: "#FDBA8C",
               color: "#7C2D12",
             }}
-            onClick={handleOpenModal}
+            onClick={() => setIsModalOpen(true)}
           >
-            Добавить по ИНН
+            {TEXT.addByInn}
           </Button>
         </div>
 
@@ -223,99 +247,77 @@ export default function Contractors() {
           disabled={!isChanged}
           onClick={handleSubmit}
         >
-          Сохранить
+          {TEXT.save}
         </Button>
       </div>
 
-      {isModalOpen && (
-        <>
-          {/* Затемнение только рабочей области, не перекрывая сайдбар */}
-          <div
-            className="fixed inset-0 z-40 bg-slate-950/30 backdrop-blur-[2px] md:left-64"
-            onClick={handleCloseModal}
-          />
-
-          {/* Модалка смещена в центр рабочей области с учётом сайдбара */}
-          <div className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-[520px] -translate-x-1/2 -translate-y-1/2 md:left-[calc(50%+8rem)]">
-            <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_20px_80px_rgba(15,23,42,0.18)]">
-              <div className="relative border-b border-slate-100 bg-gradient-to-r from-blue-50 via-white to-emerald-50 px-6 py-5">
-                <button
-                  type="button"
-                  onClick={handleCloseModal}
-                  className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-white/80 text-slate-500 transition hover:bg-white hover:text-slate-900"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-
-                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600/10 text-blue-600">
-                  <Building2 className="h-6 w-6" />
-                </div>
-
-                <h2 className="text-2xl font-semibold text-slate-900">
-                  Добавить контрагента по ИНН
-                </h2>
-
-                <p className="mt-2 max-w-md text-sm leading-6 text-slate-500">
-                  Введите ИНН, и данные контрагента подтянутся автоматически.
-                </p>
-              </div>
-
-              <div className="px-6 py-6">
-                <label className="mb-2 block text-sm font-medium text-slate-700">
-                  ИНН
-                </label>
-
-                <div className="relative">
-                  <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    placeholder="Введите ИНН"
-                    value={inn}
-                    onChange={(e) =>
-                      setInn(e.target.value.replace(/\D/g, "").slice(0, 12))
-                    }
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        handleAddByInn();
-                      }
-                    }}
-                    className="h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 pl-12 pr-4 text-base text-slate-900 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100"
-                  />
-                </div>
-
-                <p className="mt-3 text-xs text-slate-400">
-                  Для организаций обычно 10 цифр, для ИП — 12.
-                </p>
-              </div>
-
-              <div className="flex flex-col-reverse gap-3 border-t border-slate-100 bg-slate-50/80 px-6 py-4 sm:flex-row sm:justify-end">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-11 rounded-2xl px-6"
-                  onClick={handleCloseModal}
-                  disabled={isInnSubmitting}
-                >
-                  Отменить
-                </Button>
-
-                <Button
-                  type="button"
-                  className="h-11 rounded-2xl px-6"
-                  style={{ backgroundColor: "#22C55E", color: "white" }}
-                  onClick={handleAddByInn}
-                  disabled={
-                    inn.replace(/\D/g, "").length < 10 || isInnSubmitting
-                  }
-                >
-                  {isInnSubmitting ? "Добавление..." : "Добавить"}
-                </Button>
-              </div>
+      <Dialog open={isModalOpen} onOpenChange={handleDialogChange}>
+        <DialogContent className="max-w-[520px] overflow-hidden rounded-[28px] border border-slate-200 bg-white p-0 shadow-[0_20px_80px_rgba(15,23,42,0.18)] sm:rounded-[28px]">
+          <DialogHeader className="border-b border-slate-100 bg-gradient-to-r from-blue-50 via-white to-emerald-50 px-6 py-5 text-left">
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-600/10 text-blue-600">
+              <Building2 className="h-6 w-6" />
             </div>
+            <DialogTitle className="text-2xl font-semibold text-slate-900">
+              {TEXT.dialogTitle}
+            </DialogTitle>
+            <DialogDescription className="mt-2 max-w-md text-sm leading-6 text-slate-500">
+              {TEXT.dialogDescription}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="px-6 py-6">
+            <label className="mb-2 block text-sm font-medium text-slate-700">
+              {TEXT.inn}
+            </label>
+
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                inputMode="numeric"
+                placeholder={TEXT.innPlaceholder}
+                value={inn}
+                onChange={(event) =>
+                  setInn(event.target.value.replace(/\D/g, "").slice(0, 12))
+                }
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    void handleAddByInn();
+                  }
+                }}
+                className="h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 pl-12 pr-4 text-base text-slate-900 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100"
+                autoFocus
+              />
+            </div>
+
+            <p className="mt-3 text-xs text-slate-400">
+              {TEXT.innHint}
+            </p>
           </div>
-        </>
-      )}
+
+          <div className="flex flex-col-reverse gap-3 border-t border-slate-100 bg-slate-50/80 px-6 py-4 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 rounded-2xl px-6"
+              onClick={handleCloseModal}
+              disabled={isInnSubmitting}
+            >
+              {TEXT.cancel}
+            </Button>
+
+            <Button
+              type="button"
+              className="h-11 rounded-2xl px-6"
+              style={{ backgroundColor: "#22C55E", color: "white" }}
+              onClick={() => void handleAddByInn()}
+              disabled={!isInnValid || isInnSubmitting}
+            >
+              {isInnSubmitting ? TEXT.adding : TEXT.add}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <TableContractors
         data={data.filter((el) => !el.isDeleted)}

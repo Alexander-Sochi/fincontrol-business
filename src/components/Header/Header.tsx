@@ -1,18 +1,18 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
 import Cookies from "js-cookie";
 import { Bell, ChevronDown, LogOut, Menu, Settings } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
-import { Button } from "../ui/button";
 import { PAGES_HEADER } from "../../data/pages";
+import { Button } from "../ui/button";
 
-import { useStore } from "@/store/store";
 import { fetchCurrentAccountsBalance } from "@/lib/balances";
 import { COOKIE_NAMES } from "@/lib/cookieNames";
 import { useSideBar } from "@/providers/SideBarContext/SideBarContext";
+import { useStore } from "@/store/store";
 
 export default function Header() {
   const [, setIsLoading] = useState(true);
@@ -36,7 +36,9 @@ export default function Header() {
   }, [isAuthPage, removeProfileData]);
 
   useEffect(() => {
-    if (isAuthPage) return;
+    if (isAuthPage) {
+      return;
+    }
 
     const fetchData = async () => {
       setIsLoading(true);
@@ -47,20 +49,32 @@ export default function Header() {
   }, [fetchProfileData, isAuthPage]);
 
   useEffect(() => {
-    if (isAuthPage) return;
+    if (isAuthPage || !profileData) {
+      return;
+    }
+
+    let isMounted = true;
 
     const loadBalance = async () => {
       try {
         const balance = await fetchCurrentAccountsBalance();
-        setCurrentBalance(balance);
-      } catch (error) {
-        console.error("Ошибка при загрузке баланса:", error);
+
+        if (isMounted) {
+          setCurrentBalance(balance);
+        }
+      } catch {
+        if (isMounted) {
+          setCurrentBalance(null);
+        }
       }
     };
 
     void loadBalance();
-  }, [isAuthPage]);
 
+    return () => {
+      isMounted = false;
+    };
+  }, [isAuthPage, profileData]);
 
   const handleLogout = async () => {
     removeProfileData();
@@ -80,7 +94,9 @@ export default function Header() {
     router.refresh();
   };
 
-  if (isAuthPage) return null;
+  if (isAuthPage) {
+    return null;
+  }
 
   return (
     <header className="sticky top-3 z-50 flex w-full justify-center px-3 sm:justify-end sm:px-4">

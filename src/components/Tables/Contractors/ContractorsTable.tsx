@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useRef } from "react";
 import {
@@ -22,7 +22,9 @@ import { Trash, Check, X } from "lucide-react";
 import { ContractorFormField, ContractorFormSelect } from "@/components/Forms/ContractorForms/ContractorForms";
 import { ContractorDataModifyState } from "@/types/types";
 
-// Функция для обрезания текста
+const EMPTY_VALUE = "—";
+
+// Keeps long values compact inside table cells.
 const truncateText = (text: string | undefined | null, maxLength: number = 30): string => {
   if (!text) return "";
   if (text.length > maxLength) {
@@ -167,8 +169,8 @@ export default function TableContractors({
     "КПП",
     "ОГРН",
     "Юридический адрес",
-    "С НДС",
-    "ОКВЭД"
+    "ОКВЭД",
+    "Налог",
   ];
 
   const columns: ColumnDef<ContractorDataModifyState>[] = [
@@ -201,7 +203,7 @@ export default function TableContractors({
                 onTouchEnd={handleTouchEndMobile}
                 onTouchCancel={handleTouchEndMobile}
               >
-                {truncateText(row.original.name) || "—"}
+                {truncateText(row.original.name) || EMPTY_VALUE}
               </div>
             );
           },
@@ -230,7 +232,7 @@ export default function TableContractors({
                 onTouchEnd={handleTouchEndMobile}
                 onTouchCancel={handleTouchEndMobile}
               >
-                {truncateText(row.original.fullName) || "—"}
+                {truncateText(row.original.fullName) || EMPTY_VALUE}
               </div>
             );
           },
@@ -259,7 +261,7 @@ export default function TableContractors({
                 onTouchEnd={handleTouchEndMobile}
                 onTouchCancel={handleTouchEndMobile}
               >
-                {truncateText(row.original.contactPerson) || "—"}
+                {truncateText(row.original.contactPerson) || EMPTY_VALUE}
               </div>
             );
           },
@@ -288,7 +290,7 @@ export default function TableContractors({
                 onTouchEnd={handleTouchEndMobile}
                 onTouchCancel={handleTouchEndMobile}
               >
-                {truncateText(row.original.email) || "—"}
+                {truncateText(row.original.email) || EMPTY_VALUE}
               </div>
             );
           },
@@ -317,7 +319,7 @@ export default function TableContractors({
                 onTouchEnd={handleTouchEndMobile}
                 onTouchCancel={handleTouchEndMobile}
               >
-                {truncateText(row.original.comment) || "—"}
+                {truncateText(row.original.comment) || EMPTY_VALUE}
               </div>
             );
           },
@@ -346,7 +348,7 @@ export default function TableContractors({
                 onTouchEnd={handleTouchEndMobile}
                 onTouchCancel={handleTouchEndMobile}
               >
-                {truncateText(row.original.inn) || "—"}
+                {truncateText(row.original.inn) || EMPTY_VALUE}
               </div>
             );
           },
@@ -375,7 +377,7 @@ export default function TableContractors({
                 onTouchEnd={handleTouchEndMobile}
                 onTouchCancel={handleTouchEndMobile}
               >
-                {truncateText(row.original.kpp) || "—"}
+                {truncateText(row.original.kpp) || EMPTY_VALUE}
               </div>
             );
           },
@@ -404,7 +406,7 @@ export default function TableContractors({
                 onTouchEnd={handleTouchEndMobile}
                 onTouchCancel={handleTouchEndMobile}
               >
-                {truncateText(row.original.ogrn) || "—"}
+                {truncateText(row.original.ogrn) || EMPTY_VALUE}
               </div>
             );
           },
@@ -433,14 +435,14 @@ export default function TableContractors({
                 onTouchEnd={handleTouchEndMobile}
                 onTouchCancel={handleTouchEndMobile}
               >
-                {truncateText(row.original.juridicalAddress) || "—"}
+                {truncateText(row.original.juridicalAddress) || EMPTY_VALUE}
               </div>
             );
           },
         },
         {
           accessorKey: "okved",
-          header: columnsHeaders[10],
+          header: columnsHeaders[9],
           cell: ({ row }) => {
             const isEditing = editingRowId === row.original.id && editingField === "okved";
             return isEditing ? (
@@ -451,7 +453,7 @@ export default function TableContractors({
                   initialValue={`${row.original.okved}`}
                   onSubmit={onAcceptChangeContractor}
                   onCancel={handleCancel}
-                  placeholder={columnsHeaders[10]}
+                  placeholder={columnsHeaders[9]}
                 />
               </div>
             ) : (
@@ -462,14 +464,14 @@ export default function TableContractors({
                 onTouchEnd={handleTouchEndMobile}
                 onTouchCancel={handleTouchEndMobile}
               >
-                {truncateText(row.original.okved) || "—"}
+                {truncateText(row.original.okved) || EMPTY_VALUE}
               </div>
             );
           },
         },
         {
           accessorKey: "withNds",
-          header: columnsHeaders[11],
+          header: columnsHeaders[10],
           cell: ({ row }) => {
             const isEditing = editingRowId === row.original.id && editingField === "withNds";
             return isEditing ? (
@@ -715,7 +717,7 @@ export default function TableContractors({
                     initialValue={addedData.okved}
                     onSubmit={(_, __, value) => handleAddNewField("okved", value)}
                     onCancel={() => {}}
-                    placeholder={columnsHeaders[10]}
+                    placeholder={columnsHeaders[9]}
                     hasError={formErrors.okved}
                   />
                 </div>
@@ -780,3 +782,4 @@ export default function TableContractors({
     </Table>
   );
 } 
+

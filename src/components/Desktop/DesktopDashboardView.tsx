@@ -1,4 +1,4 @@
-import {
+﻿import {
   Activity,
   BarChart3,
   CalendarRange,
@@ -105,6 +105,8 @@ const iconMap: Record<DesktopDashboardIconKey, typeof Wallet> = {
   activity: Activity,
   landmark: Landmark,
 };
+
+const sectionsInDevelopment = new Set(["stability"]);
 
 function StatusLine({
   label,
@@ -295,6 +297,7 @@ export default function DesktopDashboardView({
         {data.sections.map((section) => {
           const Icon = iconMap[section.icon];
           const styles = toneStyles[section.tone];
+          const isInDevelopment = sectionsInDevelopment.has(section.id);
           const gridClass =
             section.widgets.length === 3
               ? "md:grid-cols-2 2xl:grid-cols-3"
@@ -335,15 +338,46 @@ export default function DesktopDashboardView({
                       {section.description}
                     </p>
                   </div>
+
+                  {isInDevelopment ? (
+                    <div className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-700">
+                      В разработке
+                    </div>
+                  ) : null}
                 </div>
               </div>
 
-              <div className="bg-[linear-gradient(180deg,rgba(248,250,252,0.92),rgba(241,245,249,0.66))] p-4 sm:p-6">
-                <div className={cn("grid gap-4", gridClass)}>
+              <div className="relative bg-[linear-gradient(180deg,rgba(248,250,252,0.92),rgba(241,245,249,0.66))] p-4 sm:p-6">
+                <div
+                  className={cn(
+                    "grid gap-4 transition duration-200",
+                    gridClass,
+                    isInDevelopment && "pointer-events-none select-none blur-[7px]",
+                  )}
+                  aria-hidden={isInDevelopment}
+                >
                   {section.widgets.map((widget) => (
                     <WidgetCard key={widget.id} widget={widget} />
                   ))}
                 </div>
+
+                {isInDevelopment ? (
+                  <div className="absolute inset-0 flex items-center justify-center p-6">
+                    <div className="max-w-md rounded-[28px] border border-white/70 bg-white/92 px-6 py-5 text-center shadow-[0_24px_60px_-32px_rgba(15,23,42,0.35)] backdrop-blur">
+                      <div className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-700">
+                        Скоро здесь
+                      </div>
+                      <p className="mt-4 text-lg font-semibold text-slate-950">
+                        Блок устойчивости дорабатывается
+                      </p>
+                      <p className="mt-2 text-sm leading-6 text-slate-500">
+                        Показываем структуру будущего раздела, а расчеты и
+                        фактические показатели появятся после завершения
+                        разработки.
+                      </p>
+                    </div>
+                  </div>
+                ) : null}
               </div>
             </Card>
           );
@@ -352,3 +386,4 @@ export default function DesktopDashboardView({
     </div>
   );
 }
+

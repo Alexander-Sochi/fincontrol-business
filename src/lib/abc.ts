@@ -2,6 +2,9 @@
 import { ABCReportResult, StrictFiltersABC, ABCReportType } from "@/types/types";
 import { subMonths, endOfMonth, startOfMonth, format } from "date-fns";
 
+const isAbortError = (error: unknown) =>
+  error instanceof Error && error.name === "AbortError";
+
 /**
  * Получение ABC отчёта за прошлый месяц
  */
@@ -54,7 +57,10 @@ export const fetchABCWithDate = async (
 
     return res.json();
   } catch (error) {
-    console.error("[fetchABCWithDate] Fetch error:", error);
+    if (!signal?.aborted && !isAbortError(error)) {
+      console.error("[fetchABCWithDate] Fetch error:", error);
+    }
     throw error;
   }
 };
+

@@ -2,6 +2,15 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { COOKIE_NAMES } from "@/lib/cookieNames";
 
+const ERRORS = {
+  missingDates:
+    "\u041d\u0435 \u0443\u043a\u0430\u0437\u0430\u043d\u044b \u043e\u0431\u044f\u0437\u0430\u0442\u0435\u043b\u044c\u043d\u044b\u0435 \u043f\u0430\u0440\u0430\u043c\u0435\u0442\u0440\u044b dateFrom/dateTo",
+  abcData:
+    "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0434\u0430\u043d\u043d\u044b\u0435 ABC",
+  server:
+    "\u0412\u043d\u0443\u0442\u0440\u0435\u043d\u043d\u044f\u044f \u043e\u0448\u0438\u0431\u043a\u0430 \u0441\u0435\u0440\u0432\u0435\u0440\u0430",
+} as const;
+
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
@@ -16,7 +25,7 @@ export async function GET(req: Request) {
 
     if (!dateFrom || !dateTo) {
       return NextResponse.json(
-        { error: "�� �������� ������������ ��������� dateFrom/dateTo" },
+        { error: ERRORS.missingDates },
         { status: 400 },
       );
     }
@@ -49,7 +58,7 @@ export async function GET(req: Request) {
       const text = await res.text();
       console.error("[API ABC] Backend error:", text);
       return NextResponse.json(
-        { error: "�� ������� �������� ������ ABC", details: text },
+        { error: ERRORS.abcData, details: text },
         { status: res.status },
       );
     }
@@ -58,6 +67,6 @@ export async function GET(req: Request) {
     return NextResponse.json(data);
   } catch (error) {
     console.error("[API ABC] Server error:", error);
-    return NextResponse.json({ error: "��������� ������" }, { status: 500 });
+    return NextResponse.json({ error: ERRORS.server }, { status: 500 });
   }
 }

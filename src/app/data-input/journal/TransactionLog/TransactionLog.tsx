@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import TransactionLogTable from "@/components/Tables/TransactionLog/TransactionLogTable";
 import React, {
@@ -222,7 +222,7 @@ export default function TransactionLog() {
 
       setChanged(false);
     } catch {
-      toast.error("Ошибка импорта Excel");
+      toast.error("\u041e\u0448\u0438\u0431\u043a\u0430 \u0438\u043c\u043f\u043e\u0440\u0442\u0430 Excel");
     } finally {
       e.target.value = "";
     }
@@ -438,41 +438,41 @@ export default function TransactionLog() {
 
   const exportToExcel = () => {
     const exportRows = filteredData.map((item) => ({
-      "Дата платежа ДДС": formatExportDate(item.paymentDate),
-      Счет:
+      "\u0414\u0430\u0442\u0430 \u043f\u043b\u0430\u0442\u0435\u0436\u0430 \u0414\u0414\u0421": formatExportDate(item.paymentDate),
+      "\u0421\u0447\u0435\u0442":
         additionalData.accounts?.find((account) => account.id === item.accountId)
           ?.name ?? "",
-      Статья:
+      "\u0421\u0442\u0430\u0442\u044c\u044f":
         additionalData.ddsDirectory?.find((dds) => dds.id === item.ddsDirectoryId)
           ?.name ?? "",
-      Направление:
+      "\u041d\u0430\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u0438\u0435":
         additionalData.directions?.find(
           (direction) => direction.id === item.directionsId,
         )?.name ?? "",
-      "Период ОПиУ": formatExportDate(item.periodOpu),
-      Сумма: item.paymentAmount ?? "",
-      "Налоговая ставка":
+      "\u041f\u0435\u0440\u0438\u043e\u0434 \u041e\u041f\u0438\u0423": formatExportDate(item.periodOpu),
+      "\u0421\u0443\u043c\u043c\u0430": item.paymentAmount ?? "",
+      "\u041d\u0430\u043b\u043e\u0433\u043e\u0432\u0430\u044f \u0441\u0442\u0430\u0432\u043a\u0430":
         additionalData.taxRate?.find((tax) => tax.id === item.taxRateId)?.value ??
         "",
-      Контрагент:
+      "\u041a\u043e\u043d\u0442\u0440\u0430\u0433\u0435\u043d\u0442":
         additionalData.contractors?.find(
           (contractor) => contractor.id === item.contractorsId,
         )?.name ?? "",
-      "За что платим": item.whatPayingFor ?? "",
-      Комментарий: item.comment ?? "",
+      "\u0417\u0430 \u0447\u0442\u043e \u043f\u043b\u0430\u0442\u0438\u043c": item.whatPayingFor ?? "",
+      "\u041a\u043e\u043c\u043c\u0435\u043d\u0442\u0430\u0440\u0438\u0439": item.comment ?? "",
     }));
 
     const headers = Object.keys(exportRows[0] ?? {
-      "Дата платежа ДДС": "",
-      Счет: "",
-      Статья: "",
-      Направление: "",
-      "Период ОПиУ": "",
-      Сумма: "",
-      "Налоговая ставка": "",
-      Контрагент: "",
-      "За что платим": "",
-      Комментарий: "",
+      "\u0414\u0430\u0442\u0430 \u043f\u043b\u0430\u0442\u0435\u0436\u0430 \u0414\u0414\u0421": "",
+      "\u0421\u0447\u0435\u0442": "",
+      "\u0421\u0442\u0430\u0442\u044c\u044f": "",
+      "\u041d\u0430\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u0438\u0435": "",
+      "\u041f\u0435\u0440\u0438\u043e\u0434 \u041e\u041f\u0438\u0423": "",
+      "\u0421\u0443\u043c\u043c\u0430": "",
+      "\u041d\u0430\u043b\u043e\u0433\u043e\u0432\u0430\u044f \u0441\u0442\u0430\u0432\u043a\u0430": "",
+      "\u041a\u043e\u043d\u0442\u0440\u0430\u0433\u0435\u043d\u0442": "",
+      "\u0417\u0430 \u0447\u0442\u043e \u043f\u043b\u0430\u0442\u0438\u043c": "",
+      "\u041a\u043e\u043c\u043c\u0435\u043d\u0442\u0430\u0440\u0438\u0439": "",
     });
 
     const csvContent = [
@@ -545,15 +545,15 @@ export default function TransactionLog() {
       });
 
       if (!res.ok) {
-        throw new Error("Ошибка удаления");
+        throw new Error("\u041e\u0448\u0438\u0431\u043a\u0430 \u0443\u0434\u0430\u043b\u0435\u043d\u0438\u044f");
       }
 
-      // убираем удалённые строки из state
+      // Remove deleted rows from state
       setData((prev) => prev.filter((item) => !item.isSelected));
 
-      toast.success(`Удалено записей: ${selectedIds.length}`);
+      toast.success(`\u0423\u0434\u0430\u043b\u0435\u043d\u043e \u0437\u0430\u043f\u0438\u0441\u0435\u0439: ${selectedIds.length}`);
     } catch {
-      toast.error("Не удалось удалить записи");
+      toast.error("\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0443\u0434\u0430\u043b\u0438\u0442\u044c \u0437\u0430\u043f\u0438\u0441\u0438");
     } finally {
       setLoading(false);
     }
@@ -613,7 +613,7 @@ export default function TransactionLog() {
 
       setChanged(true);
       setIsBulkEditOpen(false);
-      toast.success(`��������� �������: ${selectedIds.length}`);
+      toast.success(`\u0418\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u044f \u043f\u0440\u0438\u043c\u0435\u043d\u0435\u043d\u044b: ${selectedIds.length}`);
     },
     [selectedIds.length],
   );
@@ -781,18 +781,18 @@ export default function TransactionLog() {
               </div>
 
               <div className="flex flex-wrap justify-between gap-1.5">
-                {/* ЛЕВАЯ ГРУППА */}
+                {/* Left group */}
                 <div className="flex flex-wrap gap-1.5">
-                  {/* Добавить запись */}
+                  {/* Add entry */}
                   <Button
                     className="h-[36px] rounded-xl px-3 text-[12px] font-medium shadow-sm"
                     onClick={() => setIsAddingNew(true)}
                   >
                     <Plus className="mr-2 h-4 w-4" />
-                    Добавить запись
+                    {"\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0437\u0430\u043f\u0438\u0441\u044c"}
                   </Button>
 
-                  {/* Групповое редактирование */}
+                  {/* Bulk edit */}
                   <Button
                     variant="secondary"
                     className="h-[36px] rounded-xl px-3 text-[12px] font-medium shadow-sm"
@@ -800,10 +800,10 @@ export default function TransactionLog() {
                     disabled={!data.some((item) => item.isSelected)}
                   >
                     <Layers className="mr-2 h-4 w-4" />
-                    Групповое редактирование
+                    {"\u0413\u0440\u0443\u043f\u043f\u043e\u0432\u043e\u0435 \u0440\u0435\u0434\u0430\u043a\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u0435"}
                   </Button>
 
-                  {/* Интеграции */}
+                  {/* Import/export */}
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button
@@ -811,12 +811,12 @@ export default function TransactionLog() {
                         className="h-[36px] rounded-xl px-3 text-[12px] font-medium shadow-sm"
                       >
                         <Paperclip className="mr-2 h-4 w-4" />
-                        Импорт / Экспорт
+                        {"\u0418\u043c\u043f\u043e\u0440\u0442 / \u042d\u043a\u0441\u043f\u043e\u0440\u0442"}
                       </Button>
                     </PopoverTrigger>
 
                     <PopoverContent className="w-56 space-y-2 rounded-2xl p-2.5">
-                      {/* Импорт 1С */}
+                      {/* Import 1C */}
                       <Button
                         variant="outline"
                         className="h-[38px] w-full justify-start gap-3 rounded-xl border-dashed text-[12px]"
@@ -828,25 +828,25 @@ export default function TransactionLog() {
 
                         <div className="flex flex-col items-start text-left">
                           <span className="text-[12px] font-semibold">
-                            Импорт выписки 1С
+                            {"\u0418\u043c\u043f\u043e\u0440\u0442 \u0432\u044b\u043f\u0438\u0441\u043a\u0438 1\u0421"}
                           </span>
                           <span className="text-[11px] text-muted-foreground">
-                            TXT файл банковской выписки
+                            {"TXT \u0444\u0430\u0439\u043b \u0431\u0430\u043d\u043a\u043e\u0432\u0441\u043a\u043e\u0439 \u0432\u044b\u043f\u0438\u0441\u043a\u0438"}
                           </span>
                         </div>
                       </Button>
 
-                      {/* Импорт Excel */}
+                      {/* Import Excel */}
                       <Button
                         variant="outline"
                         className="h-[36px] w-full justify-start gap-3 rounded-xl text-[12px]"
                         onClick={handleImportClick}
                       >
                         <FileSpreadsheet className="h-4 w-4 text-green-600" />
-                        Импорт Excel
+                        {"\u0418\u043c\u043f\u043e\u0440\u0442 Excel"}
                       </Button>
 
-                      {/* Экспорт Excel */}
+                      {/* Export Excel */}
                       <Button
                         variant="outline"
                         className="h-[36px] w-full justify-start gap-3 rounded-xl text-[12px]"
@@ -854,15 +854,15 @@ export default function TransactionLog() {
                         disabled={!filteredData.length}
                       >
                         <FileSpreadsheet className="h-4 w-4" />
-                        Экспорт Excel
+                        {"\u042d\u043a\u0441\u043f\u043e\u0440\u0442 Excel"}
                       </Button>
                     </PopoverContent>
                   </Popover>
                 </div>
 
-                {/* ПРАВАЯ ГРУППА */}
+                {/* Right group */}
                 <div className="flex flex-wrap gap-1.5">
-                  {/* Удаление */}
+                  {/* Delete */}
                   {selectedCount > 0 && (
                     <Button
                       variant="destructive"
@@ -870,18 +870,18 @@ export default function TransactionLog() {
                       onClick={handleBulkDelete}
                     >
                       <Trash2 className="mr-2 h-4 w-4" />
-                      Удалить ({selectedCount})
+                      {"\u0423\u0434\u0430\u043b\u0438\u0442\u044c"} ({selectedCount})
                     </Button>
                   )}
 
-                  {/* Сохранить */}
+                  {/* Save */}
                   <Button
                     disabled={!isChanged}
                     onClick={handleSubmit}
                     className="h-[36px] rounded-xl px-3 text-[12px] font-semibold shadow-md"
                   >
                     <Save className="mr-2 h-4 w-4" />
-                    Сохранить изменения
+                    {"\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u044f"}
                   </Button>
                 </div>
               </div>

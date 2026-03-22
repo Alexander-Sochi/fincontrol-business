@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ComponentType } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+} from "react";
 import {
   ArrowRight,
   CheckCircle2,
@@ -383,6 +389,9 @@ export default function AutomationRulesScreen() {
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
+  const ddsOptionsRef = useRef<DdsOption[]>([]);
+  const rulesRef = useRef<AutomationRule[]>([]);
+  const selectedRuleIdRef = useRef<string | null>(null);
 
   const selectedRule = rules.find((rule) => rule.id === selectedRuleId) ?? null;
   const selectedDdsOption =
@@ -409,12 +418,16 @@ export default function AutomationRulesScreen() {
     (item) => item.willChange,
   ).length;
 
-  const openCreateMode = useCallback((rulesSnapshot: AutomationRule[] = rules) => {
+  const openCreateMode = useCallback((rulesSnapshot: AutomationRule[] = rulesRef.current) => {
+    selectedRuleIdRef.current = null;
     setSelectedRuleId(null);
-    setDraft(createEmptyDraft(getNextPriority(rulesSnapshot), ddsOptions));
-  }, [ddsOptions, rules]);
+    setDraft(
+      createEmptyDraft(getNextPriority(rulesSnapshot), ddsOptionsRef.current),
+    );
+  }, []);
 
   const selectRule = useCallback((rule: AutomationRule) => {
+    selectedRuleIdRef.current = rule.id;
     setSelectedRuleId(rule.id);
     setDraft(mapRuleToDraft(rule));
   }, []);
@@ -424,6 +437,7 @@ export default function AutomationRulesScreen() {
     try {
       const tree = await fetchAutomationRuleDdsDirectoryTree();
       const nextOptions = normalizeDdsOptions(tree);
+      ddsOptionsRef.current = nextOptions;
       setDdsOptions(nextOptions);
       setDraft((current) => {
         if (current.actionValue || !nextOptions.length) {
@@ -440,47 +454,47 @@ export default function AutomationRulesScreen() {
     }
   }, []);
 
-  const loadRules = useCallback(async (nextSelectedId?: string | null) => {
-    setIsRulesLoading(true);
-    try {
-      const nextRules = (await fetchAutomationRules()).sort(sortRules);
-      setRules(nextRules);
+  const loadRules = useCallback(
+    async (nextSelectedId?: string | null) => {
+      setIsRulesLoading(true);
+      try {
+        const nextRules = (await fetchAutomationRules()).sort(sortRules);
+        const targetSelectedId =
+          typeof nextSelectedId !== "undefined"
+            ? nextSelectedId
+            : selectedRuleIdRef.current;
 
-      if (typeof nextSelectedId !== "undefined") {
-        if (nextSelectedId) {
+        rulesRef.current = nextRules;
+        setRules(nextRules);
+
+        if (targetSelectedId) {
           const matchedRule = nextRules.find(
-            (rule) => rule.id === nextSelectedId,
+            (rule) => rule.id === targetSelectedId,
           );
           if (matchedRule) {
             selectRule(matchedRule);
           } else {
             openCreateMode(nextRules);
           }
-        } else {
+          return;
+        }
+
+        if (typeof nextSelectedId !== "undefined" || !nextRules.length) {
           openCreateMode(nextRules);
         }
-      } else if (selectedRuleId) {
-        const matchedRule = nextRules.find(
-          (rule) => rule.id === selectedRuleId,
-        );
-        if (matchedRule) {
-          selectRule(matchedRule);
-        } else {
-          openCreateMode(nextRules);
-        }
-      } else if (!nextRules.length) {
-        openCreateMode(nextRules);
+      } catch (error) {
+        toast.error(UI.loadRulesError, {
+          description: getErrorMessage(error, UI.tryLater),
+        });
+        rulesRef.current = [];
+        setRules([]);
+        openCreateMode([]);
+      } finally {
+        setIsRulesLoading(false);
       }
-    } catch (error) {
-      toast.error(UI.loadRulesError, {
-        description: getErrorMessage(error, UI.tryLater),
-      });
-      setRules([]);
-      openCreateMode([]);
-    } finally {
-      setIsRulesLoading(false);
-    }
-  }, [openCreateMode, selectRule, selectedRuleId]);
+    },
+    [openCreateMode, selectRule],
+  );
 
   useEffect(() => {
     void loadDdsOptions();
@@ -1116,3 +1130,4 @@ export default function AutomationRulesScreen() {
     </div>
   );
 }
+

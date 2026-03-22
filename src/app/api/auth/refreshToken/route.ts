@@ -2,6 +2,13 @@ import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { COOKIE_NAMES } from "@/lib/cookieNames";
 
+const MESSAGES = {
+  missingRefreshToken:
+    "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d refresh token",
+  refreshFailed:
+    "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0431\u043d\u043e\u0432\u0438\u0442\u044c \u0442\u043e\u043a\u0435\u043d",
+} as const;
+
 const getCookieOptions = (maxAge?: number) => ({
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
@@ -40,7 +47,7 @@ export async function GET(req: NextRequest) {
   if (!refreshToken) {
     return jsonOrRedirect(
       req,
-      { success: false, message: "�� ������ refresh token" },
+      { success: false, message: MESSAGES.missingRefreshToken },
       "/login",
       401,
     );
@@ -68,7 +75,7 @@ export async function GET(req: NextRequest) {
 
       return jsonOrRedirect(
         req,
-        { success: false, message: "�� ������� �������� �����" },
+        { success: false, message: MESSAGES.refreshFailed },
         "/login",
         401,
       );
@@ -108,7 +115,7 @@ export async function GET(req: NextRequest) {
 
     return jsonOrRedirect(
       req,
-      { success: false, message: "�� ������� �������� �����" },
+      { success: false, message: MESSAGES.refreshFailed },
       "/login",
       401,
     );

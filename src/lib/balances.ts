@@ -1,6 +1,50 @@
-import { AccountInformationsData } from "@/types/types";
-import { toast } from "sonner";
 import { Guid } from "guid-typescript";
+import { toast } from "sonner";
+
+import { AccountInformationsData } from "@/types/types";
+
+const toFiniteNumber = (value: unknown): number | null => {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+
+  if (typeof value === "string") {
+    const normalizedValue = value.replace(",", ".").trim();
+
+    if (!normalizedValue) {
+      return null;
+    }
+
+    const parsedValue = Number(normalizedValue);
+    return Number.isFinite(parsedValue) ? parsedValue : null;
+  }
+
+  return null;
+};
+
+const extractTotalBalance = (payload: unknown): number | null => {
+  const directValue = toFiniteNumber(payload);
+
+  if (directValue !== null) {
+    return directValue;
+  }
+
+  if (!payload || typeof payload !== "object") {
+    return null;
+  }
+
+  const record = payload as Record<string, unknown>;
+
+  for (const key of ["totalBalance", "TotalBalance", "balance", "Balance"]) {
+    const candidate = toFiniteNumber(record[key]);
+
+    if (candidate !== null) {
+      return candidate;
+    }
+  }
+
+  return null;
+};
 
 export const fetchAccountsInformationData = async () => {
   try {
@@ -27,20 +71,32 @@ export const fetchAccountsInformationData = async () => {
 export const fetchCurrentAccountsBalance = async () => {
   try {
     const res = await fetch("/api/accountsInformation/current");
-
-    const data = await res.json();
+    const data = await res.json().catch(() => null);
 
     if (!res.ok) {
-      console.error("Balance API error:", data);
-      throw new Error(data?.error || "Ошибка получения баланса");
+      const errorMessage =
+        data &&
+        typeof data === "object" &&
+        "error" in data &&
+        typeof data.error === "string"
+          ? data.error
+          : "Ошибка получения баланса";
+
+      throw new Error(errorMessage);
     }
 
-    return data.totalBalance;
+    const totalBalance = extractTotalBalance(data);
+
+    if (totalBalance === null) {
+      throw new Error("Некорректный формат баланса");
+    }
+
+    return totalBalance;
   } catch (error: unknown) {
     const message =
       error instanceof Error
         ? error.message
-        : "�� ������� �������� ������� ������";
+        : "Не удалось получить текущий баланс";
 
     console.error("fetchCurrentAccountsBalance:", error);
     toast.error(message);
@@ -52,6 +108,7 @@ export const sendAccountsInformationData = async (
   AccountBalancesData: AccountInformationsData[],
 ) => {
   let result = "success";
+
   try {
     const filteredDataForPostRequest = AccountBalancesData.filter(
       (element: AccountInformationsData) =>
@@ -69,6 +126,7 @@ export const sendAccountsInformationData = async (
         isDeleted,
       }: AccountInformationsData) => {
         const id = Guid.create().toString();
+
         return {
           id,
           name,
