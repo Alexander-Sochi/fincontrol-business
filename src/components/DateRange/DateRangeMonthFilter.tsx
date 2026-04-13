@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -30,6 +31,7 @@ type DateRangeFormValues = z.infer<typeof dateRangeSchema>;
 
 interface DateRangeFilterProps {
   onDateRangeChange: (dateFrom: Date | null, dateTo: Date | null) => void;
+  compactControls?: boolean;
 }
 
 const generateMonths = (startYear = 2022) => {
@@ -74,6 +76,7 @@ const dateToYm = (date: Date) =>
 
 export default function DateRangeFilter({
   onDateRangeChange,
+  compactControls = false,
 }: DateRangeFilterProps) {
   const form = useForm<DateRangeFormValues>({
     resolver: zodResolver(dateRangeSchema),
@@ -157,7 +160,9 @@ export default function DateRangeFilter({
   };
 
   const onSubmit = (data: DateRangeFormValues) => {
-    if (!data.dateFrom || !data.dateTo) return;
+    if (!data.dateFrom || !data.dateTo) {
+      return;
+    }
 
     const { from } = parseYmToDateRange(data.dateFrom);
     const to = parseYmToDateRange(data.dateTo).to;
@@ -166,23 +171,39 @@ export default function DateRangeFilter({
     setActivePreset(detectPreset(from, to));
   };
 
-  const presetBtn = (key: string) =>
+  const presetButtonClass = (key: string) =>
     `h-[34px] rounded-xl border px-3 text-[12px] transition ${
       activePreset === key
         ? "border-[#1f75ff] bg-[#1f75ff] text-white"
         : "border-[#d0d5dd] bg-white text-[#344054] hover:bg-[#f2f4f7]"
     }`;
 
+  const controlsClassName = compactControls
+    ? "flex flex-wrap items-end gap-2"
+    : "flex flex-col gap-2.5 xl:flex-row xl:flex-wrap xl:items-end";
+
+  const fieldClassName = compactControls
+    ? "flex w-full flex-col sm:w-[208px] sm:flex-none"
+    : "flex w-full min-w-0 flex-col xl:min-w-[180px] xl:flex-1";
+
+  const triggerClassName = compactControls
+    ? "h-[38px] w-full rounded-xl border-slate-200 bg-white text-[12px]"
+    : "h-[38px] w-full rounded-xl border-slate-200 bg-white text-[12px] xl:w-[210px] 2xl:w-[230px]";
+
+  const submitButtonClassName = compactControls
+    ? "h-[38px] shrink-0 self-end rounded-xl px-4 text-[12px]"
+    : "h-[38px] w-full rounded-xl px-4 text-[12px] xl:w-auto";
+
   return (
     <div className="rounded-2xl p-2">
       <Form {...form}>
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-3">
-          <div className="flex flex-col gap-2.5 xl:flex-row xl:flex-wrap xl:items-end">
+          <div className={controlsClassName}>
             <FormField
               control={form.control}
               name="dateFrom"
               render={({ field }) => (
-                <FormItem className="flex w-full min-w-0 flex-col xl:min-w-[180px] xl:flex-1">
+                <FormItem className={fieldClassName}>
                   <FormLabel className="text-[12px] font-medium text-slate-500">
                     С
                   </FormLabel>
@@ -194,7 +215,7 @@ export default function DateRangeFilter({
                         setActivePreset(null);
                       }}
                     >
-                      <SelectTrigger className="h-[38px] w-full rounded-xl border-slate-200 bg-white text-[12px] xl:w-[210px] 2xl:w-[230px]">
+                      <SelectTrigger className={triggerClassName}>
                         <SelectValue placeholder="Выберите месяц" />
                       </SelectTrigger>
                       <SelectContent className="max-h-[300px]">
@@ -215,7 +236,7 @@ export default function DateRangeFilter({
               control={form.control}
               name="dateTo"
               render={({ field }) => (
-                <FormItem className="flex w-full min-w-0 flex-col xl:min-w-[180px] xl:flex-1">
+                <FormItem className={fieldClassName}>
                   <FormLabel className="text-[12px] font-medium text-slate-500">
                     По
                   </FormLabel>
@@ -227,7 +248,7 @@ export default function DateRangeFilter({
                         setActivePreset(null);
                       }}
                     >
-                      <SelectTrigger className="h-[38px] w-full rounded-xl border-slate-200 bg-white text-[12px] xl:w-[210px] 2xl:w-[230px]">
+                      <SelectTrigger className={triggerClassName}>
                         <SelectValue placeholder="Выберите месяц" />
                       </SelectTrigger>
                       <SelectContent className="max-h-[300px]">
@@ -244,10 +265,7 @@ export default function DateRangeFilter({
               )}
             />
 
-            <Button
-              type="submit"
-              className="h-[38px] w-full rounded-xl px-4 text-[12px] xl:w-auto"
-            >
+            <Button type="submit" className={submitButtonClassName}>
               Применить
             </Button>
           </div>
@@ -255,49 +273,49 @@ export default function DateRangeFilter({
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"
-              className={presetBtn("thisMonth")}
+              className={presetButtonClass("thisMonth")}
               onClick={setThisMonth}
             >
               Этот месяц
             </Button>
             <Button
               type="button"
-              className={presetBtn("1m")}
+              className={presetButtonClass("1m")}
               onClick={() => setFromTodayMonths(1, "1m")}
             >
               Последний месяц
             </Button>
             <Button
               type="button"
-              className={presetBtn("3m")}
+              className={presetButtonClass("3m")}
               onClick={() => setFromTodayMonths(3, "3m")}
             >
               Последние 3 месяца
             </Button>
             <Button
               type="button"
-              className={presetBtn("6m")}
+              className={presetButtonClass("6m")}
               onClick={() => setFromTodayMonths(6, "6m")}
             >
               Последние 6 месяцев
             </Button>
             <Button
               type="button"
-              className={presetBtn("12m")}
+              className={presetButtonClass("12m")}
               onClick={() => setFromTodayMonths(12, "12m")}
             >
               Последние 12 месяцев
             </Button>
             <Button
               type="button"
-              className={presetBtn("yearStart")}
+              className={presetButtonClass("yearStart")}
               onClick={setFromYearStart}
             >
               С начала года
             </Button>
             <Button
               type="button"
-              className={presetBtn("allTime")}
+              className={presetButtonClass("allTime")}
               onClick={setAllTime}
             >
               За все время

@@ -1,16 +1,19 @@
-"use client";
+﻿"use client";
 
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ComponentType,
 } from "react";
 import {
   ArrowRight,
+  Building2,
   CheckCircle2,
   DatabaseZap,
+  Eye,
   LoaderCircle,
   PencilLine,
   Plus,
@@ -28,6 +31,7 @@ import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SelectSearch, type Option } from "@/components/ui/select-search";
 import {
   Select,
   SelectContent,
@@ -38,18 +42,21 @@ import {
 import {
   createAutomationRule,
   deleteAutomationRule,
+  fetchAutomationRuleConstructorData,
   fetchAutomationRuleDdsDirectoryTree,
   fetchAutomationRules,
   previewAutomationRule,
   updateAutomationRule,
   type ActionType,
   type AutomationRule,
+  type AutomationRuleConstructorDirectory,
   type AutomationRuleDdsTreeItem,
   type AutomationRuleDraftDto,
   type AutomationRulePreviewItem,
   type ConditionField,
   type ConditionOperator,
 } from "@/lib/automationRules";
+import { fetchContractorsData } from "@/lib/contractors";
 import { cn, formatCurrency } from "@/lib/utils";
 
 interface DdsOption {
@@ -58,139 +65,186 @@ interface DdsOption {
   group: string;
 }
 
+interface ContractorOption {
+  id: string;
+  name: string;
+  inn: string;
+  label: string;
+}
+
 interface PreviewRow extends AutomationRulePreviewItem {
+  contractorName: string;
   currentDdsDirectoryName: string;
   newDdsDirectoryName: string;
   willChange: boolean;
 }
 
+type SelectOption<T extends string> = {
+  value: T;
+  label: string;
+};
+
 const UI = {
-  heroBadge: "Автоматизация DDS",
-  title:
-    "\u041f\u0440\u0430\u0432\u0438\u043b\u0430 \u0430\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0437\u0430\u0446\u0438\u0438",
+  heroBadge: "Автоматизация Журнала Операций",
+  title: "Правила автоматизации",
   subtitle:
-    "Автоматически назначайте статьи DDS для новых и уже загруженных операций.",
-  addRule:
-    "\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u043f\u0440\u0430\u0432\u0438\u043b\u043e",
-  activeRules:
-    "\u0410\u043a\u0442\u0438\u0432\u043d\u044b\u0435 \u043f\u0440\u0430\u0432\u0438\u043b\u0430",
-  previewOps: "\u041e\u043f\u0435\u0440\u0430\u0446\u0438\u0439 \u0432 preview",
-  willUpdate:
-    "\u0411\u0443\u0434\u0443\u0442 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u044b",
-  rules: "\u041f\u0440\u0430\u0432\u0438\u043b\u0430",
-  rulesList:
-    "\u0421\u043f\u0438\u0441\u043e\u043a \u043f\u0440\u0430\u0432\u0438\u043b",
-  refresh: "\u041e\u0431\u043d\u043e\u0432\u0438\u0442\u044c",
-  noRules:
-    "\u041f\u0440\u0430\u0432\u0438\u043b \u043f\u043e\u043a\u0430 \u043d\u0435\u0442",
+    "Создавайте правила по назначению платежа, контрагенту или сумме и автоматически назначайте статью ДДС.",
+  addRule: "Добавить правило",
+  activeRules: "Активные правила",
+  previewOps: "Операций в предпросмотре",
+  willUpdate: "Будет обновлено",
+  rules: "Правила",
+  rulesList: "Список правил",
+  refresh: "Обновить",
+  noRules: "Правил пока нет",
   noRulesText:
-    "\u0421\u043e\u0437\u0434\u0430\u0439\u0442\u0435 \u043f\u0435\u0440\u0432\u043e\u0435 \u043f\u0440\u0430\u0432\u0438\u043b\u043e, \u0447\u0442\u043e\u0431\u044b \u0430\u0432\u0442\u043e\u043c\u0430\u0442\u0438\u0437\u0438\u0440\u043e\u0432\u0430\u0442\u044c \u043d\u0430\u0437\u043d\u0430\u0447\u0435\u043d\u0438\u0435 \u0441\u0442\u0430\u0442\u0435\u0439 DDS.",
-  applyExisting:
-    "\u0421 \u043f\u0435\u0440\u0435\u0441\u0447\u0435\u0442\u043e\u043c \u0441\u0442\u0430\u0440\u044b\u0445 \u043e\u043f\u0435\u0440\u0430\u0446\u0438\u0439",
-  onlyNew:
-    "\u0422\u043e\u043b\u044c\u043a\u043e \u0434\u043b\u044f \u043d\u043e\u0432\u044b\u0445 \u043e\u043f\u0435\u0440\u0430\u0446\u0438\u0439",
-  overwriteAllowed:
-    "\u0420\u0430\u0437\u0440\u0435\u0448\u0435\u043d\u0430 \u043f\u0435\u0440\u0435\u0437\u0430\u043f\u0438\u0441\u044c DDS",
-  overwriteDisabled:
-    "\u0411\u0435\u0437 \u043f\u0435\u0440\u0435\u0437\u0430\u043f\u0438\u0441\u0438 \u0437\u0430\u043f\u043e\u043b\u043d\u0435\u043d\u043d\u043e\u0433\u043e DDS",
-  preview:
-    "\u041f\u0440\u0435\u0434\u043f\u0440\u043e\u0441\u043c\u043e\u0442\u0440",
-  previewTitle:
-    "\u041a\u0430\u043a\u0438\u0435 \u043e\u043f\u0435\u0440\u0430\u0446\u0438\u0438 \u043f\u043e\u043f\u0430\u0434\u0443\u0442 \u043f\u043e\u0434 \u043f\u0440\u0430\u0432\u0438\u043b\u043e",
-  found: "\u041d\u0430\u0439\u0434\u0435\u043d\u043e",
-  loadingPreview:
-    "\u0417\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u043c \u043f\u0440\u0435\u0434\u043f\u0440\u043e\u0441\u043c\u043e\u0442\u0440...",
-  noMatches:
-    "\u041f\u043e\u043a\u0430 \u043d\u0435\u0442 \u0441\u043e\u0432\u043f\u0430\u0434\u0435\u043d\u0438\u0439",
+    "Создайте первое правило, чтобы автоматически назначать статью ДДС для подходящих операций.",
+  priorityHint: "Чем меньше приоритет, тем раньше backend применит правило.",
+  applyExistingHint:
+    "Если включено, backend переприменит правило к уже существующим операциям после сохранения.",
+  overwriteHint:
+    "Если включить этот параметр, заполненная статья ДДС в журнале операции может быть перезаписана.",
+  preview: "Предпросмотр",
+  previewTitle: "Какие операции попадут под правило",
+  found: "Найдено",
+  loadingPreview: "Загружаем предпросмотр...",
+  noMatches: "Совпадений пока нет",
   noMatchesText:
-    "\u0423\u043a\u0430\u0436\u0438\u0442\u0435 \u0443\u0441\u043b\u043e\u0432\u0438\u0435 \u0438 \u0441\u0442\u0430\u0442\u044c\u044e DDS, \u0447\u0442\u043e\u0431\u044b \u0443\u0432\u0438\u0434\u0435\u0442\u044c \u043f\u043e\u0434\u0445\u043e\u0434\u044f\u0449\u0438\u0435 \u043e\u043f\u0435\u0440\u0430\u0446\u0438\u0438.",
-  dateAmount: "\u0414\u0430\u0442\u0430 \u0438 \u0441\u0443\u043c\u043c\u0430",
-  paymentPurpose:
-    "\u041d\u0430\u0437\u043d\u0430\u0447\u0435\u043d\u0438\u0435 \u043f\u043b\u0430\u0442\u0435\u0436\u0430",
-  currentDds: "\u0422\u0435\u043a\u0443\u0449\u0438\u0439 DDS",
-  newDds: "\u041d\u043e\u0432\u044b\u0439 DDS",
-  constructor:
-    "\u041a\u043e\u043d\u0441\u0442\u0440\u0443\u043a\u0442\u043e\u0440",
-  edit: "\u0420\u0435\u0434\u0430\u043a\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u0435",
-  newRule:
-    "\u041d\u043e\u0432\u043e\u0435 \u043f\u0440\u0430\u0432\u0438\u043b\u043e",
-  field: "\u041f\u043e\u043b\u0435",
-  operator: "\u041e\u043f\u0435\u0440\u0430\u0442\u043e\u0440",
-  priority: "\u041f\u0440\u0438\u043e\u0440\u0438\u0442\u0435\u0442",
-  conditionText:
-    "\u0422\u0435\u043a\u0441\u0442 \u0443\u0441\u043b\u043e\u0432\u0438\u044f",
-  action: "\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u0435",
-  ddsArticle: "\u0421\u0442\u0430\u0442\u044c\u044f DDS",
-  loadingDds:
-    "\u0417\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u043c \u0441\u0442\u0430\u0442\u044c\u0438 DDS...",
-  chooseDds:
-    "\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0441\u0442\u0430\u0442\u044c\u044e DDS",
-  ddsFailed:
-    "\u0421\u0442\u0430\u0442\u044c\u0438 DDS \u043d\u0435 \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u043b\u0438\u0441\u044c.",
-  retry: "\u041f\u043e\u0432\u0442\u043e\u0440\u0438\u0442\u044c",
-  enabled:
-    "\u041f\u0440\u0430\u0432\u0438\u043b\u043e \u0430\u043a\u0442\u0438\u0432\u043d\u043e",
-  applyToExisting:
-    "\u041f\u0440\u0438\u043c\u0435\u043d\u0438\u0442\u044c \u043a \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u044e\u0449\u0438\u043c \u043e\u043f\u0435\u0440\u0430\u0446\u0438\u044f\u043c",
-  overwriteFilled:
-    "\u041f\u0435\u0440\u0435\u0437\u0430\u043f\u0438\u0441\u044b\u0432\u0430\u0442\u044c \u0437\u0430\u043f\u043e\u043b\u043d\u0435\u043d\u043d\u044b\u0439 DDS",
-  save: "\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c",
-  create:
-    "\u0421\u043e\u0437\u0434\u0430\u0442\u044c \u043f\u0440\u0430\u0432\u0438\u043b\u043e",
-  delete: "\u0423\u0434\u0430\u043b\u0438\u0442\u044c",
-  contains: "\u0421\u043e\u0434\u0435\u0440\u0436\u0438\u0442",
-  notContains: "\u041d\u0435 \u0441\u043e\u0434\u0435\u0440\u0436\u0438\u0442",
-  assignDds:
-    "\u041d\u0430\u0437\u043d\u0430\u0447\u0438\u0442\u044c \u0441\u0442\u0430\u0442\u044c\u044e DDS",
-  notSelected: "\u041d\u0435 \u0432\u044b\u0431\u0440\u0430\u043d\u043e",
-  ddsShort: "\u0421\u0442\u0430\u0442\u044c\u044f DDS",
-  emptyValue:
-    "\u0437\u043d\u0430\u0447\u0435\u043d\u0438\u0435 \u043d\u0435 \u0443\u043a\u0430\u0437\u0430\u043d\u043e",
-  willBeUpdated:
-    "\u0411\u0443\u0434\u0435\u0442 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u043e",
-  noChanges:
-    "\u0411\u0435\u0437 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u0439",
-  enterCondition:
-    "\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u0442\u0435\u043a\u0441\u0442 \u0443\u0441\u043b\u043e\u0432\u0438\u044f",
-  chooseDdsToast:
-    "\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0441\u0442\u0430\u0442\u044c\u044e DDS",
-  loadDdsError:
-    "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c \u0441\u0442\u0430\u0442\u044c\u0438 DDS",
-  loadDdsErrorText:
-    "\u041f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u0434\u043e\u0441\u0442\u0443\u043f\u043d\u043e\u0441\u0442\u044c \u0441\u043f\u0440\u0430\u0432\u043e\u0447\u043d\u0438\u043a\u0430 DDS.",
-  loadRulesError:
-    "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c \u043f\u0440\u0430\u0432\u0438\u043b\u0430",
-  tryLater:
-    "\u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u043e\u0431\u043d\u043e\u0432\u0438\u0442\u044c \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0443 \u043f\u043e\u0437\u0436\u0435.",
-  previewError:
-    "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u043f\u0440\u0435\u0434\u043f\u0440\u043e\u0441\u043c\u043e\u0442\u0440.",
-  saveError:
-    "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0441\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u043f\u0440\u0430\u0432\u0438\u043b\u043e",
-  doLater:
-    "\u041f\u043e\u043f\u0440\u043e\u0431\u0443\u0439\u0442\u0435 \u0432\u044b\u043f\u043e\u043b\u043d\u0438\u0442\u044c \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0435 \u043f\u043e\u0437\u0436\u0435.",
-  updated:
-    "\u041f\u0440\u0430\u0432\u0438\u043b\u043e \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u043e",
-  created:
-    "\u041f\u0440\u0430\u0432\u0438\u043b\u043e \u0441\u043e\u0437\u0434\u0430\u043d\u043e",
-  updatedOps:
-    "\u041e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u043e \u043e\u043f\u0435\u0440\u0430\u0446\u0438\u0439",
-  newOnlyText:
-    "\u041f\u0440\u0430\u0432\u0438\u043b\u043e \u0431\u0443\u0434\u0435\u0442 \u043f\u0440\u0438\u043c\u0435\u043d\u044f\u0442\u044c\u0441\u044f \u043a \u043d\u043e\u0432\u044b\u043c \u043e\u043f\u0435\u0440\u0430\u0446\u0438\u044f\u043c.",
-  deleted:
-    "\u041f\u0440\u0430\u0432\u0438\u043b\u043e \u0443\u0434\u0430\u043b\u0435\u043d\u043e",
+    "Измените условие и запустите предпросмотр, чтобы увидеть подходящие операции.",
+  paymentDate: "Дата платежа",
+  amount: "Сумма",
+  paymentPurpose: "Назначение платежа",
+  contractor: "Контрагент",
+  currentDds: "Текущая статья ДДС",
+  newDds: "Новая статья ДДС",
+  constructor: "Конструктор",
+  edit: "Редактирование",
+  newRule: "Новое правило",
+  field: "Поле условия",
+  operator: "Оператор",
+  priority: "Приоритет",
+  action: "Действие",
+  ddsArticle: "Статья ДДС",
+  loadingDds: "Загружаем статьи ДДС...",
+  chooseDds: "Выберите статью ДДС",
+  ddsFailed: "Статьи ДДС пока недоступны.",
+  retry: "Повторить",
+  enabled: "Правило активно",
+  applyToExisting: "Применить к существующим операциям",
+  overwriteFilled: "Перезаписывать заполненную статью ДДС",
+  previewButton: "Предпросмотр",
+  save: "Сохранить",
+  create: "Создать правило",
+  delete: "Удалить",
+  condition: "Условие",
+  actionSummary: "Действие",
+  contains: "Содержит",
+  notContains: "Не содержит",
+  equals: "Равно",
+  notEquals: "Не равно",
+  assignDds: "Назначить статью ДДС",
+  notSelected: "Не выбрано",
+  ddsShort: "статья ДДС не выбрана",
+  contractorShort: "контрагент не выбран",
+  emptyValue: "Значение не заполнено",
+  willBeUpdated: "Будет обновлено",
+  noChanges: "Без изменений",
+  enterCondition: "Заполните обязательные поля, чтобы выполнить предпросмотр.",
+  chooseDdsToast: "Выберите статью ДДС.",
+  loadConstructorError: "Не удалось загрузить данные конструктора правил.",
+  loadDdsErrorText: "Не удалось получить список статей ДДС из справочника.",
+  loadRulesError: "Не удалось загрузить список правил.",
+  previewError: "Не удалось получить предпросмотр правила.",
+  saveError: "Не удалось сохранить правило.",
+  deleteError: "Не удалось удалить правило.",
+  updated: "Правило обновлено",
+  created: "Правило создано",
+  updatedOps: "Обновлено операций",
+  newOnlyText: "Правило будет применяться только к новым операциям.",
+  deleted: "Правило удалено",
+  active: "Активно",
+  inactive: "Неактивно",
+  applyExisting: "С существующими операциями",
+  onlyNew: "Только новые операции",
+  overwriteAllowed: "Перезапись разрешена",
+  overwriteDisabled: "Без перезаписи",
+  createdAt: "Создано",
+  editRule: "Редактировать",
+  deleteRule: "Удалить",
+  contractorSelectPlaceholder: "Выберите контрагента",
+  contractorSearchPlaceholder: "Поиск по названию или ИНН",
+  contractorEmpty: "Контрагенты не найдены.",
+  loadingContractors: "Загружаем контрагентов...",
+  contractorLoadFailed: "Не удалось загрузить контрагентов.",
+  contractorValueOnlyFromList: "Выберите контрагента только из списка.",
+  textInputPlaceholder: "Например: налог",
+  previewStale:
+    "Форма изменилась после последнего предпросмотра. Обновите предпросмотр.",
+  notSpecified: "Не указано",
 } as const;
 
-const CONDITION_FIELDS: Array<{ value: ConditionField; label: string }> = [
-  { value: "payment_purpose", label: UI.paymentPurpose },
+const FIELD_LABELS: Record<ConditionField, string> = {
+  payment_purpose: "Назначение платежа",
+  contractor_id: "Контрагент",
+  payment_amount: "Сумма",
+};
+
+const OPERATOR_LABELS: Record<ConditionOperator, string> = {
+  contains: "Содержит",
+  not_contains: "Не содержит",
+  equals: "Равно",
+  not_equals: "Не равно",
+  greater_than: "Больше",
+  greater_than_or_equal: "Больше или равно",
+  less_than: "Меньше",
+  less_than_or_equal: "Меньше или равно",
+};
+
+const ACTION_LABELS: Record<ActionType, string> = {
+  assign_dds_directory: "Назначить статью ДДС",
+};
+
+const FIELD_OPERATOR_MAP: Record<ConditionField, ConditionOperator[]> = {
+  payment_purpose: ["contains", "not_contains"],
+  contractor_id: ["equals", "not_equals"],
+  payment_amount: [
+    "equals",
+    "not_equals",
+    "greater_than",
+    "greater_than_or_equal",
+    "less_than",
+    "less_than_or_equal",
+  ],
+};
+
+const DEFAULT_FIELD_OPTIONS: Array<SelectOption<ConditionField>> = [
+  { value: "payment_purpose", label: FIELD_LABELS.payment_purpose },
+  { value: "contractor_id", label: FIELD_LABELS.contractor_id },
+  { value: "payment_amount", label: FIELD_LABELS.payment_amount },
 ];
 
-const OPERATORS: Array<{ value: ConditionOperator; label: string }> = [
-  { value: "contains", label: UI.contains },
-  { value: "not_contains", label: UI.notContains },
+const DEFAULT_OPERATOR_OPTIONS: Array<SelectOption<ConditionOperator>> = [
+  { value: "contains", label: OPERATOR_LABELS.contains },
+  { value: "not_contains", label: OPERATOR_LABELS.not_contains },
+  { value: "equals", label: OPERATOR_LABELS.equals },
+  { value: "not_equals", label: OPERATOR_LABELS.not_equals },
+  { value: "greater_than", label: OPERATOR_LABELS.greater_than },
+  {
+    value: "greater_than_or_equal",
+    label: OPERATOR_LABELS.greater_than_or_equal,
+  },
+  { value: "less_than", label: OPERATOR_LABELS.less_than },
+  {
+    value: "less_than_or_equal",
+    label: OPERATOR_LABELS.less_than_or_equal,
+  },
 ];
 
-const ACTIONS: Array<{ value: ActionType; label: string }> = [
-  { value: "assign_dds_directory", label: UI.assignDds },
+const DEFAULT_ACTION_OPTIONS: Array<SelectOption<ActionType>> = [
+  {
+    value: "assign_dds_directory",
+    label: ACTION_LABELS.assign_dds_directory,
+  },
 ];
 
 const sortRules = (a: AutomationRule, b: AutomationRule) =>
@@ -202,12 +256,15 @@ const getNextPriority = (rules: AutomationRule[]) => {
   return Math.max(...rules.map((rule) => rule.priority)) + 10;
 };
 
+const getDefaultOperatorForField = (field: ConditionField) =>
+  FIELD_OPERATOR_MAP[field][0];
+
 const createEmptyDraft = (
   priority: number,
   ddsOptions: DdsOption[],
 ): AutomationRuleDraftDto => ({
   conditionField: "payment_purpose",
-  conditionOperator: "contains",
+  conditionOperator: getDefaultOperatorForField("payment_purpose"),
   conditionValue: "",
   actionType: "assign_dds_directory",
   actionValue: ddsOptions[0]?.id ?? "",
@@ -233,17 +290,62 @@ const normalizeDraft = (
   draft: AutomationRuleDraftDto,
 ): AutomationRuleDraftDto => ({
   ...draft,
-  conditionValue: draft.conditionValue.trim(),
+  conditionOperator: FIELD_OPERATOR_MAP[draft.conditionField].includes(
+    draft.conditionOperator,
+  )
+    ? draft.conditionOperator
+    : getDefaultOperatorForField(draft.conditionField),
+  conditionValue:
+    draft.conditionField === "payment_purpose"
+      ? draft.conditionValue.trim()
+      : draft.conditionField === "payment_amount"
+        ? normalizePaymentAmountValue(draft.conditionValue)
+        : draft.conditionValue,
   priority:
     Number.isFinite(draft.priority) && draft.priority >= 0 ? draft.priority : 0,
 });
 
-const getConditionLabel = (value: ConditionField) =>
-  CONDITION_FIELDS.find((field) => field.value === value)?.label ?? value;
+const normalizeApiOptions = <T extends string>(
+  items: Array<{ value: T; label?: string }> | string[] | undefined,
+  labelMap: Record<T, string>,
+): Array<SelectOption<T>> => {
+  const options = new Map<T, string>(
+    (Object.entries(labelMap) as Array<[T, string]>).map(([value, label]) => [
+      value,
+      label,
+    ]),
+  );
 
-const getOperatorLabel = (value: ConditionOperator) =>
-  OPERATORS.find((operator) => operator.value === value)?.label.toLowerCase() ??
-  value;
+  items?.forEach((item) => {
+    if (typeof item === "string") {
+      if (item in labelMap) {
+        options.set(item as T, labelMap[item as T]);
+      }
+      return;
+    }
+
+    if (item.value in labelMap) {
+      options.set(item.value, item.label?.trim() || labelMap[item.value]);
+    }
+  });
+
+  return Array.from(options.entries()).map(([value, label]) => ({
+    value,
+    label,
+  }));
+};
+
+const getErrorMessage = (error: unknown, fallback: string) => {
+  if (error instanceof Error && error.message) {
+    return error.message;
+  }
+
+  if (typeof error === "string" && error.trim()) {
+    return error;
+  }
+
+  return fallback;
+};
 
 const formatRuleDate = (value: string) =>
   new Date(value).toLocaleDateString("ru-RU", {
@@ -259,23 +361,57 @@ const formatPreviewDate = (value: string) =>
     year: "numeric",
   });
 
-const getErrorMessage = (error: unknown, fallback: string) => {
-  if (error instanceof Error && error.message) {
-    return error.message;
+const normalizePaymentAmountValue = (value: string) => {
+  const normalized = value.replace(/\s+/g, "").replace(/,/g, ".").trim();
+
+  if (normalized.startsWith("-.")) {
+    return `-0${normalized.slice(1)}`;
   }
 
-  if (typeof error === "string" && error.trim()) {
-    return error;
+  if (normalized.startsWith(".")) {
+    return `0${normalized}`;
   }
 
-  return fallback;
+  if (normalized.endsWith(".")) {
+    return normalized.slice(0, -1);
+  }
+
+  return normalized;
+};
+
+const isValidPaymentAmountValue = (value: string) => {
+  const normalized = normalizePaymentAmountValue(value);
+
+  if (!normalized) {
+    return false;
+  }
+
+  return /^-?(?:\d+|\d+\.\d+|\.\d+)$/.test(normalized);
+};
+
+const formatPaymentAmountConditionValue = (value: string) => {
+  const normalized = normalizePaymentAmountValue(value);
+
+  if (!normalized) {
+    return UI.emptyValue;
+  }
+
+  const numericValue = Number(normalized);
+
+  if (!Number.isFinite(numericValue)) {
+    return normalized;
+  }
+
+  return numericValue.toLocaleString("ru-RU", {
+    maximumFractionDigits: 20,
+  });
 };
 
 const flattenDdsTree = (
   items: AutomationRuleDdsTreeItem[],
   path: string[] = [],
-): DdsOption[] => {
-  return items.flatMap((item) => {
+): DdsOption[] =>
+  items.flatMap((item) => {
     const nextPath = item.isGroup ? [...path, item.name] : path;
     const currentItem =
       !item.isDeleted && !item.isGroup
@@ -286,19 +422,103 @@ const flattenDdsTree = (
       : [];
     return [...currentItem, ...children];
   });
-};
 
-const normalizeDdsOptions = (items: AutomationRuleDdsTreeItem[]) => {
+const normalizeDdsTreeOptions = (items: AutomationRuleDdsTreeItem[]) => {
   const uniqueOptions = new Map<string, DdsOption>();
+
   flattenDdsTree(items).forEach((item) => {
     if (!uniqueOptions.has(item.id)) {
       uniqueOptions.set(item.id, item);
     }
   });
+
   return Array.from(uniqueOptions.values()).sort((left, right) =>
     left.name.localeCompare(right.name, "ru"),
   );
 };
+
+const normalizeConstructorDdsOptions = (
+  items: AutomationRuleConstructorDirectory[] = [],
+) => {
+  const uniqueOptions = new Map<string, DdsOption>();
+
+  items.forEach((item) => {
+    if (!item.id || !item.name || uniqueOptions.has(item.id)) {
+      return;
+    }
+
+    uniqueOptions.set(item.id, {
+      id: item.id,
+      name: item.name,
+      group: item.group ?? "",
+    });
+  });
+
+  return Array.from(uniqueOptions.values()).sort((left, right) =>
+    left.name.localeCompare(right.name, "ru"),
+  );
+};
+
+const sanitizeVisibleText = (value: string) =>
+  value.replace(/пїЅ/gi, " ").replace(/�/gu, " ").replace(/\s+/g, " ").trim();
+
+const sanitizeInn = (value: string | null | undefined) =>
+  (value ?? "").replace(/[^\d]/g, "").trim();
+
+const normalizeContractorOptions = (
+  items: Array<{
+    id: string;
+    name: string;
+    inn?: string | null;
+  }>,
+) => {
+  const uniqueOptions = new Map<string, ContractorOption>();
+
+  items.forEach((item) => {
+    if (!item.id || !item.name || uniqueOptions.has(item.id)) {
+      return;
+    }
+
+    const name = sanitizeVisibleText(item.name);
+    const inn = sanitizeInn(item.inn);
+
+    if (!name) {
+      return;
+    }
+
+    uniqueOptions.set(item.id, {
+      id: item.id,
+      name,
+      inn,
+      label: inn ? `${name} (${inn})` : name,
+    });
+  });
+
+  return Array.from(uniqueOptions.values()).sort((left, right) =>
+    left.name.localeCompare(right.name, "ru"),
+  );
+};
+const mergeVisibleRules = (
+  activeRules: AutomationRule[],
+  shadowRules: AutomationRule[],
+) => {
+  const activeRuleIds = new Set(activeRules.map((rule) => rule.id));
+
+  return [
+    ...activeRules,
+    ...shadowRules.filter((rule) => !activeRuleIds.has(rule.id)),
+  ]
+    .filter((rule) => !rule.isDeleted)
+    .sort(sortRules);
+};
+
+const upsertShadowRule = (
+  shadowRules: AutomationRule[],
+  nextRule: AutomationRule,
+) =>
+  [...shadowRules.filter((rule) => rule.id !== nextRule.id), nextRule]
+    .filter((rule) => !rule.isDeleted && !rule.isEnabled)
+    .sort(sortRules);
 
 function MetricCard({
   icon: Icon,
@@ -373,9 +593,22 @@ function RulesSkeleton() {
     </div>
   );
 }
+
 export default function AutomationRulesScreen() {
   const [rules, setRules] = useState<AutomationRule[]>([]);
   const [ddsOptions, setDdsOptions] = useState<DdsOption[]>([]);
+  const [contractorOptions, setContractorOptions] = useState<
+    ContractorOption[]
+  >([]);
+  const [fieldOptions, setFieldOptions] = useState<
+    Array<SelectOption<ConditionField>>
+  >(DEFAULT_FIELD_OPTIONS);
+  const [operatorOptions, setOperatorOptions] = useState<
+    Array<SelectOption<ConditionOperator>>
+  >(DEFAULT_OPERATOR_OPTIONS);
+  const [actionOptions, setActionOptions] = useState<
+    Array<SelectOption<ActionType>>
+  >(DEFAULT_ACTION_OPTIONS);
   const [selectedRuleId, setSelectedRuleId] = useState<string | null>(null);
   const [draft, setDraft] = useState<AutomationRuleDraftDto>(
     createEmptyDraft(10, []),
@@ -383,187 +616,583 @@ export default function AutomationRulesScreen() {
   const [previewItems, setPreviewItems] = useState<AutomationRulePreviewItem[]>(
     [],
   );
+  const [previewTotal, setPreviewTotal] = useState(0);
   const [isRulesLoading, setIsRulesLoading] = useState(true);
+  const [isConstructorLoading, setIsConstructorLoading] = useState(true);
   const [isDdsLoading, setIsDdsLoading] = useState(true);
+  const [isContractorsLoading, setIsContractorsLoading] = useState(false);
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
+  const [deletingRuleId, setDeletingRuleId] = useState<string | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
+  const [contractorError, setContractorError] = useState<string | null>(null);
+  const [lastPreviewSignature, setLastPreviewSignature] = useState<
+    string | null
+  >(null);
+
+  const contractorsRequestRef = useRef<Promise<
+    ContractorOption[] | null
+  > | null>(null);
+  const contractorOptionsRef = useRef<ContractorOption[]>([]);
   const ddsOptionsRef = useRef<DdsOption[]>([]);
   const rulesRef = useRef<AutomationRule[]>([]);
+  const shadowRulesRef = useRef<AutomationRule[]>([]);
   const selectedRuleIdRef = useRef<string | null>(null);
+
+  const ensureContractorsLoaded = useCallback(async (force = false) => {
+    if (!force && contractorOptionsRef.current.length) {
+      return contractorOptionsRef.current;
+    }
+
+    if (contractorsRequestRef.current) {
+      return contractorsRequestRef.current;
+    }
+
+    setIsContractorsLoading(true);
+    setContractorError(null);
+
+    const request = fetchContractorsData()
+      .then((response) => {
+        if (!response) {
+          const message = UI.contractorLoadFailed;
+          setContractorError(message);
+          return null;
+        }
+
+        const nextOptions = normalizeContractorOptions(response);
+        contractorOptionsRef.current = nextOptions;
+        setContractorOptions(nextOptions);
+        setContractorError(null);
+        return nextOptions;
+      })
+      .finally(() => {
+        contractorsRequestRef.current = null;
+        setIsContractorsLoading(false);
+      });
+
+    contractorsRequestRef.current = request;
+    return request;
+  }, []);
+
+  useEffect(() => {
+    contractorOptionsRef.current = contractorOptions;
+  }, [contractorOptions]);
+
+  useEffect(() => {
+    ddsOptionsRef.current = ddsOptions;
+  }, [ddsOptions]);
 
   const selectedRule = rules.find((rule) => rule.id === selectedRuleId) ?? null;
   const selectedDdsOption =
     ddsOptions.find((option) => option.id === draft.actionValue) ?? null;
+  const contractorOptionsForSelect: Option[] = useMemo(
+    () =>
+      contractorOptions.map((contractor) => ({
+        value: contractor.id,
+        label: contractor.label,
+      })),
+    [contractorOptions],
+  );
+  const contractorIds = useMemo(
+    () => new Set(contractorOptions.map((contractor) => contractor.id)),
+    [contractorOptions],
+  );
+  const allowedOperators = useMemo(
+    () =>
+      operatorOptions.filter((option) =>
+        FIELD_OPERATOR_MAP[draft.conditionField].includes(option.value),
+      ),
+    [draft.conditionField, operatorOptions],
+  );
+  const previewSignature = useMemo(
+    () => JSON.stringify(normalizeDraft(draft)),
+    [draft],
+  );
 
-  const getDdsName = (id: string | null) => {
-    if (!id) return UI.notSelected;
-    return ddsOptions.find((option) => option.id === id)?.name ?? UI.ddsShort;
-  };
+  const getDdsName = useCallback(
+    (id: string | null | undefined) => {
+      if (!id) return UI.notSelected;
+      return ddsOptions.find((option) => option.id === id)?.name ?? UI.ddsShort;
+    },
+    [ddsOptions],
+  );
 
-  const buildRuleSentence = (currentDraft: AutomationRuleDraftDto) => {
-    const conditionValue = currentDraft.conditionValue.trim() || UI.emptyValue;
-    return `\u0415\u0441\u043b\u0438 ${getConditionLabel(currentDraft.conditionField).toLowerCase()} ${getOperatorLabel(currentDraft.conditionOperator)} "${conditionValue}", \u043d\u0430\u0437\u043d\u0430\u0447\u0438\u0442\u044c \u0441\u0442\u0430\u0442\u044c\u044e \u00ab${getDdsName(currentDraft.actionValue)}\u00bb.`;
-  };
+  const getContractorName = useCallback(
+    (id: string | null | undefined) => {
+      if (!id) return UI.notSpecified;
+      return (
+        contractorOptions.find((contractor) => contractor.id === id)?.name ??
+        UI.contractorShort
+      );
+    },
+    [contractorOptions],
+  );
 
-  const previewRows: PreviewRow[] = previewItems.map((item) => ({
-    ...item,
-    currentDdsDirectoryName: getDdsName(item.currentDdsDirectoryId),
-    newDdsDirectoryName: getDdsName(item.newDdsDirectoryId),
-    willChange: item.currentDdsDirectoryId !== item.newDdsDirectoryId,
-  }));
+  const getConditionValueLabel = useCallback(
+    (currentDraft: AutomationRuleDraftDto) => {
+      if (currentDraft.conditionField === "contractor_id") {
+        return getContractorName(currentDraft.conditionValue);
+      }
+
+      if (currentDraft.conditionField === "payment_amount") {
+        return formatPaymentAmountConditionValue(currentDraft.conditionValue);
+      }
+
+      return currentDraft.conditionValue.trim() || UI.emptyValue;
+    },
+    [getContractorName],
+  );
+
+  const formatConditionText = useCallback(
+    (currentDraft: AutomationRuleDraftDto) => {
+      const valueLabel = getConditionValueLabel(currentDraft);
+      const displayValue =
+        currentDraft.conditionField === "payment_amount"
+          ? valueLabel
+          : `"${valueLabel}"`;
+
+      return `${FIELD_LABELS[currentDraft.conditionField]} ${OPERATOR_LABELS[
+        currentDraft.conditionOperator
+      ].toLowerCase()} ${displayValue}`;
+    },
+    [getConditionValueLabel],
+  );
+
+  const formatActionText = useCallback(
+    (currentDraft: AutomationRuleDraftDto) =>
+      `${ACTION_LABELS[currentDraft.actionType]} "${getDdsName(
+        currentDraft.actionValue,
+      )}"`,
+    [getDdsName],
+  );
+
+  const buildRuleSentence = useCallback(
+    (currentDraft: AutomationRuleDraftDto) =>
+      `Если ${formatConditionText(currentDraft).toLowerCase()}, ${formatActionText(
+        currentDraft,
+      ).toLowerCase()}.`,
+    [formatActionText, formatConditionText],
+  );
+
+  const previewRows: PreviewRow[] = useMemo(
+    () =>
+      previewItems.map((item) => {
+        const contractorId = item.contractorId ?? item.contractorsId ?? null;
+        return {
+          ...item,
+          contractorName: getContractorName(contractorId),
+          currentDdsDirectoryName: getDdsName(item.currentDdsDirectoryId),
+          newDdsDirectoryName: getDdsName(item.newDdsDirectoryId),
+          willChange: item.currentDdsDirectoryId !== item.newDdsDirectoryId,
+        };
+      }),
+    [getContractorName, getDdsName, previewItems],
+  );
 
   const previewChangedCount = previewRows.filter(
     (item) => item.willChange,
   ).length;
 
-  const openCreateMode = useCallback((rulesSnapshot: AutomationRule[] = rulesRef.current) => {
-    selectedRuleIdRef.current = null;
-    setSelectedRuleId(null);
-    setDraft(
-      createEmptyDraft(getNextPriority(rulesSnapshot), ddsOptionsRef.current),
-    );
-  }, []);
+  const validateDraft = useCallback(
+    async (currentDraft: AutomationRuleDraftDto) => {
+      const payload = normalizeDraft(currentDraft);
+
+      if (!payload.conditionField || !payload.conditionOperator) {
+        return UI.enterCondition;
+      }
+
+      if (payload.priority < 0) {
+        return "Приоритет не может быть меньше нуля.";
+      }
+
+      if (!payload.actionType) {
+        return UI.enterCondition;
+      }
+
+      if (!payload.actionValue) {
+        return UI.chooseDdsToast;
+      }
+
+      const availableDdsOptions = ddsOptionsRef.current.length
+        ? ddsOptionsRef.current
+        : ddsOptions;
+
+      if (
+        !availableDdsOptions.some((item) => item.id === payload.actionValue)
+      ) {
+        return "Выберите статью DDS из справочника.";
+      }
+
+      if (payload.conditionField === "payment_purpose") {
+        if (!payload.conditionValue.trim()) {
+          return "Укажите значение для назначения платежа.";
+        }
+        return null;
+      }
+
+      if (payload.conditionField === "payment_amount") {
+        if (!payload.conditionValue) {
+          return "Укажите сумму операции.";
+        }
+
+        if (!isValidPaymentAmountValue(payload.conditionValue)) {
+          return "Введите корректную сумму операции.";
+        }
+
+        return null;
+      }
+
+      const resolvedContractors = contractorOptions.length
+        ? contractorOptions
+        : ((await ensureContractorsLoaded()) ?? []);
+      const resolvedContractorIds = new Set(
+        resolvedContractors.map((contractor) => contractor.id),
+      );
+
+      if (!resolvedContractors.length) {
+        return contractorError ?? UI.loadingContractors;
+      }
+
+      if (!payload.conditionValue) {
+        return "Выберите контрагента из списка.";
+      }
+
+      if (!resolvedContractorIds.has(payload.conditionValue)) {
+        return UI.contractorValueOnlyFromList;
+      }
+
+      return null;
+    },
+    [contractorError, contractorOptions, ddsOptions, ensureContractorsLoaded],
+  );
+
+  const openCreateMode = useCallback(
+    (rulesSnapshot: AutomationRule[] = rulesRef.current) => {
+      selectedRuleIdRef.current = null;
+      setSelectedRuleId(null);
+      setPreviewItems([]);
+      setPreviewTotal(0);
+      setPreviewError(null);
+      setLastPreviewSignature(null);
+      setDraft(
+        createEmptyDraft(getNextPriority(rulesSnapshot), ddsOptionsRef.current),
+      );
+    },
+    [],
+  );
 
   const selectRule = useCallback((rule: AutomationRule) => {
     selectedRuleIdRef.current = rule.id;
     setSelectedRuleId(rule.id);
+    setPreviewItems([]);
+    setPreviewTotal(0);
+    setPreviewError(null);
+    setLastPreviewSignature(null);
     setDraft(mapRuleToDraft(rule));
   }, []);
 
-  const loadDdsOptions = useCallback(async () => {
+  const loadConstructorData = useCallback(async () => {
+    setIsConstructorLoading(true);
     setIsDdsLoading(true);
+
     try {
-      const tree = await fetchAutomationRuleDdsDirectoryTree();
-      const nextOptions = normalizeDdsOptions(tree);
-      ddsOptionsRef.current = nextOptions;
-      setDdsOptions(nextOptions);
+      const constructorData = await fetchAutomationRuleConstructorData();
+      setFieldOptions(
+        normalizeApiOptions(constructorData.fields, FIELD_LABELS),
+      );
+      setOperatorOptions(
+        normalizeApiOptions(constructorData.operators, OPERATOR_LABELS),
+      );
+      setActionOptions(
+        normalizeApiOptions(constructorData.actions, ACTION_LABELS),
+      );
+
+      const constructorContractorOptions = normalizeContractorOptions(
+        constructorData.contractors,
+      );
+      if (
+        constructorContractorOptions.length &&
+        !contractorOptionsRef.current.length
+      ) {
+        contractorOptionsRef.current = constructorContractorOptions;
+        setContractorOptions(constructorContractorOptions);
+      }
+
+      const constructorDdsOptions = normalizeConstructorDdsOptions(
+        constructorData.ddsDirectories,
+      );
+      const nextDdsOptions = constructorDdsOptions.length
+        ? constructorDdsOptions
+        : normalizeDdsTreeOptions(await fetchAutomationRuleDdsDirectoryTree());
+
+      ddsOptionsRef.current = nextDdsOptions;
+      setDdsOptions(nextDdsOptions);
       setDraft((current) => {
-        if (current.actionValue || !nextOptions.length) {
-          return current;
-        }
-        return { ...current, actionValue: nextOptions[0].id };
+        const normalized = normalizeDraft(current);
+        const actionValue =
+          normalized.actionValue &&
+          nextDdsOptions.some((item) => item.id === normalized.actionValue)
+            ? normalized.actionValue
+            : (nextDdsOptions[0]?.id ?? "");
+
+        return {
+          ...normalized,
+          actionValue,
+        };
       });
     } catch (error) {
-      toast.error(UI.loadDdsError, {
-        description: getErrorMessage(error, UI.loadDdsErrorText),
-      });
+      toast.error(getErrorMessage(error, UI.loadConstructorError));
+      setFieldOptions(DEFAULT_FIELD_OPTIONS);
+      setOperatorOptions(DEFAULT_OPERATOR_OPTIONS);
+      setActionOptions(DEFAULT_ACTION_OPTIONS);
+
+      try {
+        const tree = await fetchAutomationRuleDdsDirectoryTree();
+        const nextDdsOptions = normalizeDdsTreeOptions(tree);
+        ddsOptionsRef.current = nextDdsOptions;
+        setDdsOptions(nextDdsOptions);
+        setDraft((current) => ({
+          ...normalizeDraft(current),
+          actionValue: current.actionValue || nextDdsOptions[0]?.id || "",
+        }));
+      } catch (ddsError) {
+        toast.error(getErrorMessage(ddsError, UI.loadDdsErrorText));
+        ddsOptionsRef.current = [];
+        setDdsOptions([]);
+      }
     } finally {
+      setIsConstructorLoading(false);
       setIsDdsLoading(false);
     }
   }, []);
 
   const loadRules = useCallback(
-    async (nextSelectedId?: string | null) => {
+    async (
+      nextSelectedId?: string | null,
+      shadowSnapshot: AutomationRule[] = shadowRulesRef.current,
+    ) => {
       setIsRulesLoading(true);
-      try {
-        const nextRules = (await fetchAutomationRules()).sort(sortRules);
-        const targetSelectedId =
-          typeof nextSelectedId !== "undefined"
-            ? nextSelectedId
-            : selectedRuleIdRef.current;
 
-        rulesRef.current = nextRules;
-        setRules(nextRules);
+      try {
+        const nextActiveRules = (await fetchAutomationRules()).sort(sortRules);
+        const mergedRules = mergeVisibleRules(nextActiveRules, shadowSnapshot);
+
+        rulesRef.current = mergedRules;
+        setRules(mergedRules);
+
+        if (
+          mergedRules.some((rule) => rule.conditionField === "contractor_id")
+        ) {
+          void ensureContractorsLoaded();
+        }
+
+        const targetSelectedId =
+          typeof nextSelectedId === "undefined"
+            ? selectedRuleIdRef.current
+            : nextSelectedId;
 
         if (targetSelectedId) {
-          const matchedRule = nextRules.find(
+          const matchedRule = mergedRules.find(
             (rule) => rule.id === targetSelectedId,
           );
           if (matchedRule) {
             selectRule(matchedRule);
           } else {
-            openCreateMode(nextRules);
+            openCreateMode(mergedRules);
           }
           return;
         }
 
-        if (typeof nextSelectedId !== "undefined" || !nextRules.length) {
-          openCreateMode(nextRules);
-        }
+        openCreateMode(mergedRules);
       } catch (error) {
-        toast.error(UI.loadRulesError, {
-          description: getErrorMessage(error, UI.tryLater),
-        });
-        rulesRef.current = [];
-        setRules([]);
-        openCreateMode([]);
+        toast.error(getErrorMessage(error, UI.loadRulesError));
+        const fallbackRules = mergeVisibleRules([], shadowSnapshot);
+        rulesRef.current = fallbackRules;
+        setRules(fallbackRules);
+        openCreateMode(fallbackRules);
       } finally {
         setIsRulesLoading(false);
       }
     },
-    [openCreateMode, selectRule],
+    [ensureContractorsLoaded, openCreateMode, selectRule],
   );
 
   useEffect(() => {
-    void loadDdsOptions();
-    void loadRules(null);
-  }, [loadDdsOptions, loadRules]);
+    void Promise.all([loadConstructorData(), loadRules(null)]);
+  }, [loadConstructorData, loadRules]);
 
   useEffect(() => {
-    if (selectedRuleId || draft.actionValue || !ddsOptions.length) {
-      return;
+    if (draft.conditionField === "contractor_id") {
+      void ensureContractorsLoaded();
     }
-    setDraft((current) => ({ ...current, actionValue: ddsOptions[0].id }));
-  }, [ddsOptions, draft.actionValue, selectedRuleId]);
+  }, [draft.conditionField, ensureContractorsLoaded]);
 
   useEffect(() => {
-    const payload = normalizeDraft(draft);
-    if (!payload.conditionValue || !payload.actionValue) {
-      setPreviewItems([]);
-      setPreviewError(null);
-      setIsPreviewLoading(false);
-      return;
+    if (selectedRule?.conditionField === "contractor_id") {
+      void ensureContractorsLoaded();
     }
+  }, [ensureContractorsLoaded, selectedRule]);
 
-    let isMounted = true;
-    const timeoutId = window.setTimeout(async () => {
-      setIsPreviewLoading(true);
-      try {
-        const response = await previewAutomationRule(payload);
-        if (!isMounted) {
-          return;
-        }
-        setPreviewItems(response.items ?? []);
-        setPreviewError(null);
-      } catch (error) {
-        if (!isMounted) {
-          return;
-        }
-        setPreviewItems([]);
-        setPreviewError(getErrorMessage(error, UI.previewError));
-      } finally {
-        if (isMounted) {
-          setIsPreviewLoading(false);
-        }
+  useEffect(() => {
+    setDraft((current) => {
+      const allowed = FIELD_OPERATOR_MAP[current.conditionField];
+      if (allowed.includes(current.conditionOperator)) {
+        return current;
       }
-    }, 350);
 
-    return () => {
-      isMounted = false;
-      window.clearTimeout(timeoutId);
-    };
-  }, [draft]);
+      return {
+        ...current,
+        conditionOperator: allowed[0],
+      };
+    });
+  }, [draft.conditionField]);
+
+  useEffect(() => {
+    if (!ddsOptions.length) {
+      return;
+    }
+
+    if (
+      draft.actionValue &&
+      ddsOptions.some((item) => item.id === draft.actionValue)
+    ) {
+      return;
+    }
+
+    setDraft((current) => ({ ...current, actionValue: ddsOptions[0].id }));
+  }, [ddsOptions, draft.actionValue]);
+
+  useEffect(() => {
+    if (lastPreviewSignature && lastPreviewSignature !== previewSignature) {
+      setPreviewError(null);
+    }
+  }, [lastPreviewSignature, previewSignature]);
+
+  const previewDisabledReason = useMemo(() => {
+    const payload = normalizeDraft(draft);
+
+    if (!payload.conditionField || !payload.conditionOperator) {
+      return UI.enterCondition;
+    }
+
+    if (!payload.actionValue) {
+      return UI.chooseDdsToast;
+    }
+
+    if (
+      ddsOptions.length &&
+      !ddsOptions.some((item) => item.id === payload.actionValue)
+    ) {
+      return "Выберите статью DDS из справочника.";
+    }
+
+    if (payload.conditionField === "payment_purpose") {
+      return payload.conditionValue.trim()
+        ? null
+        : "Укажите значение для назначения платежа.";
+    }
+
+    if (payload.conditionField === "payment_amount") {
+      if (!payload.conditionValue) {
+        return "Укажите сумму операции.";
+      }
+
+      return isValidPaymentAmountValue(payload.conditionValue)
+        ? null
+        : "Введите корректную сумму операции.";
+    }
+
+    if (!payload.conditionValue) {
+      return "Выберите контрагента из списка.";
+    }
+
+    if (isContractorsLoading) {
+      return UI.loadingContractors;
+    }
+
+    if (!contractorOptions.length) {
+      return contractorError ?? UI.loadingContractors;
+    }
+
+    if (!contractorIds.has(payload.conditionValue)) {
+      return UI.contractorValueOnlyFromList;
+    }
+
+    return null;
+  }, [
+    contractorError,
+    contractorIds,
+    contractorOptions.length,
+    ddsOptions,
+    draft,
+    isContractorsLoading,
+  ]);
+
+  const handlePreview = async () => {
+    const validationMessage = await validateDraft(draft);
+    if (validationMessage) {
+      toast.error(validationMessage);
+      return;
+    }
+
+    setIsPreviewLoading(true);
+    setPreviewError(null);
+
+    try {
+      const payload = normalizeDraft(draft);
+      const response = await previewAutomationRule(payload);
+      setPreviewItems(response.items ?? []);
+      setPreviewTotal(response.total ?? response.items?.length ?? 0);
+      setLastPreviewSignature(JSON.stringify(payload));
+    } catch (error) {
+      const message = getErrorMessage(error, UI.previewError);
+      setPreviewItems([]);
+      setPreviewTotal(0);
+      setPreviewError(message);
+      toast.error(message);
+    } finally {
+      setIsPreviewLoading(false);
+    }
+  };
 
   const handleSave = async () => {
-    const payload = normalizeDraft(draft);
-    if (!payload.conditionValue) {
-      toast.error(UI.enterCondition);
-      return;
-    }
-    if (!payload.actionValue) {
-      toast.error(UI.chooseDdsToast);
+    const validationMessage = await validateDraft(draft);
+    if (validationMessage) {
+      toast.error(validationMessage);
       return;
     }
 
     setIsSaving(true);
+
     try {
+      const payload = normalizeDraft(draft);
       const response = selectedRule
         ? await updateAutomationRule(selectedRule.id, payload)
         : await createAutomationRule(payload);
 
-      await loadRules(response.id);
+      const persistedRule: AutomationRule = {
+        id: response.id,
+        companyId:
+          selectedRule?.companyId ?? rulesRef.current[0]?.companyId ?? "",
+        conditionField: payload.conditionField,
+        conditionOperator: payload.conditionOperator,
+        conditionValue: payload.conditionValue,
+        actionType: payload.actionType,
+        actionValue: payload.actionValue,
+        priority: payload.priority,
+        isEnabled: payload.isEnabled,
+        applyToExisting: payload.applyToExisting,
+        overwriteExistingValue: payload.overwriteExistingValue,
+        isDeleted: false,
+        createdAt: selectedRule?.createdAt ?? new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      const nextShadowRules = payload.isEnabled
+        ? shadowRulesRef.current.filter((rule) => rule.id !== response.id)
+        : upsertShadowRule(shadowRulesRef.current, persistedRule);
+
+      shadowRulesRef.current = nextShadowRules;
+      await loadRules(response.id, nextShadowRules);
 
       toast.success(selectedRule ? UI.updated : UI.created, {
         description: response.appliedToExisting
@@ -571,40 +1200,44 @@ export default function AutomationRulesScreen() {
           : UI.newOnlyText,
       });
     } catch (error) {
-      toast.error(UI.saveError, {
-        description: getErrorMessage(error, UI.doLater),
-      });
+      toast.error(getErrorMessage(error, UI.saveError));
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleDelete = async () => {
-    if (!selectedRule) {
-      return;
-    }
+  const handleDelete = async (ruleId: string) => {
+    setDeletingRuleId(ruleId);
 
-    setIsDeleting(true);
     try {
-      await deleteAutomationRule(selectedRule.id);
-      await loadRules(null);
+      await deleteAutomationRule(ruleId);
+      const nextShadowRules = shadowRulesRef.current.filter(
+        (rule) => rule.id !== ruleId,
+      );
+      shadowRulesRef.current = nextShadowRules;
+      await loadRules(
+        selectedRuleId === ruleId ? null : selectedRuleId,
+        nextShadowRules,
+      );
       toast.success(UI.deleted);
     } catch (error) {
-      toast.error(
-        "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0443\u0434\u0430\u043b\u0438\u0442\u044c \u043f\u0440\u0430\u0432\u0438\u043b\u043e",
-        {
-          description: getErrorMessage(error, UI.doLater),
-        },
-      );
+      toast.error(getErrorMessage(error, UI.deleteError));
     } finally {
-      setIsDeleting(false);
+      setDeletingRuleId(null);
     }
   };
 
   const handleRefresh = async () => {
+    const shouldRefreshContractors =
+      draft.conditionField === "contractor_id" ||
+      rules.some((rule) => rule.conditionField === "contractor_id");
+
     await Promise.all([
+      loadConstructorData(),
       loadRules(selectedRuleId ?? undefined),
-      loadDdsOptions(),
+      shouldRefreshContractors
+        ? ensureContractorsLoaded(true)
+        : Promise.resolve(null),
     ]);
   };
 
@@ -654,7 +1287,7 @@ export default function AutomationRulesScreen() {
         <MetricCard
           icon={ScanSearch}
           label={UI.previewOps}
-          value={isPreviewLoading ? "..." : String(previewRows.length)}
+          value={isPreviewLoading ? "..." : String(previewTotal)}
           tone="amber"
         />
         <MetricCard
@@ -665,7 +1298,7 @@ export default function AutomationRulesScreen() {
         />
       </div>
 
-      <div className="grid gap-6 2xl:grid-cols-[minmax(0,1.5fr)_420px]">
+      <div className="grid gap-6 2xl:grid-cols-[minmax(0,1.5fr)_460px]">
         <div className="space-y-6 duration-700 animate-in fade-in slide-in-from-bottom-4">
           <Card className="overflow-hidden rounded-[32px] border border-slate-200 bg-white/95 shadow-[0_30px_80px_-55px_rgba(15,23,42,0.36)] backdrop-blur">
             <div className="border-b border-slate-200 bg-slate-50/90 px-6 py-5">
@@ -696,56 +1329,114 @@ export default function AutomationRulesScreen() {
               ) : rules.length ? (
                 rules.map((rule) => {
                   const isSelected = selectedRuleId === rule.id;
+                  const ruleDraft = mapRuleToDraft(rule);
                   return (
-                    <button
+                    <div
                       key={rule.id}
-                      type="button"
+                      role="button"
+                      tabIndex={0}
                       onClick={() => selectRule(rule)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          selectRule(rule);
+                        }
+                      }}
                       className={cn(
-                        "group w-full rounded-[28px] border p-5 text-left transition duration-200",
+                        "group w-full rounded-[28px] border p-5 text-left transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-200 focus-visible:ring-offset-2",
                         isSelected
                           ? "border-blue-200 bg-white shadow-[0_22px_55px_-35px_rgba(59,130,246,0.52)] ring-1 ring-blue-100"
                           : "bg-white/92 border-white shadow-sm hover:-translate-y-0.5 hover:shadow-[0_20px_48px_-32px_rgba(15,23,42,0.34)]",
                       )}
                     >
-                      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                        <div className="space-y-4">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Badge className="rounded-full border-0 bg-slate-900 px-3 py-1 text-[11px] uppercase tracking-[0.22em] text-white">
-                              Priority {rule.priority}
-                            </Badge>
-                            <Badge
-                              variant="outline"
-                              className="rounded-full border-slate-200 bg-slate-50 px-3 py-1 text-[11px] uppercase tracking-[0.22em] text-slate-600"
-                            >
-                              {rule.applyToExisting
-                                ? UI.applyExisting
-                                : UI.onlyNew}
-                            </Badge>
+                      <div className="flex flex-col gap-4">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge className="rounded-full border-0 bg-slate-900 px-3 py-1 text-[11px] uppercase tracking-[0.22em] text-white">
+                            Приоритет {rule.priority}
+                          </Badge>
+                          <Badge
+                            variant="outline"
+                            className="rounded-full border-slate-200 bg-slate-50 px-3 py-1 text-[11px] uppercase tracking-[0.22em] text-slate-600"
+                          >
+                            {rule.isEnabled ? UI.active : UI.inactive}
+                          </Badge>
+                          <Badge
+                            variant="outline"
+                            className="rounded-full border-slate-200 bg-slate-50 px-3 py-1 text-[11px] uppercase tracking-[0.22em] text-slate-600"
+                          >
+                            {rule.applyToExisting
+                              ? UI.applyExisting
+                              : UI.onlyNew}
+                          </Badge>
+                          <Badge
+                            variant="outline"
+                            className="rounded-full border-slate-200 bg-slate-50 px-3 py-1 text-[11px] uppercase tracking-[0.22em] text-slate-600"
+                          >
+                            {rule.overwriteExistingValue
+                              ? UI.overwriteAllowed
+                              : UI.overwriteDisabled}
+                          </Badge>
+                        </div>
+
+                        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
+                          <div className="space-y-2">
+                            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">
+                              {UI.condition}
+                            </p>
+                            <p className="text-[15px] leading-7 text-slate-700">
+                              {formatConditionText(ruleDraft)}
+                            </p>
                           </div>
 
-                          <p className="max-w-3xl text-[15px] leading-7 text-slate-700">
-                            {buildRuleSentence(mapRuleToDraft(rule))}
-                          </p>
-
-                          <div className="flex flex-wrap gap-2 text-xs text-slate-500">
-                            <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5">
-                              {rule.overwriteExistingValue
-                                ? UI.overwriteAllowed
-                                : UI.overwriteDisabled}
-                            </span>
-                            <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5">
-                              {formatRuleDate(rule.createdAt)}
-                            </span>
+                          <div className="space-y-2">
+                            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">
+                              {UI.actionSummary}
+                            </p>
+                            <p className="text-[15px] leading-7 text-slate-700">
+                              {formatActionText(ruleDraft)}
+                            </p>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2 text-slate-400 transition group-hover:text-slate-700">
-                          <PencilLine className="h-4 w-4" />
-                          <ArrowRight className="h-4 w-4" />
+                        <div className="flex flex-col gap-3 pt-1 md:flex-row md:items-center md:justify-between">
+                          <span className="text-xs text-slate-500">
+                            {UI.createdAt}: {formatRuleDate(rule.createdAt)}
+                          </span>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                selectRule(rule);
+                              }}
+                              className="h-10 rounded-2xl border-slate-200 px-4"
+                            >
+                              <PencilLine className="mr-2 h-4 w-4" />
+                              {UI.editRule}
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                void handleDelete(rule.id);
+                              }}
+                              disabled={deletingRuleId === rule.id}
+                              className="h-10 rounded-2xl border-rose-200 px-4 text-rose-700 hover:bg-rose-50 hover:text-rose-700"
+                            >
+                              {deletingRuleId === rule.id ? (
+                                <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
+                              ) : (
+                                <Trash2 className="mr-2 h-4 w-4" />
+                              )}
+                              {UI.deleteRule}
+                            </Button>
+                          </div>
                         </div>
                       </div>
-                    </button>
+                    </div>
                   );
                 })
               ) : (
@@ -776,10 +1467,17 @@ export default function AutomationRulesScreen() {
                   {UI.found}
                 </p>
                 <p className="mt-1 text-3xl font-black tracking-tight text-slate-950">
-                  {isPreviewLoading ? "..." : previewRows.length}
+                  {isPreviewLoading ? "..." : previewTotal}
                 </p>
               </div>
             </div>
+
+            {lastPreviewSignature &&
+            lastPreviewSignature !== previewSignature ? (
+              <div className="mt-6 rounded-[22px] border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-800">
+                {UI.previewStale}
+              </div>
+            ) : null}
 
             {previewError ? (
               <div className="mt-6 rounded-[22px] border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-700">
@@ -788,10 +1486,11 @@ export default function AutomationRulesScreen() {
             ) : null}
 
             <div className="mt-6 overflow-hidden rounded-[26px] border border-slate-200">
-              <div className="hidden grid-cols-[120px_140px_minmax(220px,1fr)_210px_210px] gap-4 border-b border-slate-200 bg-slate-50 px-5 py-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 lg:grid">
-                <div>ID</div>
-                <div>{UI.dateAmount}</div>
+              <div className="hidden grid-cols-[130px_150px_minmax(220px,1fr)_220px_210px_210px] gap-4 border-b border-slate-200 bg-slate-50 px-5 py-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 xl:grid">
+                <div>{UI.paymentDate}</div>
+                <div>{UI.amount}</div>
                 <div>{UI.paymentPurpose}</div>
+                <div>{UI.contractor}</div>
                 <div>{UI.currentDds}</div>
                 <div>{UI.newDds}</div>
               </div>
@@ -806,45 +1505,58 @@ export default function AutomationRulesScreen() {
                   previewRows.map((item) => (
                     <div
                       key={item.id}
-                      className="grid gap-4 border-b border-slate-100 px-5 py-4 last:border-b-0 lg:grid-cols-[120px_140px_minmax(220px,1fr)_210px_210px]"
+                      className="grid gap-4 border-b border-slate-100 px-5 py-4 last:border-b-0 xl:grid-cols-[130px_150px_minmax(220px,1fr)_220px_210px_210px]"
                     >
                       <div className="space-y-1">
-                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 lg:hidden">
-                          ID
-                        </p>
-                        <p className="text-sm font-semibold text-slate-900">
-                          {item.id}
-                        </p>
-                      </div>
-                      <div className="space-y-1">
-                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 lg:hidden">
-                          {UI.dateAmount}
+                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 xl:hidden">
+                          {UI.paymentDate}
                         </p>
                         <p className="text-sm font-semibold text-slate-900">
                           {formatPreviewDate(item.paymentDate)}
                         </p>
-                        <p className="text-sm text-slate-500">
+                      </div>
+
+                      <div className="space-y-1">
+                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 xl:hidden">
+                          {UI.amount}
+                        </p>
+                        <p className="text-sm font-semibold text-slate-900">
                           {formatCurrency(item.paymentAmount)}
                         </p>
                       </div>
+
                       <div className="space-y-2">
-                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 lg:hidden">
+                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 xl:hidden">
                           {UI.paymentPurpose}
                         </p>
                         <p className="text-sm leading-6 text-slate-700">
-                          {item.whatPayingFor}
+                          {item.whatPayingFor || UI.notSpecified}
                         </p>
                       </div>
+
                       <div className="space-y-2">
-                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 lg:hidden">
+                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 xl:hidden">
+                          {UI.contractor}
+                        </p>
+                        <div className="flex items-start gap-2">
+                          <Building2 className="mt-0.5 h-4 w-4 text-slate-300" />
+                          <p className="text-sm font-medium text-slate-700">
+                            {item.contractorName}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 xl:hidden">
                           {UI.currentDds}
                         </p>
                         <p className="text-sm font-medium text-slate-700">
                           {item.currentDdsDirectoryName}
                         </p>
                       </div>
+
                       <div className="space-y-2">
-                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 lg:hidden">
+                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 xl:hidden">
                           {UI.newDds}
                         </p>
                         <div className="flex items-center gap-2">
@@ -906,24 +1618,51 @@ export default function AutomationRulesScreen() {
             </div>
 
             <div className="space-y-5 p-6">
+              <div className="grid gap-3 rounded-[24px] border border-slate-200 bg-slate-50/80 p-4">
+                <div className="flex items-start gap-3">
+                  <div className="rounded-2xl bg-blue-50 p-2 text-blue-700">
+                    <CheckCircle2 className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">
+                      {UI.priorityHint}
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-slate-500">
+                      {UI.applyExistingHint}
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-slate-500">
+                      {UI.overwriteHint}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
               <div className="space-y-2">
                 <Label className="text-sm font-semibold text-slate-900">
                   {UI.field}
                 </Label>
                 <Select
                   value={draft.conditionField}
-                  onValueChange={(value) =>
+                  disabled={isConstructorLoading || !fieldOptions.length}
+                  onValueChange={(value) => {
+                    const nextField = value as ConditionField;
+                    setPreviewItems([]);
+                    setPreviewTotal(0);
+                    setPreviewError(null);
+                    setLastPreviewSignature(null);
                     setDraft((current) => ({
                       ...current,
-                      conditionField: value as ConditionField,
-                    }))
-                  }
+                      conditionField: nextField,
+                      conditionOperator: getDefaultOperatorForField(nextField),
+                      conditionValue: "",
+                    }));
+                  }}
                 >
                   <SelectTrigger className="h-12 rounded-2xl border-slate-200 bg-white">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {CONDITION_FIELDS.map((field) => (
+                    {fieldOptions.map((field) => (
                       <SelectItem key={field.value} value={field.value}>
                         {field.label}
                       </SelectItem>
@@ -939,6 +1678,7 @@ export default function AutomationRulesScreen() {
                   </Label>
                   <Select
                     value={draft.conditionOperator}
+                    disabled={isConstructorLoading || !allowedOperators.length}
                     onValueChange={(value) =>
                       setDraft((current) => ({
                         ...current,
@@ -950,7 +1690,7 @@ export default function AutomationRulesScreen() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {OPERATORS.map((operator) => (
+                      {allowedOperators.map((operator) => (
                         <SelectItem key={operator.value} value={operator.value}>
                           {operator.label}
                         </SelectItem>
@@ -958,6 +1698,7 @@ export default function AutomationRulesScreen() {
                     </SelectContent>
                   </Select>
                 </div>
+
                 <div className="space-y-2">
                   <Label className="text-sm font-semibold text-slate-900">
                     {UI.priority}
@@ -969,7 +1710,10 @@ export default function AutomationRulesScreen() {
                     onChange={(event) =>
                       setDraft((current) => ({
                         ...current,
-                        priority: Number(event.target.value),
+                        priority:
+                          event.target.value === ""
+                            ? 0
+                            : Number(event.target.value),
                       }))
                     }
                     className="h-12 rounded-2xl border-slate-200 bg-white"
@@ -979,19 +1723,81 @@ export default function AutomationRulesScreen() {
 
               <div className="space-y-2">
                 <Label className="text-sm font-semibold text-slate-900">
-                  {UI.conditionText}
+                  {draft.conditionField === "contractor_id"
+                    ? UI.contractor
+                    : draft.conditionField === "payment_amount"
+                      ? UI.amount
+                      : UI.paymentPurpose}
                 </Label>
-                <Input
-                  value={draft.conditionValue}
-                  onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      conditionValue: event.target.value,
-                    }))
-                  }
-                  placeholder="OZON"
-                  className="h-12 rounded-2xl border-slate-200 bg-white"
-                />
+
+                {draft.conditionField === "contractor_id" ? (
+                  isContractorsLoading && !contractorOptions.length ? (
+                    <div className="flex h-12 items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-500">
+                      <LoaderCircle className="h-4 w-4 animate-spin" />
+                      {UI.loadingContractors}
+                    </div>
+                  ) : contractorError && !contractorOptions.length ? (
+                    <div className="space-y-3 rounded-[18px] border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                      <p>{contractorError}</p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => void ensureContractorsLoaded(true)}
+                        className="h-8 rounded-xl border-amber-300 bg-white px-3 text-amber-900 hover:bg-amber-100"
+                      >
+                        {UI.retry}
+                      </Button>
+                    </div>
+                  ) : (
+                    <SelectSearch
+                      options={contractorOptionsForSelect}
+                      value={draft.conditionValue}
+                      onValueChange={(value) =>
+                        setDraft((current) => ({
+                          ...current,
+                          conditionValue: value,
+                        }))
+                      }
+                      placeholder={UI.contractorSelectPlaceholder}
+                      emptyText={UI.contractorEmpty}
+                      searchPlaceholder={UI.contractorSearchPlaceholder}
+                      className="h-12 rounded-2xl border-slate-200 bg-white"
+                      contentClassName="w-full"
+                    />
+                  )
+                ) : draft.conditionField === "payment_amount" ? (
+                  <Input
+                    type="text"
+                    inputMode="decimal"
+                    disabled={isConstructorLoading}
+                    value={draft.conditionValue}
+                    onChange={(event) =>
+                      setDraft((current) => ({
+                        ...current,
+                        conditionValue: event.target.value.replace(
+                          /[^\d,.-\s]/g,
+                          "",
+                        ),
+                      }))
+                    }
+                    placeholder="Например: 100000,50"
+                    className="h-12 rounded-2xl border-slate-200 bg-white"
+                  />
+                ) : (
+                  <Input
+                    value={draft.conditionValue}
+                    disabled={isConstructorLoading}
+                    onChange={(event) =>
+                      setDraft((current) => ({
+                        ...current,
+                        conditionValue: event.target.value,
+                      }))
+                    }
+                    placeholder={UI.textInputPlaceholder}
+                    className="h-12 rounded-2xl border-slate-200 bg-white"
+                  />
+                )}
               </div>
 
               <div className="space-y-2">
@@ -1000,6 +1806,7 @@ export default function AutomationRulesScreen() {
                 </Label>
                 <Select
                   value={draft.actionType}
+                  disabled={isConstructorLoading || !actionOptions.length}
                   onValueChange={(value) =>
                     setDraft((current) => ({
                       ...current,
@@ -1011,7 +1818,7 @@ export default function AutomationRulesScreen() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {ACTIONS.map((action) => (
+                    {actionOptions.map((action) => (
                       <SelectItem key={action.value} value={action.value}>
                         {action.label}
                       </SelectItem>
@@ -1055,7 +1862,7 @@ export default function AutomationRulesScreen() {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => void loadDdsOptions()}
+                      onClick={() => void loadConstructorData()}
                       className="h-8 rounded-xl border-amber-300 bg-white px-3 text-amber-900 hover:bg-amber-100"
                     >
                       {UI.retry}
@@ -1094,33 +1901,66 @@ export default function AutomationRulesScreen() {
                 />
               </div>
 
-              <div className="flex flex-col gap-3 pt-1 sm:flex-row">
+              <div className="flex flex-col gap-3 pt-1">
                 <Button
-                  onClick={() => void handleSave()}
-                  disabled={isSaving || isDdsLoading || !ddsOptions.length}
-                  className="h-12 flex-1 rounded-2xl font-semibold shadow-[0_18px_34px_-22px_rgba(37,99,235,0.85)]"
+                  type="button"
+                  variant="outline"
+                  onClick={() => void handlePreview()}
+                  disabled={
+                    isConstructorLoading ||
+                    isPreviewLoading ||
+                    Boolean(previewDisabledReason)
+                  }
+                  className="h-12 rounded-2xl border-slate-200 px-5 font-semibold"
                 >
-                  {isSaving ? (
+                  {isPreviewLoading ? (
                     <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
                   ) : (
-                    <Sparkles className="mr-2 h-4 w-4" />
+                    <Eye className="mr-2 h-4 w-4" />
                   )}
-                  {selectedRule ? UI.save : UI.create}
+                  {UI.previewButton}
                 </Button>
-                {selectedRule ? (
+
+                <div className="flex flex-col gap-3 sm:flex-row">
                   <Button
-                    variant="outline"
-                    onClick={() => void handleDelete()}
-                    disabled={isDeleting}
-                    className="h-12 rounded-2xl border-rose-200 px-5 text-rose-700 hover:bg-rose-50 hover:text-rose-700"
+                    onClick={() => void handleSave()}
+                    disabled={
+                      isSaving ||
+                      isDdsLoading ||
+                      isConstructorLoading ||
+                      !ddsOptions.length
+                    }
+                    className="h-12 flex-1 rounded-2xl font-semibold shadow-[0_18px_34px_-22px_rgba(37,99,235,0.85)]"
                   >
-                    {isDeleting ? (
+                    {isSaving ? (
                       <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
                     ) : (
-                      <Trash2 className="mr-2 h-4 w-4" />
+                      <Sparkles className="mr-2 h-4 w-4" />
                     )}
-                    {UI.delete}
+                    {selectedRule ? UI.save : UI.create}
                   </Button>
+
+                  {selectedRule ? (
+                    <Button
+                      variant="outline"
+                      onClick={() => void handleDelete(selectedRule.id)}
+                      disabled={deletingRuleId === selectedRule.id}
+                      className="h-12 rounded-2xl border-rose-200 px-5 text-rose-700 hover:bg-rose-50 hover:text-rose-700"
+                    >
+                      {deletingRuleId === selectedRule.id ? (
+                        <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        <Trash2 className="mr-2 h-4 w-4" />
+                      )}
+                      {UI.delete}
+                    </Button>
+                  ) : null}
+                </div>
+
+                {previewDisabledReason ? (
+                  <p className="text-xs leading-5 text-slate-500">
+                    {previewDisabledReason}
+                  </p>
                 ) : null}
               </div>
             </div>
@@ -1130,4 +1970,3 @@ export default function AutomationRulesScreen() {
     </div>
   );
 }
-

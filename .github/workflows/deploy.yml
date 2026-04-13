@@ -1,0 +1,74 @@
+name: Deploy to VPS
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: true
+
+env:
+  SSH_HOST: 185.250.46.251
+  SSH_PORT: 22
+  SSH_USER: root
+  APP_DIR: /var/www/fincontrol-business
+  SERVICE_NAME: fincontrol-business
+  RELEASE_ARCHIVE: /tmp/fincontrol-business-release.tgz
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build release archive
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          tar \
+            --exclude-vcs \
+            --exclude=node_modules \
+            --exclude=.next \
+            --exclude=coverage \
+            --exclude=.github \
+            --exclude=.env.local \
+            --exclude='.env*.local' \
+            -czf release.tgz .
+
+      - name: Configure SSH
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          install -m 700 -d ~/.ssh
+          printf '%s' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Upload release archive
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          scp -i ~/.ssh/id_ed25519 -P "$SSH_PORT" \
+            release.tgz "$SSH_USER@$SSH_HOST:$RELEASE_ARCHIVE"
+
+      - name: Run deployment
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ssh -i ~/.ssh/id_ed25519 -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
+            "APP_DIR='$APP_DIR' SERVICE_NAME='$SERVICE_NAME' RELEASE_ARCHIVE='$RELEASE_ARCHIVE' bash -s" \
+            < deploy/remote-deploy.sh

@@ -21,6 +21,7 @@ const Table = React.forwardRef<
   React.useImperativeHandle(ref, () => tableRef.current!);
 
   const shouldFillHeight = className?.includes("table-fill-height");
+  const shouldPreserveNaturalWidth = className?.includes("table-natural-width");
 
   const calculateAvailableHeight = React.useCallback(() => {
     if (!shouldFillHeight || !containerRef.current) return;
@@ -166,9 +167,12 @@ const Table = React.forwardRef<
     };
   }, [shouldShowSyncedTopScrollbar]);
 
-  const resolvedMinWidth = tableWidth > 0 || containerWidth > 0
-    ? Math.max(tableWidth, containerWidth)
-    : undefined;
+  const resolvedMinWidth =
+    shouldPreserveNaturalWidth
+      ? undefined
+      : tableWidth > 0 || containerWidth > 0
+        ? Math.max(tableWidth, containerWidth)
+        : undefined;
 
   return (
     <div
@@ -200,7 +204,9 @@ const Table = React.forwardRef<
         <table
           ref={tableRef}
           className={cn("min-w-full caption-bottom text-sm", className)}
-          style={resolvedMinWidth ? { ...style, minWidth: resolvedMinWidth } : style}
+          style={
+            resolvedMinWidth ? { ...style, minWidth: resolvedMinWidth } : style
+          }
           {...props}
         />
       </div>

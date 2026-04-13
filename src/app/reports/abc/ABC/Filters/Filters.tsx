@@ -254,12 +254,12 @@ export default function Filters({
             />
           </div>
 
-          <div className="grid gap-4 2xl:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="grid gap-4 2xl:grid-cols-[minmax(0,1fr)_380px]">
             <FormField
               control={form.control}
               name="reportType"
               render={({ field }) => (
-                <FormItem className="rounded-[24px] border border-slate-200 bg-slate-50/80 p-4 shadow-sm">
+                <FormItem className="h-full rounded-[24px] border border-slate-200 bg-slate-50/80 p-4 shadow-sm 2xl:min-h-[184px]">
                   <FormLabel className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
                     Тип отчета
                   </FormLabel>
@@ -290,7 +290,7 @@ export default function Filters({
               control={form.control}
               name="isUnit"
               render={({ field }) => (
-                <FormItem className="flex h-full flex-col justify-between rounded-[24px] border border-slate-200 bg-[linear-gradient(135deg,rgba(248,250,252,1),rgba(239,246,255,0.92))] p-4 shadow-sm">
+                <FormItem className="flex h-full flex-col gap-4 rounded-[24px] border border-slate-200 bg-[linear-gradient(135deg,rgba(248,250,252,1),rgba(239,246,255,0.92))] p-4 shadow-sm 2xl:min-h-[184px]">
                   <div className="flex items-start gap-3">
                     <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white shadow-sm">
                       <Sparkles className="h-4 w-4 text-blue-600" />
@@ -306,12 +306,12 @@ export default function Filters({
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white px-4 py-3">
-                    <div>
+                  <div className="mt-auto grid gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                    <div className="min-w-0">
                       <div className="text-sm font-medium text-slate-900">
                         Учитывать поштучную детализацию
                       </div>
-                      <div className="text-xs text-slate-500">
+                      <div className="mt-1 text-xs leading-5 text-slate-500">
                         Подходит для более детального анализа карточек товара.
                       </div>
                     </div>
@@ -321,7 +321,7 @@ export default function Filters({
                       onCheckedChange={(checked) =>
                         field.onChange(Boolean(checked))
                       }
-                      className="h-5 w-5 rounded-md"
+                      className="h-5 w-5 shrink-0 rounded-md"
                     />
                   </div>
                 </FormItem>

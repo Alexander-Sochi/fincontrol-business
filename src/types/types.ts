@@ -1,4 +1,4 @@
-import { statusData } from "@/app/data-input/journal/TransactionLog/TransactionLog";
+﻿import { statusData } from "@/app/data-input/journal/TransactionLog/TransactionLog";
 
 /* ---------------------------- Пользователи ---------------------------- */
 export interface UserWithLicense extends User {
@@ -48,6 +48,8 @@ export interface AccountInformationsData {
   remainder: number;
   balanceDate: string;
   isDeleted: boolean;
+  balanceFromDdsReportChangedAt?: string | number | null;
+  lastBalanceChangedAt?: string | number | null;
 }
 
 export interface AccountInformationsDataModifySate

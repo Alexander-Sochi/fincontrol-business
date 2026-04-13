@@ -1,5 +1,15 @@
 import { toast } from "sonner";
 
+const formatDateOnly = (value: string | Date) => {
+  const date = value instanceof Date ? value : new Date(value);
+
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
+
 export const fetchDDSData = async () => {
   try {
     const res = await fetch("/api/dds", {
@@ -24,8 +34,8 @@ export const fetchDDSData = async () => {
 
 export const fetchDDSDataWithDate = async (dateFrom: string, dateTo: string) => {
   try {
-    const formattedDateFrom = new Date(dateFrom).toISOString().slice(0, 10);
-    const formattedDateTo = new Date(dateTo).toISOString().slice(0, 10);
+    const formattedDateFrom = formatDateOnly(dateFrom);
+    const formattedDateTo = formatDateOnly(dateTo);
 
     const res = await fetch(`/api/dds/GetDate/${formattedDateFrom}/${formattedDateTo}`, {
       method: "GET",

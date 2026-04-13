@@ -4,6 +4,7 @@ import { z } from "zod";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CalendarRange, Scale } from "lucide-react";
+
 import {
   Select,
   SelectTrigger,
@@ -18,11 +19,14 @@ import {
   AccordionContent,
 } from "@/components/ui/accordion";
 import DateRangeFilter from "@/components/DateRange/DateRangeMonthFilter";
+import type { ProfitAndLossReportMethod } from "@/lib/ai/types";
+
+const REPORT_METHODS = ["cash", "accrual", "wildberries"] as const;
 
 const schema = z.object({
   dateFrom: z.date().nullable(),
   dateTo: z.date().nullable(),
-  reportType: z.enum(["cash", "accrual"]).default("cash"),
+  reportType: z.enum(REPORT_METHODS).default("cash"),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -31,7 +35,7 @@ interface PeriodSelectorProps {
   onSubmit: (period: {
     dateFrom: Date;
     dateTo: Date;
-    reportType: "cash" | "accrual";
+    reportType: ProfitAndLossReportMethod;
   }) => void;
 }
 
@@ -51,7 +55,9 @@ export function PeriodSelector({ onSubmit }: PeriodSelectorProps) {
   });
 
   const handleDateRangeChange = (from: Date | null, to: Date | null) => {
-    if (!from || !to) return;
+    if (!from || !to) {
+      return;
+    }
 
     form.setValue("dateFrom", from);
     form.setValue("dateTo", to);
@@ -78,10 +84,10 @@ export function PeriodSelector({ onSubmit }: PeriodSelectorProps) {
             </div>
             <div>
               <div className="text-[13px] font-semibold text-slate-900">
-                Период и метод отчета
+                Период и источник отчета
               </div>
               <div className="text-[11px] text-slate-500">
-                Выберите диапазон месяцев и способ расчета PnL
+                Сначала выберите метод расчета, затем укажите диапазон месяцев.
               </div>
             </div>
           </div>
@@ -89,10 +95,8 @@ export function PeriodSelector({ onSubmit }: PeriodSelectorProps) {
 
         <AccordionContent className="px-0.5 pb-1.5">
           <div className="rounded-[18px] bg-slate-50/80 p-2.5 md:p-3">
-            <div className="space-y-3 rounded-[18px] border border-slate-200/70 bg-white p-3 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.25)]">
-              <DateRangeFilter onDateRangeChange={handleDateRangeChange} />
-
-              <div className="flex flex-col gap-2.5 rounded-xl border border-slate-200 bg-slate-50/80 p-3 2xl:flex-row 2xl:items-center 2xl:justify-between">
+            <div className="grid gap-3 rounded-[18px] border border-slate-200/70 bg-white p-3 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.25)] xl:grid-cols-[320px_minmax(0,1fr)] xl:items-stretch">
+              <div className="flex h-full flex-col rounded-[18px] border border-slate-200 bg-slate-50/80 p-3">
                 <div className="flex items-center gap-3">
                   <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white shadow-sm">
                     <Scale className="h-3.5 w-3.5 text-slate-700" />
@@ -102,31 +106,56 @@ export function PeriodSelector({ onSubmit }: PeriodSelectorProps) {
                       Метод расчета
                     </div>
                     <div className="text-[11px] text-slate-500">
-                      Переключение между кассовым методом и начислением
+                      Выберите источник и способ расчета отчета.
                     </div>
                   </div>
                 </div>
 
-                <Select
-                  value={reportType}
-                  onValueChange={(value: "cash" | "accrual") => {
-                    form.setValue("reportType", value);
+                <div className="mt-3 xl:mt-4 xl:pt-[22px]">
+                  <Select
+                    value={reportType}
+                    onValueChange={(value) => {
+                      const nextValue = value as ProfitAndLossReportMethod;
+                      form.setValue("reportType", nextValue);
 
-                    const { dateFrom, dateTo } = form.getValues();
-                    if (dateFrom && dateTo) {
-                      onSubmit({ dateFrom, dateTo, reportType: value });
-                    }
-                  }}
-                >
-                  <SelectTrigger className="h-[38px] w-full rounded-xl border-slate-200 bg-white text-[12px] 2xl:w-[220px]">
-                    <SelectValue />
-                  </SelectTrigger>
+                      const { dateFrom, dateTo } = form.getValues();
+                      if (dateFrom && dateTo) {
+                        onSubmit({ dateFrom, dateTo, reportType: nextValue });
+                      }
+                    }}
+                  >
+                    <SelectTrigger className="h-[38px] w-full rounded-xl border-slate-200 bg-white text-[12px]">
+                      <SelectValue />
+                    </SelectTrigger>
 
-                  <SelectContent>
-                    <SelectItem value="cash">Кассовый метод</SelectItem>
-                    <SelectItem value="accrual">Метод начисления</SelectItem>
-                  </SelectContent>
-                </Select>
+                    <SelectContent>
+                      <SelectItem value="cash">Кассовый метод</SelectItem>
+                      <SelectItem value="accrual">Метод начисления</SelectItem>
+                      <SelectItem value="wildberries">Wildberries</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="rounded-[18px] border border-slate-200 bg-slate-50/60 p-3">
+                <div className="mb-2 flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white shadow-sm">
+                    <CalendarRange className="h-3.5 w-3.5 text-blue-600" />
+                  </div>
+                  <div>
+                    <div className="text-[13px] font-semibold text-slate-900">
+                      Период отчета
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      После выбора метода укажите диапазон месяцев.
+                    </div>
+                  </div>
+                </div>
+
+                <DateRangeFilter
+                  onDateRangeChange={handleDateRangeChange}
+                  compactControls
+                />
               </div>
             </div>
           </div>

@@ -1,37 +1,128 @@
-"use client";
+import ApiKeysSettingsScreen from "./ApiKeysSettingsScreen";
+import { cookies } from "next/headers";
 
-import { notFound } from 'next/navigation';
-export default function ApiKeys() {
-  
-   notFound();
+import { COOKIE_NAMES } from "@/lib/cookieNames";
+import type { ApiKeysDataOzon, ApiKeysDataWb } from "@/types/types";
 
-  // return (
-  //   <div className="pt-14 space-y-16">
-  //     {/* ===== Заголовок страницы ===== */}
-  //     <motion.div
-  //       initial={{ opacity: 0, y: -12 }}
-  //       animate={{ opacity: 1, y: 0 }}
-  //       transition={{ duration: 0.4 }}
-  //       className="flex justify-center"
-  //     >
-  //       <Card className="w-full max-w-4xl rounded-3xl bg-gradient-to-br from-white to-gray-50 px-12 py-10 text-center shadow-sm border">
-  //         <Heading text="🔐 Доступы к маркетплейсам" headingLvl={2} />
-  //         <p className="mt-4 text-sm md:text-base text-muted-foreground">
-  //           Управление API-ключами и токенами для интеграций с Wildberries и Ozon
-  //         </p>
-  //       </Card>
-  //     </motion.div>
+export const dynamic = "force-dynamic";
 
-  //     {/* ===== Контент ===== */}
-  //     <motion.div
-  //       initial={{ opacity: 0, y: 12 }}
-  //       animate={{ opacity: 1, y: 0 }}
-  //       transition={{ duration: 0.4, delay: 0.1 }}
-  //       className="space-y-14"
-  //     >
-  //       <AllApiKeys />
-  //     </motion.div>
-  //   </div>
-  // );
+function normalizeWildberriesPayload(payload: unknown): ApiKeysDataWb | null {
+  const rawItems = Array.isArray(payload) ? payload : payload ? [payload] : [];
+
+  for (const item of rawItems) {
+    if (!item || typeof item !== "object") {
+      continue;
+    }
+
+    const candidate = item as Partial<ApiKeysDataWb> & { id?: string | number };
+
+    if (candidate.isDeleted) {
+      continue;
+    }
+
+    return {
+      id: String(candidate.id ?? ""),
+      name: typeof candidate.name === "string" ? candidate.name : "",
+      token: typeof candidate.token === "string" ? candidate.token : "",
+      expiryDate:
+        typeof candidate.expiryDate === "string" ? candidate.expiryDate : null,
+      isDeleted: Boolean(candidate.isDeleted),
+    };
+  }
+
+  return null;
 }
 
+function normalizeOzonPayload(payload: unknown): ApiKeysDataOzon | null {
+  const rawItems = Array.isArray(payload) ? payload : payload ? [payload] : [];
+
+  for (const item of rawItems) {
+    if (!item || typeof item !== "object") {
+      continue;
+    }
+
+    const candidate = item as
+      | (Partial<ApiKeysDataOzon> & {
+          id?: string | number;
+          client_id?: string;
+          apiKey?: string;
+        })
+      | null;
+
+    if (!candidate || candidate.isDeleted) {
+      continue;
+    }
+
+    return {
+      id: String(candidate.id ?? ""),
+      name: typeof candidate.name === "string" ? candidate.name : "",
+      key:
+        typeof candidate.key === "string"
+          ? candidate.key
+          : typeof candidate.apiKey === "string"
+            ? candidate.apiKey
+            : "",
+      clientId:
+        typeof candidate.clientId === "string"
+          ? candidate.clientId
+          : typeof candidate.client_id === "string"
+            ? candidate.client_id
+            : "",
+      isDeleted: Boolean(candidate.isDeleted),
+    };
+  }
+
+  return null;
+}
+
+async function fetchMarketplaceKey<T>(
+  url: string,
+  token: string,
+  normalize: (payload: unknown) => T | null,
+) {
+  try {
+    const response = await fetch(url, {
+      cache: "no-store",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (response.status === 204 || response.status === 404 || !response.ok) {
+      return null;
+    }
+
+    return normalize(await response.json());
+  } catch (error) {
+    console.error("ApiKeysPage initial fetch error:", error);
+    return null;
+  }
+}
+
+export default async function ApiKeysPage() {
+  const token = (await cookies()).get(COOKIE_NAMES.ACCESS)?.value;
+  const backendUrl = process.env.URL_BACK;
+
+  const [initialWildberries, initialOzon] =
+    token && backendUrl
+      ? await Promise.all([
+          fetchMarketplaceKey(
+            `${backendUrl}/finapi/AuthTokensWB/Get`,
+            token,
+            normalizeWildberriesPayload,
+          ),
+          fetchMarketplaceKey(
+            `${backendUrl}/finapi/AuthTokensOzon`,
+            token,
+            normalizeOzonPayload,
+          ),
+        ])
+      : [null, null];
+
+  return (
+    <ApiKeysSettingsScreen
+      initialWildberries={initialWildberries}
+      initialOzon={initialOzon}
+    />
+  );
+}

@@ -495,7 +495,7 @@ export default function TransactionLogTable({
 
     return [
       cellIndex === 0 ? "w-[56px] min-w-[56px]" : "min-w-0",
-      "min-h-[76px] border-y border-amber-200/90 bg-amber-50/45 px-2.5 py-2.5 align-top text-[12px] leading-5 text-slate-800 shadow-[0_10px_24px_-24px_rgba(245,158,11,0.24)]",
+      "min-h-[76px] border-y border-amber-200/90 bg-amber-50/45 px-2.5 py-2.5 align-middle text-[12px] leading-5 text-slate-800 shadow-[0_10px_24px_-24px_rgba(245,158,11,0.24)]",
       firstCell ? "rounded-l-[16px] border-l pl-3" : "",
       !firstCell ? "border-l-0" : "",
       lastCell ? "rounded-r-[16px] border-r pr-3" : "",
@@ -770,6 +770,7 @@ export default function TransactionLogTable({
                         placeholder={columnsHeaders[2]}
                         additionalData={additionalData}
                         hasError={formErrors.accountId}
+                        noAbsolute={true}
                       />
                     </div>
                   </TableCell>
@@ -791,6 +792,7 @@ export default function TransactionLogTable({
                         placeholder={columnsHeaders[3]}
                         additionalData={additionalData}
                         hasError={formErrors.ddsDirectoryId}
+                        noAbsolute={true}
                       />
                     </div>
                   </TableCell>
@@ -812,6 +814,7 @@ export default function TransactionLogTable({
                         placeholder={columnsHeaders[4]}
                         additionalData={additionalData}
                         hasError={formErrors.directionsId}
+                        noAbsolute={true}
                       />
                     </div>
                   </TableCell>
@@ -821,9 +824,9 @@ export default function TransactionLogTable({
                       columns.length,
                     )} ${getDesktopColumnWidthClassName("periodOpu")}`}
                   >
-                    <div className="relative h-full min-h-[68px] w-full">
-                      <div className="flex min-h-[60px] flex-col gap-1.5 px-1 py-1 xl:flex-row xl:items-center">
-                        <div className="relative z-10 flex items-center gap-2 px-2">
+                    <div className="relative flex min-h-10 w-full items-center">
+                      <div className="flex w-full items-center gap-2 px-1">
+                        <div className="relative z-10 flex items-center">
                           <Checkbox
                             id="ignore-period-opu"
                             checked={ignorePeriodOpu}
@@ -832,7 +835,7 @@ export default function TransactionLogTable({
                           />
                         </div>
                         {ignorePeriodOpu ? (
-                          <div className="relative w-full xl:flex-1">
+                          <div className="relative min-w-0 flex-1">
                             <TransactionLogFormDate
                               key={`periodOpu-${addedData.periodOpu}`}
                               id="new"
@@ -871,6 +874,7 @@ export default function TransactionLogTable({
                         onCancel={() => {}}
                         placeholder={columnsHeaders[6]}
                         hasError={formErrors.paymentAmount}
+                        noAbsolute={true}
                       />
                     </div>
                   </TableCell>
@@ -892,6 +896,7 @@ export default function TransactionLogTable({
                         placeholder={columnsHeaders[7]}
                         additionalData={additionalData}
                         hasError={formErrors.taxRateId}
+                        noAbsolute={true}
                       />
                     </div>
                   </TableCell>
@@ -916,6 +921,7 @@ export default function TransactionLogTable({
                         placeholder={columnsHeaders[8]}
                         additionalData={additionalData}
                         hasError={formErrors.contractorsId}
+                        noAbsolute={true}
                       />
                     </div>
                   </TableCell>
@@ -936,6 +942,7 @@ export default function TransactionLogTable({
                         onCancel={() => {}}
                         placeholder={columnsHeaders[9]}
                         hasError={formErrors.whatPayingFor}
+                        noAbsolute={true}
                       />
                     </div>
                   </TableCell>
@@ -955,6 +962,7 @@ export default function TransactionLogTable({
                         }
                         onCancel={() => {}}
                         placeholder={columnsHeaders[10]}
+                        noAbsolute={true}
                       />
                     </div>
                   </TableCell>
@@ -964,7 +972,7 @@ export default function TransactionLogTable({
                       columns.length,
                     )} w-[96px] min-w-[96px]`}
                   >
-                    <div className="flex justify-end gap-2">
+                    <div className="flex min-h-10 items-center justify-end gap-2">
                       <Button
                         variant="ghost"
                         size="icon"

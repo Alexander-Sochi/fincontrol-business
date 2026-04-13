@@ -1,4 +1,4 @@
-﻿import { cookies } from "next/headers";
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 import { COOKIE_NAMES } from "@/lib/cookieNames";
@@ -51,8 +51,7 @@ export const proxyAutomationRulesRequest = async (
     if (!token) {
       return NextResponse.json(
         {
-          error:
-            "\u041d\u0435 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u043e\u0432\u0430\u043d",
+          error: "Не авторизован",
         },
         { status: 401 },
       );
@@ -102,8 +101,7 @@ export const proxyAutomationRulesRequest = async (
     console.error("Automation rules proxy error:", error);
     return NextResponse.json(
       {
-        error:
-          "\u0412\u043d\u0443\u0442\u0440\u0435\u043d\u043d\u044f\u044f \u043e\u0448\u0438\u0431\u043a\u0430 \u0441\u0435\u0440\u0432\u0435\u0440\u0430",
+        error: "Внутренняя ошибка сервера",
       },
       { status: 500 },
     );

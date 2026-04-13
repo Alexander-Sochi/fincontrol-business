@@ -9,6 +9,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { SideBarProvider } from "@/providers/SideBarContext/SideBarContext";
 import MainContainer from "@/components/MainContainer/MainContainer";
 import ScrollToTop from "@/components/Buttons/ScrollToTop/ScrollToTop";
+import PageTransition from "@/components/PageTransition/PageTransition";
 
 const roboto = Roboto({
   subsets: ["cyrillic"],
@@ -18,6 +19,10 @@ const roboto = Roboto({
 export const metadata: Metadata = {
   title: "",
   description: "",
+  icons: {
+    icon: "/icon.svg",
+    shortcut: "/icon.svg",
+  },
 };
 
 export default function RootLayout({
@@ -37,7 +42,7 @@ export default function RootLayout({
             <>
               <Header />
               <main>
-                {children}
+                <PageTransition>{children}</PageTransition>
                 <ScrollToTop />
               </main>
             </>

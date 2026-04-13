@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { TreeTable } from "primereact/treetable";
 import { Column, ColumnBodyOptions } from "primereact/column";
 import { TreeNode } from "primereact/treenode";
@@ -29,6 +35,8 @@ import {
 import "./DDS.css";
 import Loader from "@/components/LoaderForTables/Loader";
 import AccordionFilters from "@/components/AccordionFilters/AccordionFilters";
+import DDSReportEmptyState from "./DDSReportEmptyState";
+import { getDefaultDDSYearRange, hasDDSReportData } from "./ddsReportHelpers";
 
 type TreeNodeData = {
   expense: string;
@@ -75,6 +83,9 @@ const ACTIVITY_LABELS: ActivityLabels = {
   personalIncomeExpenses: "Личные доходы/расходы",
   endPeriod: "Деньги на конец периода",
 };
+
+const ARTICLE_COLUMN_WIDTH = 260;
+const VALUE_COLUMN_WIDTH = 156;
 
 const createMonthsMap = (data: DDSData): Map<string, Set<number>> => {
   const monthsMap = new Map<string, Set<number>>();
@@ -331,7 +342,11 @@ const createTreeNodes = (
         "typeOfPayment_1" in activity &&
         "typeOfPayment_2" in activity
       ) {
-        return createActivityNode(activityKey, activity as ActivityData, months);
+        return createActivityNode(
+          activityKey,
+          activity as ActivityData,
+          months,
+        );
       }
       return null;
     })
@@ -368,6 +383,7 @@ export default function DDSQuarterlyTable({
 }: {
   modeSelector?: ReactNode;
 }) {
+  const defaultDateRange = useMemo(() => getDefaultDDSYearRange(), []);
   const [ddsData, setDDSData] = useState<DDSData | null>(null);
   const [isLoading, setLoading] = useState<boolean>(true);
   const [additionalData, setAdditionalData] = useState<
@@ -376,16 +392,7 @@ export default function DDSQuarterlyTable({
   const [dateRange, setDateRange] = useState<{
     dateFrom: Date | null;
     dateTo: Date | null;
-  }>(() => {
-    const today = new Date();
-    const oneYearAgo = new Date();
-    oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
-
-    return {
-      dateFrom: oneYearAgo,
-      dateTo: today,
-    };
-  });
+  }>(defaultDateRange);
   const [filters, setFilters] = useState<DDSFilters>({
     accountId: null,
     month: null,
@@ -504,7 +511,7 @@ export default function DDSQuarterlyTable({
     const value = (rowData.data as TreeNodeData)[options.field];
     if (value === undefined || value === null) return null;
     if (value === "-") {
-      return <span className="text-[12px] text-slate-200">—</span>;
+      return <span className="text-[12px] text-slate-200">-</span>;
     }
 
     const keyStr = String(rowData.key);
@@ -560,7 +567,9 @@ export default function DDSQuarterlyTable({
         : isMainActivity
           ? "text-slate-900"
           : "text-slate-400";
-    const formatted = formatCurrency(parsedValue).split("₽")[0].trim();
+    const formatted = formatCurrency(parsedValue)
+      .replace(/[^\d\s,.-]/g, "")
+      .trim();
 
     return (
       <span
@@ -572,12 +581,16 @@ export default function DDSQuarterlyTable({
     );
   };
 
-  if (!ddsData) return null;
-
-  const monthsMap = createMonthsMap(ddsData);
+  const monthsMap = ddsData
+    ? createMonthsMap(ddsData)
+    : new Map<string, Set<number>>();
   const months = sortMonths(Array.from(monthsMap.keys()));
-  const nodes = createTreeNodes(ddsData, months, accounts);
-  const tableMinWidth = Math.max(860, 320 + months.length * 112);
+  const nodes = ddsData ? createTreeNodes(ddsData, months, accounts) : [];
+  const hasReportData = hasDDSReportData(ddsData);
+  const tableWidth = ARTICLE_COLUMN_WIDTH + months.length * VALUE_COLUMN_WIDTH;
+  const treeTableStyle: CSSProperties = {
+    ["--dds-table-width" as string]: `${tableWidth}px`,
+  };
 
   return (
     <Card className="overflow-hidden rounded-[24px] border border-slate-200/70 bg-white/90 shadow-[0_24px_70px_-38px_rgba(15,23,42,0.28)]">
@@ -590,7 +603,10 @@ export default function DDSQuarterlyTable({
                 : "xl:grid-cols-2 2xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.95fr)]"
             } 2xl:items-stretch`}
           >
-            <DateRangeYearFilter onDateRangeChange={handleDateRangeChange} />
+            <DateRangeYearFilter
+              onDateRangeChange={handleDateRangeChange}
+              initialRange={defaultDateRange}
+            />
             <Filters
               onFiltersChange={handleFiltersChange}
               additionalData={additionalData}
@@ -607,15 +623,15 @@ export default function DDSQuarterlyTable({
             <div className="space-y-2">
               <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700">
                 <BarChart3 className="h-3.5 w-3.5" />
-                Структура ДДС
+                Квартальный ДДС
               </div>
               <div>
                 <h3 className="text-[17px] font-semibold text-slate-900 md:text-lg">
-                  Квартальная таблица движения денег
+                  Квартальная детализация движения денег
                 </h3>
                 <p className="mt-1 max-w-3xl text-[12px] leading-5 text-slate-500">
-                  Сверяйте денежный поток поквартально, раскрывайте статьи и
-                  держите обзор на одном экране ноутбука.
+                  Поквартально оценивайте движение денег, сравнивайте срезы по
+                  статьям и быстрее находите изменения в финансовом контуре.
                 </p>
               </div>
             </div>
@@ -627,23 +643,25 @@ export default function DDSQuarterlyTable({
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm">
                 <Layers className="h-3 w-3" />
-                Квартальный режим
+                Квартальный срез
               </span>
-              <button
-                onClick={() => {
-                  const allKeys = getAllKeys(nodes);
-                  const isExpanded = Object.keys(expandedKeys).length > 0;
-                  setExpandedKeys(isExpanded ? {} : allKeys);
-                }}
-                className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm transition hover:border-slate-300 hover:text-slate-900"
-              >
+              {hasReportData ? (
+                <button
+                  onClick={() => {
+                    const allKeys = getAllKeys(nodes);
+                    const isExpanded = Object.keys(expandedKeys).length > 0;
+                    setExpandedKeys(isExpanded ? {} : allKeys);
+                  }}
+                  className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm transition hover:border-slate-300 hover:text-slate-900"
+                >
                 <span className="text-[10px] text-slate-400">
-                  {Object.keys(expandedKeys).length === 0 ? "▼" : "▲"}
+                  {Object.keys(expandedKeys).length === 0 ? "v" : "^"}
                 </span>
                 {Object.keys(expandedKeys).length === 0
-                  ? "Развернуть все"
-                  : "Свернуть все"}
-              </button>
+                  ? "Развернуть всё"
+                  : "Свернуть всё"}
+                </button>
+              ) : null}
             </div>
           </div>
         </div>
@@ -654,6 +672,10 @@ export default function DDSQuarterlyTable({
               <Loader />
             </div>
           </div>
+        ) : !hasReportData ? (
+          <div className="bg-gradient-to-b from-slate-50 to-white p-2.5 md:p-3">
+            <DDSReportEmptyState />
+          </div>
         ) : (
           <div className="bg-gradient-to-b from-slate-50 to-white p-2.5 md:p-3">
             <div className="table-scroll-shell overflow-x-auto rounded-[20px] border border-slate-200/80 bg-white/90 p-1.5 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.3)]">
@@ -663,14 +685,27 @@ export default function DDSQuarterlyTable({
                 expandedKeys={expandedKeys}
                 onToggle={(e) => setExpandedKeys(e.value)}
                 scrollable
-                tableStyle={{ minWidth: `${tableMinWidth}px` }}
+                style={treeTableStyle}
+                tableStyle={{
+                  minWidth: `${tableWidth}px`,
+                  tableLayout: "fixed",
+                }}
                 className="dds-treetable-compact dds-report-table"
               >
                 <Column
                   field="expense"
-                  header="Статьи"
+                  header="СТАТЬИ"
                   expander
-                  style={{ width: "260px" }}
+                  headerStyle={{
+                    width: `${ARTICLE_COLUMN_WIDTH}px`,
+                    minWidth: `${ARTICLE_COLUMN_WIDTH}px`,
+                    maxWidth: `${ARTICLE_COLUMN_WIDTH}px`,
+                  }}
+                  bodyStyle={{
+                    width: `${ARTICLE_COLUMN_WIDTH}px`,
+                    minWidth: `${ARTICLE_COLUMN_WIDTH}px`,
+                    maxWidth: `${ARTICLE_COLUMN_WIDTH}px`,
+                  }}
                   body={valueTemplate}
                   headerClassName="bg-slate-50/5 py-3 text-[11px] font-black uppercase tracking-[0.18em] text-slate-300"
                 />
@@ -679,7 +714,16 @@ export default function DDSQuarterlyTable({
                     key={col}
                     field={col}
                     header={formatMonthDisplay(col).toUpperCase()}
-                    style={{ width: "112px" }}
+                    headerStyle={{
+                      width: `${VALUE_COLUMN_WIDTH}px`,
+                      minWidth: `${VALUE_COLUMN_WIDTH}px`,
+                      maxWidth: `${VALUE_COLUMN_WIDTH}px`,
+                    }}
+                    bodyStyle={{
+                      width: `${VALUE_COLUMN_WIDTH}px`,
+                      minWidth: `${VALUE_COLUMN_WIDTH}px`,
+                      maxWidth: `${VALUE_COLUMN_WIDTH}px`,
+                    }}
                     body={valueTemplate}
                     headerClassName="bg-slate-50/5 py-3 text-right text-[11px] font-black uppercase tracking-[0.18em] text-slate-300"
                   />

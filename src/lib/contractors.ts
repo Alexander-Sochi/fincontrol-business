@@ -1,4 +1,4 @@
-import { ContractorData, ContractorDataModifyState } from "@/types/types";
+﻿import { ContractorData, ContractorDataModifyState } from "@/types/types";
 import { toast } from "sonner";
 import { Guid } from "guid-typescript";
 
@@ -20,12 +20,14 @@ export async function fetchContractorsData(): Promise<ContractorData[] | null> {
   }
 }
 
-export async function sendContractorsData(data: ContractorDataModifyState[]): Promise<boolean> {
+export async function sendContractorsData(
+  data: ContractorDataModifyState[],
+): Promise<boolean> {
   try {
-    const dataForPut = data.filter((item) => !item.id.startsWith('TEMP_ID'));
+    const dataForPut = data.filter((item) => !item.id.startsWith("TEMP_ID"));
     const dataForPost = data
-        .filter(item => item.id.startsWith('TEMP_ID'))
-        .map((item) => ({ ...item, id: Guid.create().toString() }));
+      .filter((item) => item.id.startsWith("TEMP_ID"))
+      .map((item) => ({ ...item, id: Guid.create().toString() }));
 
     if (dataForPost.length > 0) {
       const response = await fetch("/api/contractors", {
@@ -36,10 +38,10 @@ export async function sendContractorsData(data: ContractorDataModifyState[]): Pr
       if (!response.ok) {
         throw new Error("Failed to create contractors");
       }
-      
+
       toast.success("Контрагенты успешно созданы!");
     }
-    
+
     if (dataForPut.length > 0) {
       const response = await fetch("/api/contractors", {
         method: "PUT",
@@ -49,7 +51,7 @@ export async function sendContractorsData(data: ContractorDataModifyState[]): Pr
       if (!response.ok) {
         throw new Error("Failed to update contractors");
       }
-      
+
       toast.success("Данные контрагентов успешно обновлены!");
     }
 
@@ -59,7 +61,8 @@ export async function sendContractorsData(data: ContractorDataModifyState[]): Pr
     toast.error("Не удалось сохранить изменения контрагентов");
     return false;
   }
-} 
+}
+
 export async function createContractorByInn(inn: string): Promise<boolean> {
   try {
     const response = await fetch("/api/contractors/by-inn", {

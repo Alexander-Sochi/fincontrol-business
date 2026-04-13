@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -33,15 +34,37 @@ type YearRangeFormValues = z.infer<typeof yearRangeSchema>;
 
 interface DateRangeYearFilterProps {
   onDateRangeChange: (dateFrom: Date | null, dateTo: Date | null) => void;
+  initialRange?: {
+    dateFrom: Date;
+    dateTo: Date;
+  };
 }
 
 export default function DateRangeYearFilter({
   onDateRangeChange,
+  initialRange,
 }: DateRangeYearFilterProps) {
   const form = useForm<YearRangeFormValues>({
     resolver: zodResolver(yearRangeSchema),
     mode: "onChange",
+    defaultValues: initialRange
+      ? {
+          yearFrom: initialRange.dateFrom,
+          yearTo: initialRange.dateTo,
+        }
+      : undefined,
   });
+
+  useEffect(() => {
+    if (!initialRange) {
+      return;
+    }
+
+    form.reset({
+      yearFrom: initialRange.dateFrom,
+      yearTo: initialRange.dateTo,
+    });
+  }, [form, initialRange]);
 
   const yearFromError = form.formState.errors.yearFrom;
   const yearToError = form.formState.errors.yearTo;
@@ -60,6 +83,18 @@ export default function DateRangeYearFilter({
   };
 
   const handleClear = () => {
+    if (initialRange) {
+      const dateFrom = new Date(initialRange.dateFrom);
+      const dateTo = new Date(initialRange.dateTo);
+
+      form.reset({
+        yearFrom: dateFrom,
+        yearTo: dateTo,
+      });
+      onDateRangeChange(dateFrom, dateTo);
+      return;
+    }
+
     form.reset();
     onDateRangeChange(null, null);
   };

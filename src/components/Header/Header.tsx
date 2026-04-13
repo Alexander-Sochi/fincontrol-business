@@ -1,18 +1,44 @@
 "use client";
 
 import Cookies from "js-cookie";
-import { Bell, ChevronDown, LogOut, Menu, Settings } from "lucide-react";
+import {
+  Bell,
+  ChevronDown,
+  LogOut,
+  Menu,
+  Settings,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { PAGES_HEADER } from "../../data/pages";
 import { Button } from "../ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "../ui/popover";
 
+import { whatsNewEntries } from "@/data/whatsNew";
 import { fetchCurrentAccountsBalance } from "@/lib/balances";
 import { COOKIE_NAMES } from "@/lib/cookieNames";
 import { useSideBar } from "@/providers/SideBarContext/SideBarContext";
+import { useNotificationStore } from "@/store/notificationStore";
 import { useStore } from "@/store/store";
+
+const WHATS_NEW_SEEN_STORAGE_KEY = "fincontrol-whats-new-seen-id";
+const QUICK_WHATS_NEW_LIMIT = 3;
+
+const formatNotificationTime = (value: string) =>
+  new Intl.DateTimeFormat("ru-RU", {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(value));
 
 export default function Header() {
   const [, setIsLoading] = useState(true);
@@ -26,7 +52,31 @@ export default function Header() {
 
   const [currentBalance, setCurrentBalance] = useState<number | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [seenWhatsNewId, setSeenWhatsNewId] = useState<string | null>(null);
 
+  const notifications = useNotificationStore((state) => state.items);
+  const clearNotifications = useNotificationStore((state) => state.clearAll);
+  const markAllNotificationsAsRead = useNotificationStore(
+    (state) => state.markAllAsRead,
+  );
+  const removeNotification = useNotificationStore(
+    (state) => state.removeNotification,
+  );
+
+  const latestWhatsNewEntry = whatsNewEntries[0] ?? null;
+  const quickWhatsNewEntries = whatsNewEntries.slice(0, QUICK_WHATS_NEW_LIMIT);
+  const seenWhatsNewIndex = seenWhatsNewId
+    ? whatsNewEntries.findIndex((entry) => entry.id === seenWhatsNewId)
+    : -1;
+  const unreadWhatsNewCount =
+    seenWhatsNewIndex === -1
+      ? whatsNewEntries.length
+      : Math.max(0, seenWhatsNewIndex);
+  const unreadNotificationsCount = notifications.filter(
+    (item) => !item.read,
+  ).length;
+  const totalUnreadCount = unreadNotificationsCount + unreadWhatsNewCount;
   const isAuthPage = pathName === "/login" || pathName === "/register";
 
   useEffect(() => {
@@ -75,6 +125,44 @@ export default function Header() {
       isMounted = false;
     };
   }, [isAuthPage, profileData]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    const storedSeenWhatsNewId = window.localStorage.getItem(
+      WHATS_NEW_SEEN_STORAGE_KEY,
+    );
+
+    if (!storedSeenWhatsNewId) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setSeenWhatsNewId(storedSeenWhatsNewId);
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
+  }, []);
+
+  const handleNotificationsOpenChange = (nextOpen: boolean) => {
+    setNotificationsOpen(nextOpen);
+
+    if (!nextOpen) {
+      return;
+    }
+
+    markAllNotificationsAsRead();
+
+    if (latestWhatsNewEntry && typeof window !== "undefined") {
+      window.localStorage.setItem(
+        WHATS_NEW_SEEN_STORAGE_KEY,
+        latestWhatsNewEntry.id,
+      );
+      setSeenWhatsNewId(latestWhatsNewEntry.id);
+    }
+  };
 
   const handleLogout = async () => {
     removeProfileData();
@@ -129,14 +217,191 @@ export default function Header() {
             </div>
 
             <div className="ml-auto flex items-center gap-2 sm:gap-2.5">
-              <button
-                type="button"
-                className="relative rounded-lg p-1.5 transition hover:bg-slate-100"
-                aria-label="Уведомления"
+              <Popover
+                open={notificationsOpen}
+                onOpenChange={handleNotificationsOpenChange}
               >
-                <Bell size={18} />
-                <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-red-500" />
-              </button>
+                <PopoverTrigger asChild>
+                  <button
+                    type="button"
+                    className="relative rounded-lg p-1.5 transition hover:bg-slate-100"
+                    aria-label="Уведомления"
+                  >
+                    <Bell size={18} />
+
+                    {totalUnreadCount > 0 ? (
+                      <span className="absolute -right-1.5 -top-1.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-4 text-white">
+                        {totalUnreadCount > 9 ? "9+" : totalUnreadCount}
+                      </span>
+                    ) : null}
+                  </button>
+                </PopoverTrigger>
+
+                <PopoverContent
+                  align="end"
+                  sideOffset={10}
+                  className="w-[min(420px,calc(100vw-2rem))] rounded-2xl border border-slate-200 bg-white/95 p-0 shadow-2xl shadow-slate-900/10 backdrop-blur"
+                >
+                  <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-3">
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900">
+                        Обновления и уведомления
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        Сначала новое в платформе, ниже технические сообщения.
+                      </p>
+                    </div>
+
+                    {unreadWhatsNewCount > 0 ? (
+                      <span className="inline-flex shrink-0 items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-700">
+                        {unreadWhatsNewCount > 9 ? "9+" : unreadWhatsNewCount}{" "}
+                        new
+                      </span>
+                    ) : null}
+                  </div>
+
+                  <div className="max-h-[480px] overflow-y-auto overscroll-contain">
+                    <div className="border-b border-slate-100 px-4 py-4">
+                      <div className="mb-3 flex items-start justify-between gap-3">
+                        <div>
+                          <p className="text-sm font-semibold text-slate-900">
+                            Что нового
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            Показываем {quickWhatsNewEntries.length} последних
+                            обновления платформы.
+                          </p>
+                        </div>
+
+                        {latestWhatsNewEntry ? (
+                          <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-500">
+                            {latestWhatsNewEntry.displayDate}
+                          </span>
+                        ) : null}
+                      </div>
+
+                      <div className="space-y-3">
+                        {quickWhatsNewEntries.map((entry, index) => {
+                          const isFresh =
+                            seenWhatsNewIndex === -1
+                              ? true
+                              : index < seenWhatsNewIndex;
+
+                          return (
+                            <Link
+                              key={entry.id}
+                              href={entry.href}
+                              onClick={() => setNotificationsOpen(false)}
+                              className="block rounded-2xl border border-blue-100 bg-[linear-gradient(180deg,rgba(239,246,255,0.85),rgba(255,255,255,0.96))] p-4 transition hover:border-blue-200 hover:shadow-[0_20px_40px_-28px_rgba(59,130,246,0.28)]"
+                            >
+                              <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                  <span className="inline-flex items-center rounded-full border border-blue-200 bg-white/90 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-blue-700">
+                                    {entry.badge}
+                                  </span>
+                                  <p className="mt-2 text-sm font-semibold leading-5 text-slate-900">
+                                    {entry.title}
+                                  </p>
+                                  <p className="mt-2 text-xs leading-5 text-slate-500">
+                                    {entry.bullets[0]}
+                                  </p>
+                                </div>
+
+                                <div className="flex flex-col items-end gap-2">
+                                  {isFresh ? (
+                                    <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-700">
+                                      new
+                                    </span>
+                                  ) : null}
+                                  <Sparkles className="h-4 w-4 text-blue-500" />
+                                </div>
+                              </div>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="px-4 py-4">
+                      <div className="mb-3 flex items-start justify-between gap-3">
+                        <div>
+                          <p className="text-sm font-semibold text-slate-900">
+                            Технические уведомления
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            Здесь сохраняются ошибки из toast-уведомлений.
+                          </p>
+                        </div>
+
+                        {notifications.length > 0 ? (
+                          <button
+                            type="button"
+                            onClick={clearNotifications}
+                            className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+                          >
+                            <Trash2 size={14} />
+                            Очистить
+                          </button>
+                        ) : null}
+                      </div>
+
+                      {notifications.length === 0 ? (
+                        <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 px-4 py-6 text-center">
+                          <p className="text-sm font-medium text-slate-700">
+                            Ошибок пока нет
+                          </p>
+                          <p className="mt-1 text-xs text-slate-500">
+                            Когда система поймает важное сообщение, оно появится
+                            здесь.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-100 bg-white">
+                          {notifications.map((notification) => (
+                            <div
+                              key={notification.id}
+                              className="flex gap-3 px-4 py-3"
+                            >
+                              <div className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-rose-500" />
+
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-start justify-between gap-3">
+                                  <div className="min-w-0">
+                                    <p className="truncate text-sm font-semibold text-slate-900">
+                                      {notification.title}
+                                    </p>
+
+                                    {notification.description ? (
+                                      <p className="mt-1 break-words text-xs leading-5 text-slate-500">
+                                        {notification.description}
+                                      </p>
+                                    ) : null}
+                                  </div>
+
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      removeNotification(notification.id)
+                                    }
+                                    className="rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+                                    aria-label="Удалить уведомление"
+                                  >
+                                    <Trash2 size={14} />
+                                  </button>
+                                </div>
+
+                                <p className="mt-2 text-[11px] font-medium text-slate-400">
+                                  {formatNotificationTime(notification.createdAt)}
+                                </p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
 
               <div className="relative">
                 <button
@@ -155,6 +420,7 @@ export default function Header() {
                   <div className="absolute right-0 mt-2 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
                     <Link
                       href="/settings/profile"
+                      onClick={() => setMenuOpen(false)}
                       className="flex items-center gap-2 px-4 py-3 text-sm transition hover:bg-slate-50"
                     >
                       <Settings size={16} />

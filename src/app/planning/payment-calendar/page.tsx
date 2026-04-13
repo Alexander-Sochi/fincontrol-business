@@ -1,6 +1,13 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Dialog, Transition } from "@headlessui/react";
 import { DateTime } from "luxon";
 import {
@@ -48,7 +55,7 @@ export default function PaymentCalendarPage() {
     [currentDate],
   );
 
-  async function loadInitialData() {
+  const loadInitialData = useCallback(async () => {
     try {
       const [paymentsData, contractorsData, accountsData] = await Promise.all([
         getPayments(),
@@ -62,11 +69,15 @@ export default function PaymentCalendarPage() {
     } catch (error) {
       console.error(error);
     }
-  }
+  }, []);
 
   useEffect(() => {
-    void loadInitialData();
-  }, []);
+    const timer = window.setTimeout(() => {
+      void loadInitialData();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [loadInitialData]);
 
   async function loadPayments() {
     try {
@@ -546,7 +557,7 @@ export default function PaymentCalendarPage() {
 
                             {dayExpense > 0 && (
                               <span className="inline-flex items-center rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 ring-1 ring-rose-100">
-                                − {formatCompactCurrency(dayExpense)}
+                                - {formatCompactCurrency(dayExpense)}
                               </span>
                             )}
                           </div>
@@ -638,7 +649,7 @@ export default function PaymentCalendarPage() {
                                 ? "Платежи по дате"
                                 : editing
                                   ? "Редактирование"
-                                  : "Новая операция"}
+                                  : "Добавить платёж"}
                             </div>
 
                             <Dialog.Title className="text-xl font-semibold">
@@ -673,12 +684,12 @@ export default function PaymentCalendarPage() {
                           <div className="space-y-5">
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                               <MiniSummaryCard
-                                label="Доход"
+                                label="Сальдо"
                                 value={formatCurrency(selectedDayTotals.income)}
                                 tone="emerald"
                               />
                               <MiniSummaryCard
-                                label="Расход"
+                                label="Сальдо"
                                 value={formatCurrency(
                                   selectedDayTotals.expense,
                                 )}
@@ -812,7 +823,7 @@ export default function PaymentCalendarPage() {
                                                 : "text-rose-600",
                                             ].join(" ")}
                                           >
-                                            {isIncome ? "+" : "−"}{" "}
+                                            {isIncome ? "+" : "-"}{" "}
                                             {formatCurrency(
                                               Number(payment.amount || 0),
                                             )}

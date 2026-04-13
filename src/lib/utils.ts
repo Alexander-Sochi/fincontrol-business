@@ -57,6 +57,77 @@ export const formatCurrency = (num?: number | null) => {
   return num.toLocaleString("ru-RU", { style: "currency", currency: "RUB" });
 };
 
+const accountDateFormatter = new Intl.DateTimeFormat("ru-RU", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+});
+
+const accountDateTimeFormatter = new Intl.DateTimeFormat("ru-RU", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+export function formatAccountDateTime(value: unknown) {
+  if (value === null || value === undefined) {
+    return "—";
+  }
+
+  if (typeof value === "string") {
+    const trimmedValue = value.trim();
+
+    if (!trimmedValue) {
+      return "—";
+    }
+
+    const yearMonthMatch = trimmedValue.match(/^(\d{4})-(\d{2})$/);
+
+    if (yearMonthMatch) {
+      const [, year, month] = yearMonthMatch;
+      return `${month}.${year}`;
+    }
+
+    const parsedDate = new Date(trimmedValue);
+
+    if (!Number.isNaN(parsedDate.getTime())) {
+      const hasTimePart =
+        trimmedValue.includes("T") ||
+        / \d{2}:\d{2}/.test(trimmedValue) ||
+        trimmedValue.endsWith("Z");
+
+      return hasTimePart
+        ? accountDateTimeFormatter.format(parsedDate)
+        : accountDateFormatter.format(parsedDate);
+    }
+
+    return trimmedValue;
+  }
+
+  if (typeof value === "number" && Number.isFinite(value)) {
+    const timestamp =
+      value > 1_000_000_000_000
+        ? value
+        : value > 1_000_000_000
+          ? value * 1000
+          : null;
+
+    if (timestamp !== null) {
+      const parsedDate = new Date(timestamp);
+
+      if (!Number.isNaN(parsedDate.getTime())) {
+        return accountDateTimeFormatter.format(parsedDate);
+      }
+    }
+
+    return String(value);
+  }
+
+  return String(value);
+}
+
 /**
  *
  * @description Censoring the account number *********1234

@@ -77,6 +77,10 @@ export const PAGES_SETTINGS = [
     path: PagesPaths["bank-integration"],
   },
   {
+    name: "API-ключи",
+    path: PagesPaths["api-keys"],
+  },
+  {
     name: "Правила автоматизации",
     path: PagesPaths["automation-rules"],
   },

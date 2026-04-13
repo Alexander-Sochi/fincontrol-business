@@ -1,8 +1,10 @@
 ﻿"use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
-import { CalendarRange, Layers } from "lucide-react";
+import { CalendarRange, Layers, Sparkles } from "lucide-react";
 import InstructionsButton from "@/components/Buttons/Instructions/Instructions";
+import { Button } from "@/components/ui/button";
 import {
   ReportHero,
   ReportPill,
@@ -36,6 +38,13 @@ export default function CashFlowPage() {
     () => REPORT_MODE_META[activeButton.value],
     [activeButton.value],
   );
+  const assistantQuery = new URLSearchParams({
+    context: "cash-flow",
+    viewMode:
+      activeButton.value === ButtonsValues.quarterlyCashFlow
+        ? "quarterly"
+        : "monthly",
+  }).toString();
 
   return (
     <div className="space-y-4">
@@ -61,6 +70,19 @@ export default function CashFlowPage() {
           </>
         }
       />
+
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button
+          asChild
+          variant="outline"
+          className="h-10 rounded-2xl border-blue-200 bg-white/80 text-blue-900 shadow-sm hover:bg-blue-50 hover:text-blue-950"
+        >
+          <Link href={`/ai-financier?${assistantQuery}`}>
+            <Sparkles className="mr-2 h-4 w-4" />
+            Спросить AI по ДДС
+          </Link>
+        </Button>
+      </div>
 
       <Section
         activeButton={activeButton}

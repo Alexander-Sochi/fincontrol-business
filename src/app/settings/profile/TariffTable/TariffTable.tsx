@@ -14,23 +14,23 @@ export default function TariffTable() {
       profileData
         ? [
             {
-              name: "Тариф",
+              name: "Текущий тариф",
               value: profileData.LicenseTypeName,
             },
             {
-              name: "Дата начала",
+              name: "Старт лицензии",
               value: new Date(profileData.LicenseDateStart).toLocaleDateString(
                 "ru-RU",
               ),
             },
             {
-              name: "Дата окончания",
+              name: "Действует до",
               value: new Date(profileData.LicenseDateStop).toLocaleDateString(
                 "ru-RU",
               ),
             },
             {
-              name: "Следующий платеж",
+              name: "Следующий платёж",
               value: formatCurrency(profileData.LicensePrice),
             },
           ]

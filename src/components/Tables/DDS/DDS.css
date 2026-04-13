@@ -191,6 +191,29 @@
   min-width: 260px;
 }
 
+.dds-report-table .p-treetable-tbody > tr > td:first-child {
+  white-space: nowrap;
+}
+
+.dds-report-table .p-treetable-tbody > tr > td:first-child .p-treetable-toggler {
+  margin-right: 8px;
+  vertical-align: middle;
+}
+
+.dds-report-table .p-treetable-tbody > tr > td:first-child .p-treetable-toggler + span,
+.dds-report-table .p-treetable-tbody > tr > td:first-child > span {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+
+.dds-report-table .p-treetable-scrollable-header-table,
+.dds-report-table .p-treetable-scrollable-body-table {
+  width: var(--dds-table-width) !important;
+  min-width: var(--dds-table-width) !important;
+  table-layout: fixed;
+}
+
 .pnl-report-table .p-treetable-thead > tr > th:first-child,
 .pnl-report-table .p-treetable-tbody > tr > td:first-child {
   min-width: 280px;
@@ -225,7 +248,7 @@
 
   .pnl-report-table .p-treetable-thead > tr > th:first-child,
   .pnl-report-table .p-treetable-tbody > tr > td:first-child {
-    min-width: 260px;
+    min-width: 240px;
   }
 
   .dds-treetable-compact .p-treetable-tbody > tr > td {

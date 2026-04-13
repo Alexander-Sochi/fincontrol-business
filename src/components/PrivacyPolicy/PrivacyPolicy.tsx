@@ -8,11 +8,20 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
-export default function PrivacyPolicyPopup() {
+type PrivacyPolicyPopupProps = {
+  className?: string;
+};
+
+export default function PrivacyPolicyPopup({
+  className,
+}: PrivacyPolicyPopupProps) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="ghost" className="text-base text-primary">
+        <Button
+          variant="ghost"
+          className={className ?? "text-base text-primary"}
+        >
           Политикой конфиденциальности
         </Button>
       </DialogTrigger>

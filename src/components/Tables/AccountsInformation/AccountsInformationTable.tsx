@@ -18,7 +18,10 @@ import {
 import Loader from "@/components/LoaderForTables/Loader";
 import { Button } from "@/components/ui/button";
 import { Trash, Check, X } from "lucide-react";
-import { censoredAccountNumber, formatCurrency } from "@/lib/utils";
+import {
+  censoredAccountNumber,
+  formatCurrency,
+} from "@/lib/utils";
 import {
   AccountBalanceFormField,
   AccountBalanceFormDate
@@ -63,7 +66,9 @@ export default function TableBalances({
     accountNumber: "",
     balanceDate: new Date().toISOString(),
     remainder: 0,
-    isDeleted: false
+    isDeleted: false,
+    balanceFromDdsReportChangedAt: null,
+    lastBalanceChangedAt: null,
   });
 
   const [formErrors, setFormErrors] = useState<Record<string, boolean>>({});
@@ -73,6 +78,35 @@ export default function TableBalances({
     setEditingRowId(null);
     setEditingField(null);
     onCancelChangeAccount();
+  };
+
+  const formatBackendTextValue = (
+    value: string | number | null | undefined,
+  ) => {
+    if (value === null || value === undefined) {
+      return "—";
+    }
+
+    const normalizedValue = String(value).trim();
+
+    return normalizedValue || "—";
+  };
+
+  const formatDdsReportBalance = (
+    value: string | number | null | undefined,
+  ) => {
+    if (value === null || value === undefined) {
+      return "—";
+    }
+
+    const parsedValue =
+      typeof value === "number"
+        ? value
+        : Number(String(value).replace(",", ".").trim());
+
+    return Number.isFinite(parsedValue)
+      ? formatCurrency(parsedValue)
+      : formatBackendTextValue(value);
   };
 
 const handleAddNewField = (field: string, value: string | number) => {
@@ -158,7 +192,9 @@ const validateForm = () => {
         accountNumber: "",
         balanceDate: new Date().toISOString(),
         remainder: 0,
-        isDeleted: false
+        isDeleted: false,
+        balanceFromDdsReportChangedAt: null,
+        lastBalanceChangedAt: null,
       });
       setFormErrors({});
       setHasUnsavedChanges(false);
@@ -176,7 +212,9 @@ const validateForm = () => {
       accountNumber: "",
       balanceDate: new Date().toISOString(),
       remainder: 0,
-      isDeleted: false
+      isDeleted: false,
+      balanceFromDdsReportChangedAt: null,
+      lastBalanceChangedAt: null,
     });
     setFormErrors({});
     setHasUnsavedChanges(false);
@@ -399,6 +437,34 @@ const validateForm = () => {
             }
           },
           {
+            accessorKey: "lastBalanceChangedAt",
+            header: () => (
+              <span className="block min-w-[180px] whitespace-normal leading-5">
+                Дата изм. баланса из ДДС
+              </span>
+            ),
+            cell: ({ row }) => (
+              <div className="min-w-[180px]">
+                {formatBackendTextValue(row.original.lastBalanceChangedAt)}
+              </div>
+            ),
+          },
+          {
+            accessorKey: "balanceFromDdsReportChangedAt",
+            header: () => (
+              <span className="block min-w-[190px] whitespace-normal leading-5">
+                Дата изм. текущего баланса
+              </span>
+            ),
+            cell: ({ row }) => (
+              <div className="min-w-[190px]">
+                {formatDdsReportBalance(
+                  row.original.balanceFromDdsReportChangedAt
+                )}
+              </div>
+            ),
+          },
+          {
             id: 'actions',
             header: '',
             cell: ({ row }) => {
@@ -420,9 +486,27 @@ const validateForm = () => {
           },
         ];
 
+  const normalizedColumns = columns.map((column) => {
+    if (
+      "accessorKey" in column &&
+      column.accessorKey === "balanceFromDdsReportChangedAt"
+    ) {
+      return {
+        ...column,
+        header: () => (
+          <span className="block min-w-[190px] whitespace-normal leading-5">
+            Баланс счета из отчета ДДС
+          </span>
+        ),
+      };
+    }
+
+    return column;
+  });
+
   const table = useReactTable({
     data,
-    columns,
+    columns: normalizedColumns,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     state: {
@@ -588,6 +672,8 @@ const validateForm = () => {
                   />
                 </div>
               </TableCell>
+              <TableCell className="text-slate-400">—</TableCell>
+              <TableCell className="text-slate-400">—</TableCell>
               <TableCell>
                 <div className="flex justify-end gap-2">
                   <Button

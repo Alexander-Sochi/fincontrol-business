@@ -260,6 +260,15 @@ export default function ABCTable({
     getSortedRowModel: getSortedRowModel(),
   });
 
+  const visibleColumnsKey = useMemo(
+    () =>
+      Object.entries(columnVisibility)
+        .filter(([, isVisible]) => isVisible !== false)
+        .map(([key]) => key)
+        .join("|"),
+    [columnVisibility],
+  );
+
   if (isLoading) {
     return (
       <div className="flex min-h-[320px] items-center justify-center rounded-[24px] border border-slate-200 bg-white">
@@ -282,7 +291,10 @@ export default function ABCTable({
   return (
     <div className="overflow-hidden rounded-[24px] border border-slate-200/80 bg-white shadow-[0_18px_40px_-34px_rgba(15,23,42,0.22)]">
       <div className="overflow-x-auto">
-        <Table className="min-w-max text-sm">
+        <Table
+          key={visibleColumnsKey}
+          className="table-natural-width min-w-max text-sm"
+        >
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow

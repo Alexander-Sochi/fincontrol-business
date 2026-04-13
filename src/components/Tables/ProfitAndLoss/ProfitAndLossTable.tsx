@@ -10,14 +10,23 @@ import { formatCurrency } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import EmptyState from "@/components/EmptyState/EmptyState";
 
-const TOTAL_COLUMN = "Итого";
+interface ReportColumn {
+  field: string;
+  header: string;
+  isTotal?: boolean;
+}
+
+const ARTICLE_COLUMN_WIDTH = 280;
+const TREND_COLUMN_WIDTH = 72;
+const VALUE_COLUMN_WIDTH = 168;
+const TOTAL_COLUMN_WIDTH = 176;
 
 export default function ProfitAndLossTable({
   nodes,
   columns,
 }: {
   nodes: TreeNode[];
-  columns: string[];
+  columns: ReportColumn[];
 }) {
   const [expandedKeys, setExpandedKeys] = useState<{
     [key: string]: boolean;
@@ -28,15 +37,18 @@ export default function ProfitAndLossTable({
     "operatingProfitMargin",
     "netProfitMargin",
   ];
-  const tableMinWidth = Math.max(860, 280 + columns.length * 128);
+  const detailedColumns = columns.filter((column) => !column.isTotal);
+  const tableWidth =
+    ARTICLE_COLUMN_WIDTH +
+    TREND_COLUMN_WIDTH +
+    detailedColumns.length * VALUE_COLUMN_WIDTH +
+    columns.filter((column) => column.isTotal).length * TOTAL_COLUMN_WIDTH;
 
   const SparkChart = ({ rowData }: { rowData: TreeNode }) => {
-    const values = columns
-      .filter((col) => col !== TOTAL_COLUMN)
-      .map((col) => {
-        const val = rowData.data?.[col];
-        return typeof val === "number" ? val : 0;
-      });
+    const values = detailedColumns.map((column) => {
+      const value = rowData.data?.[column.field];
+      return typeof value === "number" ? value : 0;
+    });
 
     if (values.length === 0) return null;
 
@@ -117,7 +129,8 @@ export default function ProfitAndLossTable({
   };
 
   const valueTemplate = (rowData: TreeNode, options: ColumnBodyOptions) => {
-    const value = rowData.data?.[options.field as string];
+    const field = String(options.field ?? "");
+    const value = rowData.data?.[field];
     const numericValue =
       value === undefined || value === null
         ? 0
@@ -140,7 +153,7 @@ export default function ProfitAndLossTable({
       <div
         className={cn(
           textColorClass,
-          "w-full truncate px-2 py-1.5 text-right text-xs tabular-nums 2xl:px-3 2xl:text-[13px]",
+          "w-full truncate px-1.5 py-1.5 text-right text-xs tabular-nums",
         )}
       >
         {formattedValue}
@@ -148,7 +161,7 @@ export default function ProfitAndLossTable({
     );
   };
 
-  const nameTemplate = (rowData: TreeNode) => {
+  const articleTemplate = (rowData: TreeNode) => {
     const level = getNodeLevel(rowData);
     const hasChildren = !!rowData.children?.length;
     const isExpanded = !!expandedKeys[rowData.key as string];
@@ -167,7 +180,7 @@ export default function ProfitAndLossTable({
     return (
       <div
         className={cn(
-          "group flex items-center justify-between gap-3 py-1.5",
+          "group flex items-center justify-between gap-2 py-1.5",
           level === 0 && "pl-2",
           level === 1 && "pl-5",
           level === 2 && "pl-8",
@@ -192,19 +205,25 @@ export default function ProfitAndLossTable({
             )}
           </span>
 
-          <span className="truncate text-[13px] text-slate-600 2xl:text-[14px]">
+          <span className="truncate text-[13px] text-slate-600">
             {rowData.data?.expense}
           </span>
         </div>
-
-        {columns.length > 1 && (
-          <div className="h-[22px] w-[52px] flex-shrink-0 overflow-hidden">
-            <SparkChart rowData={rowData} />
-          </div>
-        )}
       </div>
     );
   };
+
+  const trendTemplate = (rowData: TreeNode) => (
+    <div className="flex items-center justify-center px-1 py-1.5">
+      {detailedColumns.length > 1 ? (
+        <div className="h-[22px] w-[52px] overflow-hidden">
+          <SparkChart rowData={rowData} />
+        </div>
+      ) : (
+        <span className="text-slate-300">-</span>
+      )}
+    </div>
+  );
 
   if (!nodes || nodes.length === 0) {
     return (
@@ -218,37 +237,79 @@ export default function ProfitAndLossTable({
   return (
     <div className="table-scroll-shell overflow-x-auto">
       <TreeTable
-        scrollable
         value={nodes}
         expandedKeys={expandedKeys}
         onToggle={(e) => setExpandedKeys(e.value)}
         rowClassName={rowClassName}
-        tableStyle={{ minWidth: `${tableMinWidth}px` }}
-        className="pnl-report-table w-full min-w-max"
+        tableStyle={{
+          width: `${tableWidth}px`,
+          minWidth: `${tableWidth}px`,
+          tableLayout: "fixed",
+        }}
+        className="pnl-report-table"
       >
         <Column
           field="expense"
-          body={nameTemplate}
-          header={
-            <div className="flex items-center justify-between pl-8 pr-3">
-              <span>Статья</span>
-              {columns.length > 1 && (
-                <span className="w-[52px] text-center text-[10px]">Тренд</span>
-              )}
-            </div>
-          }
-          className="w-[280px] 2xl:w-[320px]"
+          body={articleTemplate}
+          header={<div className="pl-4">Статья</div>}
+          headerStyle={{
+            width: `${ARTICLE_COLUMN_WIDTH}px`,
+            minWidth: `${ARTICLE_COLUMN_WIDTH}px`,
+          }}
+          bodyStyle={{
+            width: `${ARTICLE_COLUMN_WIDTH}px`,
+            minWidth: `${ARTICLE_COLUMN_WIDTH}px`,
+          }}
+          className="w-[280px]"
         />
 
-        {columns.map((col, i) => (
-          <Column
-            key={i}
-            field={col}
-            header={col}
-            body={valueTemplate}
-            className="w-[128px] 2xl:w-[144px]"
-          />
-        ))}
+        <Column
+          field="__trend"
+          body={trendTemplate}
+          header={<div className="text-center">Тренд</div>}
+          headerStyle={{
+            width: `${TREND_COLUMN_WIDTH}px`,
+            minWidth: `${TREND_COLUMN_WIDTH}px`,
+          }}
+          bodyStyle={{
+            width: `${TREND_COLUMN_WIDTH}px`,
+            minWidth: `${TREND_COLUMN_WIDTH}px`,
+          }}
+          className="w-[72px]"
+        />
+
+        {columns.map((column) => {
+          const columnWidth = column.isTotal
+            ? TOTAL_COLUMN_WIDTH
+            : VALUE_COLUMN_WIDTH;
+
+          return (
+            <Column
+              key={column.field}
+              field={column.field}
+              header={
+                <div className="w-full pr-1.5 text-right text-[11px] font-semibold tracking-[0.08em]">
+                  {column.header}
+                </div>
+              }
+              body={valueTemplate}
+              headerStyle={{
+                width: `${columnWidth}px`,
+                minWidth: `${columnWidth}px`,
+                maxWidth: `${columnWidth}px`,
+              }}
+              bodyStyle={{
+                width: `${columnWidth}px`,
+                minWidth: `${columnWidth}px`,
+                maxWidth: `${columnWidth}px`,
+              }}
+              className={cn(
+                "w-[168px] min-w-[168px] max-w-[168px]",
+                column.isTotal && "w-[176px] min-w-[176px] max-w-[176px]",
+              )}
+            />
+          );
+        })}
       </TreeTable>
     </div>
   );

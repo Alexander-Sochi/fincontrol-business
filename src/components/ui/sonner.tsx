@@ -1,10 +1,75 @@
 "use client";
 
+import type { ComponentProps, ReactNode } from "react";
+import { isValidElement } from "react";
 import { useTheme } from "next-themes";
-import { Toaster as Sonner } from "sonner";
-import type { ComponentProps } from "react";
+import { Toaster as Sonner, toast, type ExternalToast } from "sonner";
+
+import { useNotificationStore } from "@/store/notificationStore";
 
 type ToasterProps = ComponentProps<typeof Sonner>;
+
+type PatchedToast = typeof toast & {
+  __fincontrolErrorPatched?: boolean;
+};
+
+const getTextFromNode = (value: ReactNode | Error | unknown): string => {
+  if (value === null || value === undefined) {
+    return "";
+  }
+
+  if (typeof value === "string" || typeof value === "number") {
+    return String(value).trim();
+  }
+
+  if (value instanceof Error) {
+    return value.message.trim();
+  }
+
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => getTextFromNode(item))
+      .filter(Boolean)
+      .join(" ")
+      .trim();
+  }
+
+  if (isValidElement(value)) {
+    return getTextFromNode(
+      (value.props as {
+        children?: ReactNode;
+      }).children,
+    );
+  }
+
+  return "";
+};
+
+const patchErrorToasts = () => {
+  const patchedToast = toast as PatchedToast;
+
+  if (patchedToast.__fincontrolErrorPatched) {
+    return;
+  }
+
+  const originalError = toast.error.bind(toast);
+
+  patchedToast.error = ((message: ReactNode, data?: ExternalToast) => {
+    const title = getTextFromNode(message) || "Ошибка";
+    const description = getTextFromNode(data?.description);
+
+    useNotificationStore.getState().addErrorNotification({
+      title,
+      description: description || undefined,
+    });
+
+    return originalError(message, data);
+  }) as typeof toast.error;
+
+  patchedToast.__fincontrolErrorPatched = true;
+};
+
+patchErrorToasts();
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { resolvedTheme = "dark" } = useTheme();

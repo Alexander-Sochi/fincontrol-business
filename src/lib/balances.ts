@@ -3,6 +3,29 @@ import { toast } from "sonner";
 
 import { AccountInformationsData } from "@/types/types";
 
+const normalizeAccountInformation = (item: unknown): AccountInformationsData => {
+  const record = item as Record<string, unknown>;
+
+  return {
+    ...record,
+    id: String(record.id ?? ""),
+    name: String(record.name ?? ""),
+    bankName: String(record.bankName ?? ""),
+    bic: String(record.bic ?? ""),
+    correspondentAccount: String(record.correspondentAccount ?? ""),
+    accountNumber: String(record.accountNumber ?? ""),
+    remainder: Number(record.remainder ?? 0),
+    balanceDate: String(record.balanceDate ?? ""),
+    isDeleted: Boolean(record.isDeleted),
+    balanceFromDdsReportChangedAt:
+      record.balanceFromDdsReportChangedAt ??
+      record.BalanceFromDdsReportChangedAt ??
+      null,
+    lastBalanceChangedAt:
+      record.lastBalanceChangedAt ?? record.LastBalanceChangedAt ?? null,
+  } as AccountInformationsData;
+};
+
 const toFiniteNumber = (value: unknown): number | null => {
   if (typeof value === "number" && Number.isFinite(value)) {
     return value;
@@ -60,7 +83,12 @@ export const fetchAccountsInformationData = async () => {
     }
 
     const data = await res.json();
-    return data;
+
+    if (!Array.isArray(data)) {
+      return [];
+    }
+
+    return data.map(normalizeAccountInformation);
   } catch (error) {
     toast.error("Не удалось получить данные");
     console.error("fetchAccountBalances error: ", error);
@@ -124,6 +152,8 @@ export const sendAccountsInformationData = async (
         remainder,
         balanceDate,
         isDeleted,
+        balanceFromDdsReportChangedAt,
+        lastBalanceChangedAt,
       }: AccountInformationsData) => {
         const id = Guid.create().toString();
 
@@ -137,6 +167,9 @@ export const sendAccountsInformationData = async (
           remainder,
           balanceDate,
           isDeleted,
+          balanceFromDdsReportChangedAt:
+            balanceFromDdsReportChangedAt ?? null,
+          lastBalanceChangedAt: lastBalanceChangedAt ?? null,
         };
       },
     );

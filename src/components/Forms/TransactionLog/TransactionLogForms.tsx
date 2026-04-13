@@ -137,6 +137,7 @@ export function TransactionLogFormSelect({
   hasError,
   additionalData,
   autoOpen = false,
+  noAbsolute = false,
 }: {
   initialValue?: string | number | null;
   id: string;
@@ -151,6 +152,7 @@ export function TransactionLogFormSelect({
   hasError?: boolean;
   additionalData?: Partial<AdditionalDataTransaction>;
   autoOpen?: boolean;
+  noAbsolute?: boolean;
 }) {
   const fieldKey = field;
   const normalizedInitialValue = useMemo(
@@ -238,11 +240,12 @@ export function TransactionLogFormSelect({
     };
   }, [handleSubmit]);
 
+  const containerClass = noAbsolute
+    ? "flex w-full min-w-0 items-center"
+    : "absolute inset-x-0 inset-y-1 z-20 flex w-full min-w-0 items-center";
+
   return (
-    <div
-      className="absolute inset-x-0 inset-y-1 z-20 flex w-full min-w-0 items-center"
-      ref={formRef}
-    >
+    <div className={containerClass} ref={formRef}>
       <div className="w-full min-w-0 px-1">
         <SelectSearch
           options={options}
@@ -272,6 +275,7 @@ export function TransactionLogFormField({
   onSubmit,
   onCancel,
   hasError,
+  noAbsolute = false,
 }: {
   initialValue?: string | number;
   id: string;
@@ -281,6 +285,7 @@ export function TransactionLogFormField({
   onCancel: () => void;
   hasError?: boolean;
   additionalData?: Partial<AdditionalDataTransaction>;
+  noAbsolute?: boolean;
 }) {
   const fieldKey = field;
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -377,11 +382,12 @@ export function TransactionLogFormField({
     };
   }, [handleSubmit]);
 
+  const containerClass = noAbsolute
+    ? "flex w-full min-w-0 items-center"
+    : "absolute inset-x-0 inset-y-1 z-20 flex w-full min-w-0 items-center";
+
   return (
-    <div
-      className="absolute inset-x-0 inset-y-1 z-20 flex w-full min-w-0 items-center"
-      ref={formRef}
-    >
+    <div className={containerClass} ref={formRef}>
       <Form {...form}>
         <form
           className="w-full px-1"

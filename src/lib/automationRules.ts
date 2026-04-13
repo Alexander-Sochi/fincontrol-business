@@ -1,5 +1,18 @@
-﻿export type ConditionField = "payment_purpose";
-export type ConditionOperator = "contains" | "not_contains";
+export type ConditionField =
+  | "payment_purpose"
+  | "contractor_id"
+  | "payment_amount";
+
+export type ConditionOperator =
+  | "contains"
+  | "not_contains"
+  | "equals"
+  | "not_equals"
+  | "greater_than"
+  | "greater_than_or_equal"
+  | "less_than"
+  | "less_than_or_equal";
+
 export type ActionType = "assign_dds_directory";
 
 export interface AutomationRule {
@@ -36,6 +49,8 @@ export interface AutomationRulePreviewItem {
   paymentDate: string;
   paymentAmount: number;
   whatPayingFor: string;
+  contractorId?: string | null;
+  contractorsId?: string | null;
   currentDdsDirectoryId: string | null;
   newDdsDirectoryId: string | null;
 }
@@ -61,6 +76,12 @@ export interface AutomationRuleConstructorDirectory {
   group?: string;
 }
 
+export interface AutomationRuleConstructorContractor {
+  id: string;
+  name: string;
+  inn?: string | null;
+}
+
 export interface AutomationRuleDdsTreeItem {
   id: string;
   name: string;
@@ -75,6 +96,7 @@ export interface AutomationRuleConstructorData {
   operators: Array<{ value: ConditionOperator; label?: string }> | string[];
   actions: Array<{ value: ActionType; label?: string }> | string[];
   ddsDirectories: AutomationRuleConstructorDirectory[];
+  contractors: AutomationRuleConstructorContractor[];
 }
 
 const getErrorMessage = (payload: unknown, fallback: string) => {
@@ -111,16 +133,13 @@ const requestJson = async <T>(url: string, init: RequestInit): Promise<T> => {
 
   if (!response.ok) {
     throw new Error(
-      getErrorMessage(
-        payload,
-        "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0432\u044b\u043f\u043e\u043b\u043d\u0438\u0442\u044c \u0437\u0430\u043f\u0440\u043e\u0441 automation-rules.",
-      ),
+      getErrorMessage(payload, "Не удалось выполнить запрос automation-rules."),
     );
   }
 
   if (typeof payload === "string") {
     throw new Error(
-      "\u0421\u0435\u0440\u0432\u0435\u0440 \u0432\u0435\u0440\u043d\u0443\u043b \u043d\u0435\u043e\u0436\u0438\u0434\u0430\u043d\u043d\u044b\u0439 \u043e\u0442\u0432\u0435\u0442. \u041f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 API automation-rules.",
+      "Сервер вернул неожиданный ответ. Проверьте API automation-rules.",
     );
   }
 

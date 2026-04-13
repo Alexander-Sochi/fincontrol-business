@@ -91,15 +91,7 @@ export default function AccountBalances() {
     accountNumber,
     balanceDate,
     remainder,
-  }: {
-    name: string;
-    bankName: string;
-    bic: string;
-    correspondentAccount: string;
-    accountNumber: string;
-    balanceDate: string;
-    remainder: number;
-  }) => {
+  }: AccountInformationsData) => {
     const tempID = `TEMP_ID-${new Date().getTime()}`;
 
     const addedItem = {
@@ -112,6 +104,8 @@ export default function AccountBalances() {
       balanceDate,
       remainder,
       isDeleted: false,
+      balanceFromDdsReportChangedAt: null,
+      lastBalanceChangedAt: null,
     };
 
     setData([...data, addedItem]);
@@ -126,7 +120,7 @@ export default function AccountBalances() {
     if (result === "error") {
       setChanged(true);
     } else {
-      setSubmit(true);
+      setSubmit((prev) => !prev);
     }
   };
 

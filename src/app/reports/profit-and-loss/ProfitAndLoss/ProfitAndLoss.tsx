@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { TreeNode } from "primereact/treenode";
 import { cloneDeep } from "lodash";
@@ -9,7 +10,10 @@ import {
   BarChart3,
   CirclePercent,
   Layers,
+  Sparkles,
 } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
   ReportHero,
@@ -18,88 +22,78 @@ import {
   ReportPill,
 } from "@/components/Reports/FintechReportChrome";
 import ProfitAndLossTable from "@/components/Tables/ProfitAndLoss/ProfitAndLossTable";
-import { initData } from "../data/initData";
-import { PeriodSelector } from "../PeriodSelector/PeriodSelector";
+import { fetchProfitAndLossAccrual, fetchProfitAndLossCash } from "@/lib/journalPnL";
 import {
-  fetchProfitAndLossCash,
-  fetchProfitAndLossAccrual,
-} from "@/lib/journalPnL";
+  emptyProfitAndLossSummary,
+  fetchProfitAndLossWithDate,
+  getProfitAndLossMethodLabel,
+  type CategoryData,
+  type NormalizedProfitAndLossPayload,
+  type PnLReportData,
+  type ProfitAndLossReportMethod,
+  type ProfitAndLossRow,
+} from "@/lib/profitAndLoss";
 import { formatCurrency } from "@/lib/utils";
 
-interface CategoryData {
-  CategoryName: string;
-  PaymentSum: number;
-  SubCategories: CategoryData[];
-}
-
-interface PnLReportData {
-  Income?: CategoryData[];
-  IncomeSum: number;
-  DirectExpenses?: CategoryData[];
-  DirectExpensesSum: number;
-  GrossProfitSum: number;
-  GrossProfitMargin: number;
-  IndirectExpense?: CategoryData[];
-  IndirectExpenseSum: number;
-  OperatingProfitSum: number;
-  OperatingProfitMargin: number;
-  OtherIncome?: CategoryData[];
-  OtherIncomeSum: number;
-  OtherExpense?: CategoryData[];
-  OtherExpenseSum: number;
-  NetProfitSum: number;
-  NetProfitMargin: number;
-  ProfitWithdrawal?: CategoryData[];
-  ProfitWithdrawalSum: number;
-  RetainedEarnings: number;
-}
+import { initData } from "../data/initData";
+import { PeriodSelector } from "../PeriodSelector/PeriodSelector";
 
 interface ReportPeriodState {
   dateFrom: Date;
   dateTo: Date;
-  reportType: "cash" | "accrual";
+  reportType: ProfitAndLossReportMethod;
 }
 
-interface ReportRow {
-  JournalPnLDate: string;
-  JournalPnLReport: PnLReportData;
+interface ReportColumn {
+  field: string;
+  header: string;
+  isTotal?: boolean;
 }
 
-const TOTAL_COLUMN = "Итого";
+const TOTAL_COLUMN_FIELD = "__total";
+const TOTAL_COLUMN_LABEL = "Итого";
 
-const parseDateFrom = (date: string) => {
+const formatMonthLabel = (date: string) => {
   const [year, month] = date.split("-");
-  return new Intl.DateTimeFormat("ru-RU", {
-    month: "long",
-    year: "numeric",
-  }).format(new Date(Number(year), Number(month) - 1, 1));
+  return `${month}.${year}`;
 };
 
-const constructColumns = (data: ReportRow[]) => [
-  ...data.map((el) => parseDateFrom(el.JournalPnLDate)),
-  TOTAL_COLUMN,
+const constructColumns = (data: ProfitAndLossRow[]): ReportColumn[] => [
+  ...data.map((row) => ({
+    field: row.JournalPnLDate,
+    header: formatMonthLabel(row.JournalPnLDate),
+  })),
+  {
+    field: TOTAL_COLUMN_FIELD,
+    header: TOTAL_COLUMN_LABEL,
+    isTotal: true,
+  },
 ];
 
 const mergeCategories = (
   parentNode: TreeNode,
   categories: CategoryData[] | undefined,
-  dateKey: string,
+  fieldKey: string,
 ) => {
-  if (!Array.isArray(categories)) return;
+  if (!Array.isArray(categories)) {
+    return;
+  }
 
-  categories.forEach((cat) => {
-    if (!parentNode.children) parentNode.children = [];
+  categories.forEach((category) => {
+    if (!parentNode.children) {
+      parentNode.children = [];
+    }
 
     let existingNode = parentNode.children.find(
-      (child) => child.data?.expense === cat.CategoryName,
+      (child) => child.data?.expense === category.CategoryName,
     );
 
     if (!existingNode) {
       existingNode = {
-        id: `${parentNode.id}-${cat.CategoryName}`,
-        key: `${parentNode.id}-${cat.CategoryName}`,
+        id: `${parentNode.id}-${category.CategoryName}`,
+        key: `${parentNode.id}-${category.CategoryName}`,
         data: {
-          expense: cat.CategoryName,
+          expense: category.CategoryName,
         },
         children: [],
       };
@@ -107,125 +101,142 @@ const mergeCategories = (
       parentNode.children.push(existingNode);
     }
 
-    existingNode.data[dateKey] = cat.PaymentSum ?? 0;
-    mergeCategories(existingNode, cat.SubCategories, dateKey);
+    existingNode.data[fieldKey] = category.PaymentSum ?? 0;
+    mergeCategories(existingNode, category.SubCategories, fieldKey);
   });
 };
 
 const constructDataForTable = (
-  data: ReportRow[],
+  data: ProfitAndLossRow[],
   totalReportParam?: Partial<PnLReportData>,
 ) => {
   const result: TreeNode[] = cloneDeep(initData);
-
   const findNode = (id: string) => result.find((node) => node.id === id);
 
-  for (const obj of data) {
-    const dateKey = parseDateFrom(obj.JournalPnLDate);
-    const report = obj.JournalPnLReport;
+  for (const reportRow of data) {
+    const fieldKey = reportRow.JournalPnLDate;
+    const report = reportRow.JournalPnLReport;
 
-    const setVal = (nodeId: string, value?: number) => {
+    const setValue = (nodeId: string, value?: number) => {
       const node = findNode(nodeId);
-      if (node) node.data[dateKey] = value ?? 0;
+      if (node) {
+        node.data[fieldKey] = value ?? 0;
+      }
     };
 
     const incomeNode = findNode("income");
-    if (incomeNode) mergeCategories(incomeNode, report.Income, dateKey);
-    setVal("income", report.IncomeSum);
-
-    const directNode = findNode("directExpenses");
-    if (directNode) {
-      mergeCategories(directNode, report.DirectExpenses, dateKey);
+    if (incomeNode) {
+      mergeCategories(incomeNode, report.Income, fieldKey);
     }
-    setVal("directExpenses", report.DirectExpensesSum);
+    setValue("income", report.IncomeSum);
 
-    setVal("grossProfit", report.GrossProfitSum);
-    setVal("grossProfitMargin", report.GrossProfitMargin);
-
-    const indirectNode = findNode("indirectExpenses");
-    if (indirectNode) {
-      mergeCategories(indirectNode, report.IndirectExpense, dateKey);
+    const directExpensesNode = findNode("directExpenses");
+    if (directExpensesNode) {
+      mergeCategories(directExpensesNode, report.DirectExpenses, fieldKey);
     }
-    setVal("indirectExpenses", report.IndirectExpenseSum);
+    setValue("directExpenses", report.DirectExpensesSum);
 
-    setVal("operatingProfit", report.OperatingProfitSum);
-    setVal("operatingProfitMargin", report.OperatingProfitMargin);
+    setValue("grossProfit", report.GrossProfitSum);
+    setValue("grossProfitMargin", report.GrossProfitMargin);
+
+    const indirectExpensesNode = findNode("indirectExpenses");
+    if (indirectExpensesNode) {
+      mergeCategories(indirectExpensesNode, report.IndirectExpense, fieldKey);
+    }
+    setValue("indirectExpenses", report.IndirectExpenseSum);
+
+    setValue("operatingProfit", report.OperatingProfitSum);
+    setValue("operatingProfitMargin", report.OperatingProfitMargin);
 
     const otherIncomeNode = findNode("otherIncome");
     if (otherIncomeNode) {
-      mergeCategories(otherIncomeNode, report.OtherIncome, dateKey);
+      mergeCategories(otherIncomeNode, report.OtherIncome, fieldKey);
     }
-    setVal("otherIncome", report.OtherIncomeSum);
+    setValue("otherIncome", report.OtherIncomeSum);
 
     const otherExpenseNode = findNode("otherExpense");
     if (otherExpenseNode) {
-      mergeCategories(otherExpenseNode, report.OtherExpense, dateKey);
+      mergeCategories(otherExpenseNode, report.OtherExpense, fieldKey);
     }
-    setVal("otherExpense", report.OtherExpenseSum);
+    setValue("otherExpense", report.OtherExpenseSum);
 
-    setVal("netProfit", report.NetProfitSum);
-    setVal("netProfitMargin", report.NetProfitMargin);
+    setValue("netProfit", report.NetProfitSum);
+    setValue("netProfitMargin", report.NetProfitMargin);
 
-    const withdrawalNode = findNode("profitWithdrawal");
-    if (withdrawalNode) {
-      mergeCategories(withdrawalNode, report.ProfitWithdrawal, dateKey);
+    const profitWithdrawalNode = findNode("profitWithdrawal");
+    if (profitWithdrawalNode) {
+      mergeCategories(profitWithdrawalNode, report.ProfitWithdrawal, fieldKey);
     }
-    setVal("profitWithdrawal", report.ProfitWithdrawalSum);
+    setValue("profitWithdrawal", report.ProfitWithdrawalSum);
 
-    setVal("retainedEarnings", report.RetainedEarnings);
+    setValue("retainedEarnings", report.RetainedEarnings);
   }
 
   const totalReport: Partial<PnLReportData> = totalReportParam ?? {};
-  const setTotalVal = (nodeId: string, value?: number) => {
+  const setTotalValue = (nodeId: string, value?: number) => {
     const node = findNode(nodeId);
-    if (node) node.data[TOTAL_COLUMN] = value ?? 0;
+    if (node) {
+      node.data[TOTAL_COLUMN_FIELD] = value ?? 0;
+    }
   };
 
   const incomeNode = findNode("income");
   if (incomeNode && totalReport.Income) {
-    mergeCategories(incomeNode, totalReport.Income, TOTAL_COLUMN);
+    mergeCategories(incomeNode, totalReport.Income, TOTAL_COLUMN_FIELD);
   }
-  setTotalVal("income", totalReport.IncomeSum);
+  setTotalValue("income", totalReport.IncomeSum);
 
-  const directNode = findNode("directExpenses");
-  if (directNode && totalReport.DirectExpenses) {
-    mergeCategories(directNode, totalReport.DirectExpenses, TOTAL_COLUMN);
+  const directExpensesNode = findNode("directExpenses");
+  if (directExpensesNode && totalReport.DirectExpenses) {
+    mergeCategories(
+      directExpensesNode,
+      totalReport.DirectExpenses,
+      TOTAL_COLUMN_FIELD,
+    );
   }
-  setTotalVal("directExpenses", totalReport.DirectExpensesSum);
+  setTotalValue("directExpenses", totalReport.DirectExpensesSum);
 
-  setTotalVal("grossProfit", totalReport.GrossProfitSum);
-  setTotalVal("grossProfitMargin", totalReport.GrossProfitMargin);
+  setTotalValue("grossProfit", totalReport.GrossProfitSum);
+  setTotalValue("grossProfitMargin", totalReport.GrossProfitMargin);
 
-  const indirectNode = findNode("indirectExpenses");
-  if (indirectNode && totalReport.IndirectExpense) {
-    mergeCategories(indirectNode, totalReport.IndirectExpense, TOTAL_COLUMN);
+  const indirectExpensesNode = findNode("indirectExpenses");
+  if (indirectExpensesNode && totalReport.IndirectExpense) {
+    mergeCategories(
+      indirectExpensesNode,
+      totalReport.IndirectExpense,
+      TOTAL_COLUMN_FIELD,
+    );
   }
-  setTotalVal("indirectExpenses", totalReport.IndirectExpenseSum);
+  setTotalValue("indirectExpenses", totalReport.IndirectExpenseSum);
 
-  setTotalVal("operatingProfit", totalReport.OperatingProfitSum);
-  setTotalVal("operatingProfitMargin", totalReport.OperatingProfitMargin);
+  setTotalValue("operatingProfit", totalReport.OperatingProfitSum);
+  setTotalValue("operatingProfitMargin", totalReport.OperatingProfitMargin);
 
   const otherIncomeNode = findNode("otherIncome");
   if (otherIncomeNode && totalReport.OtherIncome) {
-    mergeCategories(otherIncomeNode, totalReport.OtherIncome, TOTAL_COLUMN);
+    mergeCategories(otherIncomeNode, totalReport.OtherIncome, TOTAL_COLUMN_FIELD);
   }
-  setTotalVal("otherIncome", totalReport.OtherIncomeSum);
+  setTotalValue("otherIncome", totalReport.OtherIncomeSum);
 
   const otherExpenseNode = findNode("otherExpense");
   if (otherExpenseNode && totalReport.OtherExpense) {
-    mergeCategories(otherExpenseNode, totalReport.OtherExpense, TOTAL_COLUMN);
+    mergeCategories(otherExpenseNode, totalReport.OtherExpense, TOTAL_COLUMN_FIELD);
   }
-  setTotalVal("otherExpense", totalReport.OtherExpenseSum);
+  setTotalValue("otherExpense", totalReport.OtherExpenseSum);
 
-  setTotalVal("netProfit", totalReport.NetProfitSum);
-  setTotalVal("netProfitMargin", totalReport.NetProfitMargin);
+  setTotalValue("netProfit", totalReport.NetProfitSum);
+  setTotalValue("netProfitMargin", totalReport.NetProfitMargin);
 
-  const withdrawalNode = findNode("profitWithdrawal");
-  if (withdrawalNode && totalReport.ProfitWithdrawal) {
-    mergeCategories(withdrawalNode, totalReport.ProfitWithdrawal, TOTAL_COLUMN);
+  const profitWithdrawalNode = findNode("profitWithdrawal");
+  if (profitWithdrawalNode && totalReport.ProfitWithdrawal) {
+    mergeCategories(
+      profitWithdrawalNode,
+      totalReport.ProfitWithdrawal,
+      TOTAL_COLUMN_FIELD,
+    );
   }
-  setTotalVal("profitWithdrawal", totalReport.ProfitWithdrawalSum);
-  setTotalVal("retainedEarnings", totalReport.RetainedEarnings);
+  setTotalValue("profitWithdrawal", totalReport.ProfitWithdrawalSum);
+  setTotalValue("retainedEarnings", totalReport.RetainedEarnings);
 
   return result;
 };
@@ -241,8 +252,15 @@ const getLastSixFullMonthsRange = () => {
   };
 };
 
+const formatDateForApi = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
+    date.getDate(),
+  ).padStart(2, "0")}`;
+
 const formatPeriodLabel = (period: ReportPeriodState | null) => {
-  if (!period) return "Последние 6 полных месяцев";
+  if (!period) {
+    return "Последние 6 полных месяцев";
+  }
 
   return new Intl.DateTimeFormat("ru-RU", {
     day: "2-digit",
@@ -251,31 +269,28 @@ const formatPeriodLabel = (period: ReportPeriodState | null) => {
   }).formatRange(period.dateFrom, period.dateTo);
 };
 
-const getReportTypeLabel = (reportType: "cash" | "accrual") =>
-  reportType === "cash" ? "Кассовый метод" : "Метод начисления";
+const loadProfitAndLossData = async (
+  reportType: ProfitAndLossReportMethod,
+  dateFrom: string,
+  dateTo: string,
+): Promise<NormalizedProfitAndLossPayload> => {
+  if (reportType === "cash") {
+    return fetchProfitAndLossCash(dateFrom, dateTo);
+  }
 
-const emptySummary: PnLReportData = {
-  IncomeSum: 0,
-  DirectExpensesSum: 0,
-  GrossProfitSum: 0,
-  GrossProfitMargin: 0,
-  IndirectExpenseSum: 0,
-  OperatingProfitSum: 0,
-  OperatingProfitMargin: 0,
-  OtherIncomeSum: 0,
-  OtherExpenseSum: 0,
-  NetProfitSum: 0,
-  NetProfitMargin: 0,
-  ProfitWithdrawalSum: 0,
-  RetainedEarnings: 0,
+  if (reportType === "accrual") {
+    return fetchProfitAndLossAccrual(dateFrom, dateTo);
+  }
+
+  return fetchProfitAndLossWithDate(dateFrom, dateTo);
 };
 
 export default function ProfitAndLoss() {
   const [nodes, setNodes] = useState<TreeNode[]>([]);
-  const [columns, setColumns] = useState<string[]>([]);
+  const [columns, setColumns] = useState<ReportColumn[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [summary, setSummary] = useState<PnLReportData>(emptySummary);
+  const [summary, setSummary] = useState<PnLReportData>(emptyProfitAndLossSummary);
   const [period, setPeriod] = useState<ReportPeriodState | null>(null);
 
   useEffect(() => {
@@ -288,7 +303,7 @@ export default function ProfitAndLoss() {
       });
     };
 
-    loadData();
+    void loadData();
   }, []);
 
   const handlePeriodSubmit = async (nextPeriod: ReportPeriodState) => {
@@ -296,29 +311,31 @@ export default function ProfitAndLoss() {
     setPeriod(nextPeriod);
     setLoading(true);
 
-    const fromStr = nextPeriod.dateFrom.toISOString().slice(0, 10);
-    const toStr = nextPeriod.dateTo.toISOString().slice(0, 10);
+    const fromString = formatDateForApi(nextPeriod.dateFrom);
+    const toString = formatDateForApi(nextPeriod.dateTo);
 
     try {
-      const mapped =
-        nextPeriod.reportType === "cash"
-          ? await fetchProfitAndLossCash(fromStr, toStr)
-          : await fetchProfitAndLossAccrual(fromStr, toStr);
-
-      setNodes(
-        constructDataForTable(mapped.MonthlyReports, mapped.PnLReportTotal),
+      const mapped = await loadProfitAndLossData(
+        nextPeriod.reportType,
+        fromString,
+        toString,
       );
-      setColumns(constructColumns(mapped.MonthlyReports));
+      const monthlyReports = [...mapped.MonthlyReports].sort((left, right) =>
+        left.JournalPnLDate.localeCompare(right.JournalPnLDate),
+      );
+
+      setNodes(constructDataForTable(monthlyReports, mapped.PnLReportTotal));
+      setColumns(constructColumns(monthlyReports));
       setSummary({
-        ...emptySummary,
+        ...emptyProfitAndLossSummary,
         ...mapped.PnLReportTotal,
       });
-    } catch (err) {
-      console.error(err);
+    } catch (submitError) {
+      console.error(submitError);
       setError("Не удалось загрузить данные отчета");
       setNodes([]);
       setColumns([]);
-      setSummary(emptySummary);
+      setSummary(emptyProfitAndLossSummary);
     } finally {
       setLoading(false);
     }
@@ -326,10 +343,17 @@ export default function ProfitAndLoss() {
 
   const periodLabel = useMemo(() => formatPeriodLabel(period), [period]);
   const reportTypeLabel = useMemo(
-    () => getReportTypeLabel(period?.reportType ?? "cash"),
+    () => getProfitAndLossMethodLabel(period?.reportType ?? "cash"),
     [period],
   );
-  const detailedPeriodsCount = Math.max(columns.length - 1, 0);
+  const detailedPeriodsCount = columns.filter((column) => !column.isTotal).length;
+  const defaultRange = getLastSixFullMonthsRange();
+  const assistantQuery = new URLSearchParams({
+    context: "profit-and-loss",
+    dateFrom: formatDateForApi(period?.dateFrom ?? defaultRange.dateFrom),
+    dateTo: formatDateForApi(period?.dateTo ?? defaultRange.dateTo),
+    reportMethod: period?.reportType ?? "cash",
+  }).toString();
 
   return (
     <div className="space-y-4">
@@ -356,6 +380,19 @@ export default function ProfitAndLoss() {
           </>
         }
       />
+
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button
+          asChild
+          variant="outline"
+          className="h-10 rounded-2xl border-blue-200 bg-white/80 text-blue-900 shadow-sm hover:bg-blue-50 hover:text-blue-950"
+        >
+          <Link href={`/ai-financier?${assistantQuery}`}>
+            <Sparkles className="mr-2 h-4 w-4" />
+            Спросить AI по ОПиУ
+          </Link>
+        </Button>
+      </div>
 
       <ReportMetricsGrid>
         <ReportMetricCard
@@ -405,8 +442,7 @@ export default function ProfitAndLoss() {
                   Таблица прибыли и убытков
                 </h3>
                 <p className="mt-1 max-w-3xl text-[12px] leading-5 text-slate-500">
-                  Анализируйте динамику по периодам и раскрывайте категории,
-                  чтобы быстро увидеть, из чего складывается результат.
+                  Анализируйте динамику по периодам и раскрывайте категории, чтобы быстро увидеть, из чего складывается результат.
                 </p>
               </div>
             </div>
