@@ -35,15 +35,21 @@ jobs:
         run: |
           set -euo pipefail
 
+          ARCHIVE_PATH="/tmp/fincontrol-business-release.tgz"
+
           tar \
             --exclude-vcs \
             --exclude=node_modules \
             --exclude=.next \
             --exclude=coverage \
             --exclude=.github \
+            --exclude=.env \
+            --exclude=.env.production \
             --exclude=.env.local \
             --exclude='.env*.local' \
-            -czf release.tgz .
+            -czf "$ARCHIVE_PATH" .
+
+          mv "$ARCHIVE_PATH" release.tgz
 
       - name: Configure SSH
         shell: bash
