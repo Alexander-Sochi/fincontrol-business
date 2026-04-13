@@ -59,7 +59,6 @@
   },
   "devDependencies": {
     "@types/js-cookie": "^3.0.6",
-    "@types/lodash": "^4.17.10",
     "@types/luxon": "^3.7.1",
     "@types/node": "^20",
     "@types/react": "^18.3.28",

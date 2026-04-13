@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { TreeNode } from "primereact/treenode";
-import { cloneDeep } from "lodash";
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -52,6 +51,16 @@ interface ReportColumn {
 
 const TOTAL_COLUMN_FIELD = "__total";
 const TOTAL_COLUMN_LABEL = "Итого";
+
+const cloneTreeNodes = (nodes: TreeNode[]): TreeNode[] =>
+  nodes.map((node) => ({
+    ...node,
+    data:
+      node.data && typeof node.data === "object" && !Array.isArray(node.data)
+        ? { ...node.data }
+        : node.data,
+    children: node.children ? cloneTreeNodes(node.children) : node.children,
+  }));
 
 const formatMonthLabel = (date: string) => {
   const [year, month] = date.split("-");
@@ -110,7 +119,7 @@ const constructDataForTable = (
   data: ProfitAndLossRow[],
   totalReportParam?: Partial<PnLReportData>,
 ) => {
-  const result: TreeNode[] = cloneDeep(initData);
+  const result = cloneTreeNodes(initData);
   const findNode = (id: string) => result.find((node) => node.id === id);
 
   for (const reportRow of data) {
