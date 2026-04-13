@@ -19,7 +19,7 @@ import type {
 import { COOKIE_NAMES } from "@/lib/cookieNames";
 
 const MAX_MESSAGES = 12;
-const MAX_MESSAGE_LENGTH = 4000;
+const MAX_MESSAGE_LENGTH = 4001;
 
 class ValidationError extends Error {}
 
