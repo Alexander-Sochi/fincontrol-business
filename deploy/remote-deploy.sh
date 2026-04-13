@@ -5,6 +5,13 @@ APP_DIR="${APP_DIR:-/var/www/fincontrol-business}"
 SERVICE_NAME="${SERVICE_NAME:-fincontrol-business}"
 RELEASE_ARCHIVE="${RELEASE_ARCHIVE:-/tmp/fincontrol-business-release.tgz}"
 
+export NVM_DIR="/root/.nvm"
+if [ -s "$NVM_DIR/nvm.sh" ]; then
+  . "$NVM_DIR/nvm.sh"
+fi
+
+export PATH="/root/.nvm/versions/node/v20.20.0/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
 if ! command -v rsync >/dev/null 2>&1; then
   echo "rsync is required on the server." >&2
   exit 1
