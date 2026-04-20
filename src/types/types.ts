@@ -6,6 +6,9 @@ export interface UserWithLicense extends User {
   LicenseDateStop: string;
   LicensePrice: number;
   LicenseTypeName: string;
+  LicensePricePerMonth?: number | null;
+  LicensePeriodMonths?: number | null;
+  LicenseNextPaymentAmount?: number | null;
 }
 
 export interface User extends FetchedUser {

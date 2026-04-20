@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+
 import InstructionsButton from "@/components/Buttons/Instructions/Instructions";
 import ProfileForm from "@/components/Forms/ProfileForm/ProfileForm";
 import {
@@ -26,6 +28,8 @@ import {
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { toast } from "sonner";
 import TariffTable from "./TariffTable/TariffTable";
 
 const formatProfileDate = (value?: string | null) => {
@@ -78,6 +82,10 @@ const getDaysLeftLabel = (value?: string | null) => {
 
 export default function Profile() {
   const profileData = useStore((store) => store.profileData);
+  const fetchProfileData = useStore((store) => store.fetchProfileData);
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
   const fullName =
     [profileData?.FirstName, profileData?.LastName].filter(Boolean).join(" ") ||
@@ -93,8 +101,43 @@ export default function Profile() {
   const companyName = profileData?.CompanyName || "Компания не указана";
   const licenseEndDate = formatProfileDate(profileData?.LicenseDateStop);
   const nextPayment = profileData
-    ? formatCurrency(profileData.LicensePrice)
+    ? formatCurrency(
+        profileData.LicenseNextPaymentAmount ?? profileData.LicensePrice,
+      )
     : "Не указано";
+
+  useEffect(() => {
+    const paymentStatus = searchParams.get("payment");
+
+    if (!paymentStatus) {
+      return;
+    }
+
+    if (paymentStatus === "success") {
+      toast.success("Оплата подтверждена", {
+        id: "subscription-payment-status",
+        description: "Подтягиваем обновленные данные лицензии в профиле.",
+      });
+
+      void fetchProfileData();
+    }
+
+    if (paymentStatus === "fail" || paymentStatus === "canceled") {
+      toast.error("Оплата не завершена", {
+        id: "subscription-payment-status",
+        description: "Можно вернуться к выбору тарифа и попробовать еще раз.",
+      });
+    }
+
+    const nextParams = new URLSearchParams(searchParams.toString());
+    nextParams.delete("payment");
+
+    const nextUrl = nextParams.size
+      ? `${pathname}?${nextParams.toString()}`
+      : pathname;
+
+    router.replace(nextUrl);
+  }, [fetchProfileData, pathname, router, searchParams]);
 
   return (
     <div className="space-y-6 pb-12 pt-8 xl:pt-10">

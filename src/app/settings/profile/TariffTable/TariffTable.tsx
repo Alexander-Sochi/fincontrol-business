@@ -31,7 +31,9 @@ export default function TariffTable() {
             },
             {
               name: "Следующий платёж",
-              value: formatCurrency(profileData.LicensePrice),
+              value: formatCurrency(
+                profileData.LicenseNextPaymentAmount ?? profileData.LicensePrice,
+              ),
             },
           ]
         : [],
