@@ -27,6 +27,7 @@ export enum PagesPaths {
   "bank-integration" = "bank-integration",
   "automation-rules" = "automation-rules",
   "automation-settings" = "automation-settings",
+  "platform-details" = "platform-details",
   "payment-calendar" = "payment-calendar",
   "budgets" = "budgets",
 }
@@ -87,6 +88,10 @@ export const PAGES_SETTINGS = [
   {
     name: "Настройки автоматизации",
     path: PagesPaths["automation-settings"],
+  },
+  {
+    name: "О системе",
+    path: PagesPaths["platform-details"],
   },
 ];
 export const PAGES_DATA_INPUT = [

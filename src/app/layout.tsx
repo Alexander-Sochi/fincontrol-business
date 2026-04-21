@@ -1,8 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
 import { Roboto } from "next/font/google";
-import "./globals.css";
-import "../lib/fetchInterceptor";
 import SideBar from "@/components/SideBar/SideBar";
 import Header from "@/components/Header/Header";
 import { Toaster } from "@/components/ui/sonner";
@@ -10,6 +8,8 @@ import { SideBarProvider } from "@/providers/SideBarContext/SideBarContext";
 import MainContainer from "@/components/MainContainer/MainContainer";
 import ScrollToTop from "@/components/Buttons/ScrollToTop/ScrollToTop";
 import PageTransition from "@/components/PageTransition/PageTransition";
+import "../lib/fetchInterceptor";
+import "./globals.css";
 
 const roboto = Roboto({
   subsets: ["cyrillic"],
