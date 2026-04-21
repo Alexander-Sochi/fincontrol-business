@@ -13,6 +13,7 @@ export const COOKIE_NAMES = {
   ACCESS: `${COOKIE_PREFIX}access_token`,
   REFRESH: `${COOKIE_PREFIX}refresh_token`,
   EXPIRES: `${COOKIE_PREFIX}expires_in`,
+  LICENSE_TYPE: `${COOKIE_PREFIX}license_type`,
 };
 
 export default COOKIE_NAMES;

@@ -8,6 +8,7 @@ export async function POST() {
     (await cookies()).delete(COOKIE_NAMES.ACCESS);
     (await cookies()).delete(COOKIE_NAMES.REFRESH);
     (await cookies()).delete(COOKIE_NAMES.EXPIRES);
+    (await cookies()).delete(COOKIE_NAMES.LICENSE_TYPE);
 
     return NextResponse.json({ success: true });
   } catch (error) {

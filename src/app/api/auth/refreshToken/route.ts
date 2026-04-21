@@ -2,6 +2,8 @@ import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { COOKIE_NAMES } from "@/lib/cookieNames";
 
+import { fetchAndSyncCurrentUserInfo } from "@/lib/currentUserInfo";
+
 const MESSAGES = {
   missingRefreshToken:
     "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d refresh token",
@@ -23,6 +25,7 @@ const clearAuthCookies = async () => {
   cookieStore.delete(COOKIE_NAMES.ACCESS);
   cookieStore.delete(COOKIE_NAMES.REFRESH);
   cookieStore.delete(COOKIE_NAMES.EXPIRES);
+  cookieStore.delete(COOKIE_NAMES.LICENSE_TYPE);
 };
 
 const isJsonRequest = (req: NextRequest) =>
@@ -103,6 +106,8 @@ export async function GET(req: NextRequest) {
         getCookieOptions(),
       );
     }
+
+    await fetchAndSyncCurrentUserInfo(data.access_token);
 
     if (isJsonRequest(req)) {
       return NextResponse.json({ success: true });

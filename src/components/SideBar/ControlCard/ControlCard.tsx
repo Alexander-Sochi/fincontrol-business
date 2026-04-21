@@ -9,6 +9,8 @@ import {
   PAGES_SETTINGS,
   Planning,
 } from "@/data/pages";
+import { filterLinksByTariff } from "@/lib/tariffAccess";
+import { useStore } from "@/store/store";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertTriangle,
@@ -89,6 +91,9 @@ export default function ControlCard({
   onlyItem?: string;
 }) {
   const pathname = usePathname();
+  const licenseTypeName = useStore(
+    (state) => state.profileData?.LicenseTypeName ?? null,
+  );
   const [hovered, setHovered] = useState<HoveredMenuState>(null);
 
   const itemsToRender = MENU.filter((item) => {
@@ -107,7 +112,9 @@ export default function ControlCard({
     <div className="relative flex flex-col gap-2">
       {itemsToRender.map((item) => {
         const Icon = item.icon;
-        const links = item.links ?? [];
+        const links = item.links
+          ? filterLinksByTariff(item.links, item.value, licenseTypeName)
+          : [];
         const hasLinks = links.length > 0;
         const isActive = hasLinks
           ? links.some((link) => pathname === `/${item.value}/${link.path}`)

@@ -2,6 +2,7 @@ import ApiKeysSettingsScreen from "./ApiKeysSettingsScreen";
 import { cookies } from "next/headers";
 
 import { COOKIE_NAMES } from "@/lib/cookieNames";
+import { requireTariffAccess } from "@/lib/tariffAccessServer";
 import type { ApiKeysDataOzon, ApiKeysDataWb } from "@/types/types";
 
 export const dynamic = "force-dynamic";
@@ -100,6 +101,8 @@ async function fetchMarketplaceKey<T>(
 }
 
 export default async function ApiKeysPage() {
+  await requireTariffAccess("/settings/api-keys");
+
   const token = (await cookies()).get(COOKIE_NAMES.ACCESS)?.value;
   const backendUrl = process.env.URL_BACK;
 

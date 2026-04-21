@@ -2,26 +2,27 @@ import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { COOKIE_NAMES } from '@/lib/cookieNames';
 
+import {
+  fetchCurrentUserInfo,
+  syncCurrentUserLicenseCookies,
+} from "@/lib/currentUserInfo";
+
 export async function GET() {
   const token = (await cookies()).get(COOKIE_NAMES.ACCESS)?.value;
 
   if (!token) {
+    await syncCurrentUserLicenseCookies(null);
     return NextResponse.json({ success: false });
   }
 
-  const res = await fetch(`${process.env.URL_BACK}/auth/CreateAccount/GetUserInfo`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      accept: "*/*",
-    },
-  });
+  const data = await fetchCurrentUserInfo(token);
 
-  if (!res.ok) {
+  if (!data) {
+    await syncCurrentUserLicenseCookies(null);
     return NextResponse.json({ success: false });
   }
-  const data = await res.json();
 
-  (await cookies()).set(COOKIE_NAMES.EXPIRES, data.LicenseDateStop);
+  await syncCurrentUserLicenseCookies(data);
 
   return NextResponse.json({ success: true, data });
 }

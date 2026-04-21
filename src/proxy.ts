@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { COOKIE_NAMES } from "@/lib/cookieNames";
+import {
+  canAccessPath,
+  getSubscriptionUpgradePath,
+} from "@/lib/tariffAccess";
 
 const protectedPages: string[] = [
   "/settings",
@@ -49,6 +53,7 @@ export async function proxy(req: NextRequest) {
   const token = req.cookies.get(COOKIE_NAMES.ACCESS)?.value;
   const refreshToken = req.cookies.get(COOKIE_NAMES.REFRESH)?.value;
   const licenseDateStop = req.cookies.get(COOKIE_NAMES.EXPIRES)?.value;
+  const licenseTypeName = req.cookies.get(COOKIE_NAMES.LICENSE_TYPE)?.value;
 
   const isPublicPath = publicPaths.some((path) =>
     req.nextUrl.pathname.startsWith(path),
@@ -81,6 +86,17 @@ export async function proxy(req: NextRequest) {
 
   if (!token && !refreshToken) {
     return NextResponse.next();
+  }
+
+  if (
+    token &&
+    refreshToken &&
+    licenseTypeName &&
+    !canAccessPath(req.nextUrl.pathname, licenseTypeName)
+  ) {
+    return NextResponse.redirect(
+      new URL(getSubscriptionUpgradePath(req.nextUrl.pathname), req.url),
+    );
   }
 
   if (

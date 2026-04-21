@@ -2,6 +2,8 @@ import { cookies } from "next/headers";
 import { COOKIE_NAMES } from '@/lib/cookieNames';
 import { NextResponse } from "next/server";
 
+import { fetchAndSyncCurrentUserInfo } from "@/lib/currentUserInfo";
+
 type LoginRequestBody = {
   email: string;
   password: string;
@@ -93,6 +95,8 @@ export async function POST(req: Request) {
         path: "/",
       });
     }
+
+    await fetchAndSyncCurrentUserInfo(data.access_token);
 
     return NextResponse.json({ success: true });
   } catch (error) {
