@@ -54,6 +54,7 @@ type PlanPresentation = {
 };
 
 const DEFAULT_PERIODS = [1, 2, 3, 12] as const;
+const HIDDEN_PLAN_CODES = new Set(["базовая"]);
 
 const buildFallbackPeriods = (
   monthlyPrice: number,
@@ -66,19 +67,6 @@ const buildFallbackPeriods = (
   }));
 
 const fallbackPlans: SubscriptionPlan[] = [
-  {
-    planCode: "базовая",
-    name: "Базовая",
-    monthlyPrice: 0,
-    currency: "RUB",
-    periods: [
-      {
-        months: 1,
-        discountAmount: 0,
-        totalAmount: 0,
-      },
-    ],
-  },
   {
     planCode: "basic",
     name: "Базовый",
@@ -96,17 +84,6 @@ const fallbackPlans: SubscriptionPlan[] = [
 ];
 
 const planPresentationMap: Record<string, PlanPresentation> = {
-  базовая: {
-    accent: "slate",
-    eyebrow: "Старт",
-    description: "Базовый доступ для знакомства с сервисом и личным кабинетом.",
-    features: [
-      "Личный кабинет компании",
-      "Профиль и реквизиты",
-      "Доступ без оплаты",
-    ],
-    icon: <ShieldCheck className="h-5 w-5" />,
-  },
   basic: {
     accent: "emerald",
     eyebrow: "Для бизнеса",
@@ -279,12 +256,12 @@ const getPlanPresentation = (plan: SubscriptionPlan): PlanPresentation =>
 
 const getOrderedPlans = (plans: SubscriptionPlan[]) => {
   const order = new Map([
-    ["базовая", 0],
-    ["basic", 1],
-    ["marketplace", 2],
+    ["basic", 0],
+    ["marketplace", 1],
   ]);
 
   return [...plans]
+    .filter((plan) => !HIDDEN_PLAN_CODES.has(plan.planCode))
     .map((plan) => ({
       ...plan,
       periods: [...plan.periods].sort((firstPeriod, secondPeriod) => {
