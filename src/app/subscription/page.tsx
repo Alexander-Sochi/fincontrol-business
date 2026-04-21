@@ -1,6 +1,9 @@
 "use client";
 
-import { ReportHero, ReportPill } from "@/components/Reports/FintechReportChrome";
+import {
+  ReportHero,
+  ReportPill,
+} from "@/components/Reports/FintechReportChrome";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,7 +14,10 @@ import {
 } from "@/lib/subscription";
 import { formatCurrency } from "@/lib/utils";
 import { useStore } from "@/store/store";
-import type { SubscriptionPlan, SubscriptionPlanPeriod } from "@/types/subscription";
+import type {
+  SubscriptionPlan,
+  SubscriptionPlanPeriod,
+} from "@/types/subscription";
 import {
   ArrowLeft,
   CalendarClock,
@@ -19,49 +25,60 @@ import {
   CreditCard,
   LayoutDashboard,
   LoaderCircle,
-  Minus,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
+  TrendingDown,
+  Wallet,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
-type ComparisonValue = string | false;
-
-type ComparisonRow = {
-  label: string;
-  basic: ComparisonValue;
-  marketplace: ComparisonValue;
-};
-
 type StatusCard = {
   title: string;
   value: string;
   description: string;
   icon: ReactNode;
-  accent?: "default" | "amber" | "blue";
+  accent?: "default" | "amber" | "blue" | "emerald";
 };
 
 type PlanPresentation = {
+  accent: "slate" | "blue" | "emerald";
   description: string;
-  features: string[];
+  eyebrow: string;
   featured?: boolean;
+  features: string[];
   icon: ReactNode;
 };
 
-const DEFAULT_PERIODS = [1, 3, 6, 12] as const;
+const DEFAULT_PERIODS = [1, 2, 3, 12] as const;
 
-const buildFallbackPeriods = (monthlyPrice: number): SubscriptionPlanPeriod[] =>
-  DEFAULT_PERIODS.map((months) => ({
+const buildFallbackPeriods = (
+  monthlyPrice: number,
+  monthsList: readonly number[] = DEFAULT_PERIODS,
+): SubscriptionPlanPeriod[] =>
+  monthsList.map((months) => ({
     months,
     discountAmount: 0,
     totalAmount: monthlyPrice * months,
   }));
 
 const fallbackPlans: SubscriptionPlan[] = [
+  {
+    planCode: "базовая",
+    name: "Базовая",
+    monthlyPrice: 0,
+    currency: "RUB",
+    periods: [
+      {
+        months: 1,
+        discountAmount: 0,
+        totalAmount: 0,
+      },
+    ],
+  },
   {
     planCode: "basic",
     name: "Базовый",
@@ -79,82 +96,45 @@ const fallbackPlans: SubscriptionPlan[] = [
 ];
 
 const planPresentationMap: Record<string, PlanPresentation> = {
-  basic: {
-    description:
-      "Подходит для компаний, которым нужен понятный ежедневный финансовый контроль.",
+  базовая: {
+    accent: "slate",
+    eyebrow: "Старт",
+    description: "Базовый доступ для знакомства с сервисом и личным кабинетом.",
     features: [
-      "Рабочий стол с ключевыми показателями",
-      "Базовые финансовые отчеты",
-      "Управление компанией и пользователями",
-      "Безопасный доступ и стандартная поддержка",
+      "Личный кабинет компании",
+      "Профиль и реквизиты",
+      "Доступ без оплаты",
+    ],
+    icon: <ShieldCheck className="h-5 w-5" />,
+  },
+  basic: {
+    accent: "emerald",
+    eyebrow: "Для бизнеса",
+    description:
+      "Ежедневный финансовый контроль и ключевые отчеты для команды.",
+    features: [
+      "Финансовые отчеты",
+      "Рабочий стол с метриками",
+      "Пользователи и роли",
+      "Стандартная поддержка",
     ],
     icon: <LayoutDashboard className="h-5 w-5" />,
   },
   marketplace: {
+    accent: "blue",
+    eyebrow: "Рост e-commerce",
     description:
-      "Для бизнеса, которому нужен доступ к отчетам по маркетплейсам и каналам продаж.",
+      "Расширенный тариф для продаж на маркетплейсах и e-commerce-аналитики.",
     features: [
-      "Все возможности тарифа «Базовый»",
-      "Доступ к отчетам по маркетплейсам",
-      "Аналитика по каналам продаж",
-      "Контроль e-commerce направления",
-      "Приоритет для роста онлайн-продаж",
+      "Все возможности тарифа Базовый",
+      "Отчеты по маркетплейсам",
+      "Аналитика каналов продаж",
+      "Приоритетная поддержка",
     ],
     featured: true,
     icon: <ShoppingBag className="h-5 w-5" />,
   },
 };
-
-const comparisonRows: ComparisonRow[] = [
-  {
-    label: "Рабочий стол и основные метрики",
-    basic: "Полный доступ",
-    marketplace: "Полный доступ",
-  },
-  {
-    label: "Финансовые отчеты",
-    basic: "Базовый пакет",
-    marketplace: "Расширенный пакет",
-  },
-  {
-    label: "Отчеты по маркетплейсам",
-    basic: false,
-    marketplace: "Доступно",
-  },
-  {
-    label: "Аналитика каналов продаж",
-    basic: false,
-    marketplace: "Доступно",
-  },
-  {
-    label: "Пользователи и реквизиты компании",
-    basic: "Включено",
-    marketplace: "Включено",
-  },
-  {
-    label: "Поддержка и сопровождение",
-    basic: "Стандартная",
-    marketplace: "Приоритетная",
-  },
-];
-
-const faqItems = [
-  {
-    question: "Можно ли оплатить сразу на несколько месяцев?",
-    answer:
-      "Да. Страница готова к периодам на 1, 3, 6 и 12 месяцев. Итоговая сумма и возможные скидки приходят с backend.",
-  },
-  {
-    question: "Что будет, если текущая лицензия еще активна?",
-    answer:
-      "Новый период должен добавляться к текущей дате окончания лицензии. На странице мы показываем предварительную дату продления, а итоговое решение остается за backend.",
-  },
-  {
-    question: "Когда сменится тариф после оплаты?",
-    answer:
-      "После успешной оплаты выбранный тариф становится активным, а профиль обновляется на странице кабинета сразу после возврата из оплаты.",
-  },
-];
 
 const formatLicenseDate = (value?: string | Date | null) => {
   if (!value) {
@@ -189,7 +169,8 @@ const getMonthWord = (months: number) => {
   return "месяцев";
 };
 
-const formatMonthsLabel = (months: number) => `${months} ${getMonthWord(months)}`;
+const formatMonthsLabel = (months: number) =>
+  `${months} ${getMonthWord(months)}`;
 
 const addMonths = (date: Date, months: number) => {
   const nextDate = new Date(date);
@@ -218,44 +199,136 @@ const getProjectedLicenseEndDate = (
   months: number,
 ) => formatLicenseDate(addMonths(getBillingBaseDate(licenseStop), months));
 
-const getPlanPresentation = (plan: SubscriptionPlan): PlanPresentation =>
-  planPresentationMap[plan.planCode] ?? {
-    description: `Тариф ${plan.name} скоро будет дополнен подробным описанием.`,
-    features: [
-      "Параметры тарифа загружаются с backend",
-      "Состав возможностей уточняется после подключения API",
-    ],
-    icon: <CreditCard className="h-5 w-5" />,
-  };
-
 const getSelectedPeriod = (
   plan: SubscriptionPlan,
-  selectedMonths: number,
+  selectedMonths?: number,
 ): SubscriptionPlanPeriod | null =>
   plan.periods.find((period) => period.months === selectedMonths) ??
   plan.periods[0] ??
   null;
 
+const getPeriodMonthlyPrice = (period: SubscriptionPlanPeriod) =>
+  period.months > 0 ? period.totalAmount / period.months : period.totalAmount;
+
+const getBestPeriod = (plan: SubscriptionPlan): SubscriptionPlanPeriod | null =>
+  plan.periods.reduce<SubscriptionPlanPeriod | null>(
+    (bestPeriod, currentPeriod) => {
+      if (!bestPeriod) {
+        return currentPeriod;
+      }
+
+      if (currentPeriod.discountAmount > bestPeriod.discountAmount) {
+        return currentPeriod;
+      }
+
+      if (currentPeriod.discountAmount < bestPeriod.discountAmount) {
+        return bestPeriod;
+      }
+
+      if (
+        getPeriodMonthlyPrice(currentPeriod) < getPeriodMonthlyPrice(bestPeriod)
+      ) {
+        return currentPeriod;
+      }
+
+      if (
+        getPeriodMonthlyPrice(currentPeriod) > getPeriodMonthlyPrice(bestPeriod)
+      ) {
+        return bestPeriod;
+      }
+
+      return currentPeriod.months > bestPeriod.months
+        ? currentPeriod
+        : bestPeriod;
+    },
+    null,
+  );
+
+const getDefaultPeriodMonths = (plan: SubscriptionPlan) => {
+  const bestPeriod = getBestPeriod(plan);
+
+  if (bestPeriod && bestPeriod.discountAmount > 0) {
+    return bestPeriod.months;
+  }
+
+  return plan.periods[0]?.months ?? 1;
+};
+
+const getMonthlySavings = (
+  plan: SubscriptionPlan,
+  period: SubscriptionPlanPeriod | null,
+) => {
+  if (!period || plan.monthlyPrice <= 0) {
+    return 0;
+  }
+
+  return Math.max(plan.monthlyPrice - getPeriodMonthlyPrice(period), 0);
+};
+
+const getPlanPresentation = (plan: SubscriptionPlan): PlanPresentation =>
+  planPresentationMap[plan.planCode] ?? {
+    accent: "slate",
+    eyebrow: "Тариф",
+    description: "Выберите срок оплаты и подключите тариф прямо из кабинета.",
+    features: [
+      "Стоимость и периоды загружаются автоматически",
+      "Оплата доступна онлайн",
+    ],
+    icon: <CreditCard className="h-5 w-5" />,
+  };
+
 const getOrderedPlans = (plans: SubscriptionPlan[]) => {
   const order = new Map([
-    ["basic", 0],
-    ["marketplace", 1],
+    ["базовая", 0],
+    ["basic", 1],
+    ["marketplace", 2],
   ]);
 
-  return [...plans].sort((firstPlan, secondPlan) => {
-    const firstOrder = order.get(firstPlan.planCode) ?? Number.MAX_SAFE_INTEGER;
-    const secondOrder =
-      order.get(secondPlan.planCode) ?? Number.MAX_SAFE_INTEGER;
+  return [...plans]
+    .map((plan) => ({
+      ...plan,
+      periods: [...plan.periods].sort((firstPeriod, secondPeriod) => {
+        return firstPeriod.months - secondPeriod.months;
+      }),
+    }))
+    .sort((firstPlan, secondPlan) => {
+      const firstOrder =
+        order.get(firstPlan.planCode) ?? Number.MAX_SAFE_INTEGER;
+      const secondOrder =
+        order.get(secondPlan.planCode) ?? Number.MAX_SAFE_INTEGER;
 
-    return firstOrder - secondOrder;
+      return firstOrder - secondOrder;
+    });
+};
+
+const syncSelectedMonths = (
+  nextPlans: SubscriptionPlan[],
+  previousSelection: Record<string, number>,
+) => {
+  const nextSelection = { ...previousSelection };
+
+  nextPlans.forEach((plan) => {
+    const existingSelection = previousSelection[plan.planCode];
+    const hasExistingSelection = plan.periods.some(
+      (period) => period.months === existingSelection,
+    );
+
+    if (hasExistingSelection) {
+      return;
+    }
+
+    nextSelection[plan.planCode] = getDefaultPeriodMonths(plan);
   });
+
+  return nextSelection;
 };
 
 const getPaymentStatusFeedback = (paymentStatus: string | null) => {
   if (paymentStatus === "fail") {
     return {
       title: "Оплата не завершена",
-      description: "Платеж не подтвердился. Можно выбрать период и попробовать снова.",
+      description:
+        "Платеж не подтвердился. Можно выбрать другой срок и попробовать еще раз.",
       type: "error" as const,
     };
   }
@@ -263,7 +336,7 @@ const getPaymentStatusFeedback = (paymentStatus: string | null) => {
   if (paymentStatus === "canceled") {
     return {
       title: "Оплата отменена",
-      description: "Выбор тарифа сохранен, можно вернуться к оформлению позже.",
+      description: "Вы вернулись на страницу тарифов без изменений подписки.",
       type: "error" as const,
     };
   }
@@ -271,7 +344,7 @@ const getPaymentStatusFeedback = (paymentStatus: string | null) => {
   if (paymentStatus === "success") {
     return {
       title: "Оплата подтверждена",
-      description: "Переходим к обновленному профилю компании.",
+      description: "Подписка обновлена. Возвращаем вас в профиль компании.",
       type: "success" as const,
     };
   }
@@ -296,7 +369,7 @@ const loadPlansWithFallback = async () => {
       isFallback: true,
       errorMessage: getApiErrorMessage(
         error,
-        "Не удалось загрузить тарифы с backend.",
+        "Не удалось загрузить тарифы. Показываем резервные значения.",
       ),
     };
   }
@@ -312,15 +385,19 @@ function SubscriptionStatusCard({
   const accentStyles = {
     default: {
       wrap: "border-slate-200 bg-white/96",
-      icon: "bg-blue-50 text-blue-700",
+      icon: "bg-slate-100 text-slate-700",
     },
     amber: {
-      wrap: "border-slate-200 bg-white/96",
-      icon: "bg-amber-50 text-amber-700",
+      wrap: "border-amber-200 bg-amber-50/80",
+      icon: "bg-amber-100 text-amber-700",
     },
     blue: {
       wrap: "border-blue-200 bg-[linear-gradient(180deg,rgba(239,246,255,0.98),rgba(255,255,255,0.98))]",
       icon: "bg-blue-100 text-blue-700",
+    },
+    emerald: {
+      wrap: "border-emerald-200 bg-emerald-50/80",
+      icon: "bg-emerald-100 text-emerald-700",
     },
   }[accent];
 
@@ -336,6 +413,7 @@ function SubscriptionStatusCard({
         </div>
         <div className="text-sm font-semibold text-slate-950">{title}</div>
       </div>
+
       <div className="mt-4 text-xl font-semibold tracking-tight text-slate-950">
         {value}
       </div>
@@ -346,31 +424,30 @@ function SubscriptionStatusCard({
 
 function TariffCardSkeleton() {
   return (
-    <div className="flex h-[640px] w-full max-w-[360px] flex-col rounded-[30px] border border-slate-200 bg-white p-7 shadow-[0_22px_50px_-42px_rgba(15,23,42,0.28)]">
+    <div className="flex min-h-[700px] w-full max-w-[380px] flex-col rounded-[30px] border border-slate-200 bg-white p-7 shadow-[0_22px_50px_-42px_rgba(15,23,42,0.28)]">
       <div className="flex items-start justify-between gap-4">
         <div className="space-y-3">
           <Skeleton className="h-5 w-24" />
-          <Skeleton className="h-10 w-40" />
+          <Skeleton className="h-9 w-36" />
           <Skeleton className="h-4 w-56" />
           <Skeleton className="h-4 w-48" />
         </div>
         <Skeleton className="h-11 w-11 rounded-[16px]" />
       </div>
 
-      <div className="mt-8">
-        <Skeleton className="h-11 w-36" />
-        <Skeleton className="mt-2 h-4 w-20" />
+      <div className="mt-7">
+        <Skeleton className="h-11 w-40" />
+        <Skeleton className="mt-2 h-4 w-28" />
       </div>
 
-      <div className="mt-6 rounded-[24px] border border-slate-200 p-4">
-        <Skeleton className="h-4 w-28" />
-        <Skeleton className="mt-3 h-6 w-32" />
-        <Skeleton className="mt-2 h-4 w-40" />
-        <Skeleton className="mt-4 h-4 w-52" />
+      <div className="mt-6 space-y-2">
+        {Array.from({ length: 4 }).map((_, index) => (
+          <Skeleton key={index} className="h-[74px] rounded-[20px]" />
+        ))}
       </div>
 
       <div className="mt-7 space-y-3">
-        {Array.from({ length: 5 }).map((_, index) => (
+        {Array.from({ length: 4 }).map((_, index) => (
           <div key={index} className="flex items-start gap-3">
             <Skeleton className="mt-0.5 h-5 w-5 rounded-full" />
             <Skeleton className="h-4 w-full" />
@@ -385,110 +462,240 @@ function TariffCardSkeleton() {
 
 function TariffCard({
   plan,
-  selectedMonths,
   currentPlanName,
   licenseStop,
   checkoutPlanCode,
+  selectedMonths,
+  onSelectMonths,
   onCheckout,
 }: {
   plan: SubscriptionPlan;
-  selectedMonths: number;
   currentPlanName: string;
   licenseStop?: string | null;
   checkoutPlanCode: string | null;
+  selectedMonths?: number;
+  onSelectMonths: (planCode: string, months: number) => void;
   onCheckout: (plan: SubscriptionPlan) => void;
 }) {
   const presentation = getPlanPresentation(plan);
   const selectedPeriod = getSelectedPeriod(plan, selectedMonths);
+  const bestPeriod = getBestPeriod(plan);
   const isCurrentPlan =
     currentPlanName.trim().toLowerCase() === plan.name.trim().toLowerCase();
   const isPendingCheckout = checkoutPlanCode === plan.planCode;
+  const isFreePlan = (selectedPeriod?.totalAmount ?? plan.monthlyPrice) <= 0;
+  const selectedMonthlyPrice = selectedPeriod
+    ? getPeriodMonthlyPrice(selectedPeriod)
+    : plan.monthlyPrice;
+  const monthlySavings = getMonthlySavings(plan, selectedPeriod);
+  const accentStyles = {
+    slate: {
+      badge: "border-slate-200 bg-slate-100 text-slate-700",
+      icon: "bg-slate-900 text-white",
+      period: "border-slate-200 hover:border-slate-300 hover:bg-slate-50/80",
+      periodActive:
+        "border-slate-900 bg-slate-900 text-white shadow-[0_24px_40px_-28px_rgba(15,23,42,0.45)]",
+      featuredWrap:
+        "border-slate-200 shadow-[0_22px_50px_-42px_rgba(15,23,42,0.28)]",
+      panel: "border-slate-200 bg-slate-50/80",
+      button: "bg-slate-900 text-white hover:bg-slate-800",
+      support: "bg-slate-100 text-slate-700",
+    },
+    emerald: {
+      badge: "border-emerald-200 bg-emerald-50 text-emerald-700",
+      icon: "bg-emerald-100 text-emerald-700",
+      period:
+        "border-emerald-100 hover:border-emerald-300 hover:bg-emerald-50/70",
+      periodActive:
+        "border-emerald-500 bg-emerald-500 text-white shadow-[0_24px_40px_-28px_rgba(16,185,129,0.45)]",
+      featuredWrap:
+        "border-emerald-200 shadow-[0_26px_60px_-44px_rgba(16,185,129,0.28)]",
+      panel: "border-emerald-100 bg-emerald-50/70",
+      button: "bg-emerald-600 text-white hover:bg-emerald-700",
+      support: "bg-emerald-100 text-emerald-700",
+    },
+    blue: {
+      badge: "border-blue-200 bg-blue-50 text-blue-700",
+      icon: "bg-blue-100 text-blue-700",
+      period: "border-blue-100 hover:border-blue-300 hover:bg-blue-50/70",
+      periodActive:
+        "border-blue-600 bg-blue-600 text-white shadow-[0_24px_40px_-28px_rgba(37,99,235,0.5)]",
+      featuredWrap:
+        "border-blue-300 shadow-[0_32px_70px_-44px_rgba(59,130,246,0.32)]",
+      panel: "border-blue-100 bg-blue-50/70",
+      button: "bg-blue-600 text-white hover:bg-blue-700",
+      support: "bg-blue-100 text-blue-700",
+    },
+  }[presentation.accent];
 
   return (
     <article
-      className={`flex min-h-[640px] w-full max-w-[360px] flex-col overflow-hidden rounded-[30px] border bg-white ${
-        presentation.featured
-          ? "border-blue-300 shadow-[0_32px_70px_-44px_rgba(59,130,246,0.32)]"
-          : "border-slate-200 shadow-[0_22px_50px_-42px_rgba(15,23,42,0.28)]"
-      }`}
+      className={`flex min-h-[700px] w-full max-w-[380px] flex-col overflow-hidden rounded-[30px] border bg-white ${accentStyles.featuredWrap}`}
     >
       {presentation.featured ? (
-        <div className="bg-[linear-gradient(90deg,#2563eb_0%,#3b82f6_60%,#60a5fa_100%)] px-4 py-2 text-center text-[11px] font-semibold text-white">
-          Выбирают чаще остальных
+        <div className="bg-[linear-gradient(90deg,#2563eb_0%,#3b82f6_60%,#60a5fa_100%)] px-5 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.22em] text-white">
+          Лучшее предложение
         </div>
       ) : (
-        <div className="h-[40px]" />
+        <div className="h-[38px]" />
       )}
 
       <div className="flex h-full flex-col px-6 pb-6 pt-5 sm:px-7 sm:pb-7">
         <div className="flex items-start justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
+              <Badge
+                className={`rounded-full px-3 py-1 text-[11px] ${accentStyles.badge}`}
+              >
+                {presentation.eyebrow}
+              </Badge>
+
               {isCurrentPlan ? (
-                <Badge className="rounded-full border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] uppercase tracking-[0.18em] text-emerald-700">
+                <Badge className="rounded-full border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] text-emerald-700">
                   Текущий тариф
                 </Badge>
               ) : null}
 
-              {selectedPeriod?.discountAmount ? (
-                <Badge className="rounded-full border-blue-200 bg-blue-50 px-3 py-1 text-[11px] uppercase tracking-[0.18em] text-blue-700">
-                  Экономия {formatCurrency(selectedPeriod.discountAmount)}
+              {bestPeriod?.discountAmount ? (
+                <Badge className="rounded-full border-amber-200 bg-amber-50 px-3 py-1 text-[11px] text-amber-700">
+                  До {formatCurrency(bestPeriod.discountAmount)} выгоды
                 </Badge>
               ) : null}
             </div>
 
-            <h2 className="mt-3 text-[1.7rem] font-semibold tracking-tight text-slate-950">
+            <h2 className="mt-3 text-[1.8rem] font-semibold tracking-tight text-slate-950">
               {plan.name}
             </h2>
-            <p className="mt-3 max-w-[280px] text-[14px] leading-6 text-slate-600">
+            <p className="mt-3 max-w-[290px] text-[14px] leading-6 text-slate-600">
               {presentation.description}
             </p>
           </div>
 
           <div
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] ${
-              presentation.featured
-                ? "bg-blue-50 text-blue-700"
-                : "bg-slate-900 text-white"
-            }`}
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] ${accentStyles.icon}`}
           >
             {presentation.icon}
           </div>
         </div>
 
         <div className="mt-7">
-          <div className="text-[2.55rem] font-semibold leading-none tracking-[-0.04em] text-slate-950">
-            {formatCurrency(plan.monthlyPrice)}
+          <div className="text-[2.65rem] font-semibold leading-none tracking-[-0.04em] text-slate-950">
+            {formatCurrency(selectedMonthlyPrice)}
           </div>
-          <div className="mt-2 text-sm text-slate-500">в месяц</div>
+          <div className="mt-2 text-sm text-slate-500">
+            {isFreePlan
+              ? "без оплаты"
+              : selectedPeriod
+                ? `${formatMonthsLabel(selectedPeriod.months)} · ${formatCurrency(selectedPeriod.totalAmount)}`
+                : "в месяц"}
+          </div>
         </div>
 
-        <div className="mt-6 rounded-[24px] border border-slate-200 bg-slate-50/80 px-4 py-4">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
-            Выбранный период
-          </div>
-
-          {selectedPeriod ? (
-            <>
-              <div className="mt-2 text-lg font-semibold text-slate-950">
-                {formatMonthsLabel(selectedPeriod.months)}
-              </div>
-              <div className="mt-1 text-sm text-slate-600">
-                Итого к оплате: {formatCurrency(selectedPeriod.totalAmount)}
-              </div>
-              <div className="mt-3 text-sm text-slate-500">
-                Ожидаемая дата окончания:{" "}
-                <span className="font-medium text-slate-700">
-                  {getProjectedLicenseEndDate(licenseStop, selectedPeriod.months)}
-                </span>
-              </div>
-            </>
-          ) : (
-            <div className="mt-2 text-sm text-slate-500">
-              Для этого тарифа период пока недоступен.
+        {monthlySavings > 0 && selectedPeriod ? (
+          <div
+            className={`mt-5 rounded-[22px] border px-4 py-4 ${accentStyles.panel}`}
+          >
+            <div className="flex items-center gap-2 text-sm font-semibold text-slate-950">
+              <TrendingDown className="h-4 w-4" />
+              Чем дольше срок, тем дешевле месяц
             </div>
-          )}
+            <div className="mt-2 text-sm leading-6 text-slate-600">
+              При оплате на {formatMonthsLabel(selectedPeriod.months)} стоимость
+              месяца ниже на{" "}
+              <span className="font-semibold text-slate-900">
+                {formatCurrency(monthlySavings)}
+              </span>
+              .
+            </div>
+          </div>
+        ) : null}
+
+        <div className="mt-6">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+            Выберите срок оплаты
+          </div>
+
+          <div className="mt-3 space-y-2">
+            {plan.periods.map((period) => {
+              const isSelected = selectedPeriod?.months === period.months;
+              const isBestDeal =
+                bestPeriod?.months === period.months &&
+                period.discountAmount > 0;
+              const periodMonthlyPrice = getPeriodMonthlyPrice(period);
+
+              return (
+                <button
+                  key={period.months}
+                  type="button"
+                  className={`w-full rounded-[22px] border px-4 py-4 text-left transition ${
+                    isSelected ? accentStyles.periodActive : accentStyles.period
+                  }`}
+                  onClick={() => onSelectMonths(plan.planCode, period.months)}
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold">
+                          {formatMonthsLabel(period.months)}
+                        </span>
+
+                        {isBestDeal ? (
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                              isSelected
+                                ? "bg-white/15 text-white"
+                                : accentStyles.support
+                            }`}
+                          >
+                            Выгоднее всего
+                          </span>
+                        ) : null}
+                      </div>
+
+                      <div
+                        className={`mt-1 text-xs ${
+                          isSelected ? "text-white/80" : "text-slate-500"
+                        }`}
+                      >
+                        {formatCurrency(periodMonthlyPrice)} / мес
+                      </div>
+                    </div>
+
+                    <div className="text-right">
+                      <div className="text-sm font-semibold">
+                        {formatCurrency(period.totalAmount)}
+                      </div>
+                      {period.discountAmount > 0 ? (
+                        <div
+                          className={`mt-1 text-xs ${
+                            isSelected ? "text-white/80" : "text-emerald-600"
+                          }`}
+                        >
+                          Экономия {formatCurrency(period.discountAmount)}
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
+
+        {selectedPeriod ? (
+          <div className="mt-6 rounded-[22px] border border-slate-200 bg-slate-50/80 px-4 py-4">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+              После оплаты
+            </div>
+            <div className="mt-2 text-sm leading-6 text-slate-700">
+              Лицензия будет активна до{" "}
+              <span className="font-semibold text-slate-950">
+                {getProjectedLicenseEndDate(licenseStop, selectedPeriod.months)}
+              </span>
+              .
+            </div>
+          </div>
+        ) : null}
 
         <div className="mt-7 space-y-3">
           {presentation.features.map((feature) => (
@@ -512,10 +719,8 @@ function TariffCard({
         <div className="mt-auto border-t border-slate-200 pt-6">
           <Button
             type="button"
-            className={`h-11 w-full rounded-xl px-5 text-sm ${
-              presentation.featured ? "bg-blue-600 text-white hover:bg-blue-700" : ""
-            }`}
-            disabled={!selectedPeriod || isPendingCheckout}
+            className={`h-11 w-full rounded-xl px-5 text-sm ${accentStyles.button}`}
+            disabled={!selectedPeriod || isPendingCheckout || isFreePlan}
             onClick={() => onCheckout(plan)}
           >
             {isPendingCheckout ? (
@@ -523,10 +728,14 @@ function TariffCard({
                 <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
                 Переходим к оплате
               </>
-            ) : selectedPeriod ? (
-              `Оплатить на ${formatMonthsLabel(selectedPeriod.months)}`
+            ) : isFreePlan ? (
+              isCurrentPlan ? (
+                "Текущий бесплатный тариф"
+              ) : (
+                "Бесплатный тариф"
+              )
             ) : (
-              "Период недоступен"
+              `Оплатить ${formatCurrency(selectedPeriod?.totalAmount ?? 0)}`
             )}
           </Button>
         </div>
@@ -545,32 +754,38 @@ export default function SubscriptionPage() {
   const [isLoadingPlans, setIsLoadingPlans] = useState(true);
   const [isUsingFallbackPlans, setIsUsingFallbackPlans] = useState(false);
   const [plansError, setPlansError] = useState<string | null>(null);
-  const [selectedMonths, setSelectedMonths] = useState<number>(1);
   const [checkoutPlanCode, setCheckoutPlanCode] = useState<string | null>(null);
+  const [selectedMonthsByPlan, setSelectedMonthsByPlan] = useState<
+    Record<string, number>
+  >({});
 
   const currentPlan = profileData?.LicenseTypeName || "Тариф не выбран";
   const licenseEndDate = formatLicenseDate(profileData?.LicenseDateStop);
 
   const orderedPlans = useMemo(() => getOrderedPlans(plans), [plans]);
 
-  const availableMonths = useMemo(() => {
-    const months = new Set<number>();
+  const bestOffer = useMemo(() => {
+    return orderedPlans.reduce<{
+      plan: SubscriptionPlan;
+      period: SubscriptionPlanPeriod;
+    } | null>((bestMatch, plan) => {
+      const bestPeriod = getBestPeriod(plan);
 
-    orderedPlans.forEach((plan) => {
-      plan.periods.forEach((period) => {
-        months.add(period.months);
-      });
-    });
+      if (!bestPeriod || bestPeriod.discountAmount <= 0) {
+        return bestMatch;
+      }
 
-    return [...months].sort((firstMonth, secondMonth) => firstMonth - secondMonth);
+      if (!bestMatch) {
+        return { plan, period: bestPeriod };
+      }
+
+      if (bestPeriod.discountAmount > bestMatch.period.discountAmount) {
+        return { plan, period: bestPeriod };
+      }
+
+      return bestMatch;
+    }, null);
   }, [orderedPlans]);
-
-  const periodOptions = availableMonths.length
-    ? availableMonths
-    : [...DEFAULT_PERIODS];
-  const resolvedSelectedMonths = availableMonths.includes(selectedMonths)
-    ? selectedMonths
-    : availableMonths[0] ?? selectedMonths;
 
   useEffect(() => {
     let isMounted = true;
@@ -584,7 +799,12 @@ export default function SubscriptionPage() {
         return;
       }
 
-      setPlans(nextState.plans);
+      const nextPlans = getOrderedPlans(nextState.plans);
+
+      setPlans(nextPlans);
+      setSelectedMonthsByPlan((previousSelection) =>
+        syncSelectedMonths(nextPlans, previousSelection),
+      );
       setIsUsingFallbackPlans(nextState.isFallback);
       setPlansError(nextState.errorMessage);
       setIsLoadingPlans(false);
@@ -632,7 +852,12 @@ export default function SubscriptionPage() {
 
     const nextState = await loadPlansWithFallback();
 
-    setPlans(nextState.plans);
+    const nextPlans = getOrderedPlans(nextState.plans);
+
+    setPlans(nextPlans);
+    setSelectedMonthsByPlan((previousSelection) =>
+      syncSelectedMonths(nextPlans, previousSelection),
+    );
     setIsUsingFallbackPlans(nextState.isFallback);
     setPlansError(nextState.errorMessage);
     setIsLoadingPlans(false);
@@ -640,19 +865,25 @@ export default function SubscriptionPage() {
     if (!nextState.errorMessage) {
       toast.success("Тарифы обновлены", {
         id: "subscription-plans-reload",
-        description: "Подтянули актуальные цены и доступные периоды оплаты.",
+        description: "Актуальные цены и периоды оплаты загружены.",
       });
     }
   };
 
-  const handleCheckout = async (plan: SubscriptionPlan) => {
-    const selectedPeriod = getSelectedPeriod(plan, resolvedSelectedMonths);
+  const handlePeriodChange = (planCode: string, months: number) => {
+    setSelectedMonthsByPlan((previousSelection) => ({
+      ...previousSelection,
+      [planCode]: months,
+    }));
+  };
 
-    if (!selectedPeriod) {
-      toast.error("Период недоступен", {
-        id: `subscription-checkout-${plan.planCode}`,
-        description: "Для этого тарифа backend пока не вернул нужный период оплаты.",
-      });
+  const handleCheckout = async (plan: SubscriptionPlan) => {
+    const selectedPeriod = getSelectedPeriod(
+      plan,
+      selectedMonthsByPlan[plan.planCode],
+    );
+
+    if (!selectedPeriod || selectedPeriod.totalAmount <= 0) {
       return;
     }
 
@@ -684,14 +915,21 @@ export default function SubscriptionPage() {
     }
   };
 
+  const bestOfferValue = bestOffer
+    ? `до ${formatCurrency(bestOffer.period.discountAmount)}`
+    : "без переплат";
+  const bestOfferDescription = bestOffer
+    ? `${bestOffer.plan.name}: ${formatCurrency(getPeriodMonthlyPrice(bestOffer.period))} / мес при оплате на ${formatMonthsLabel(bestOffer.period.months)}`
+    : "Гибкая оплата на удобный для вас срок.";
+
   return (
-    <div className="min-h-screen w-full bg-[linear-gradient(180deg,#ffffff_0%,#f8fbff_100%)]">
+    <div className="min-h-screen w-full bg-[linear-gradient(180deg,#f8fbff_0%,#eef6ff_24%,#ffffff_100%)]">
       <div className="w-full px-4 pt-6 sm:px-6 lg:px-8">
         <div className="flex w-full items-center justify-start">
           <Button
             asChild
             variant="outline"
-            className="h-10 rounded-xl border-slate-300 px-4 text-sm"
+            className="h-10 rounded-xl border-slate-300 bg-white px-4 text-sm"
           >
             <Link href="/settings/profile">
               <ArrowLeft className="mr-2 h-4 w-4" />
@@ -703,9 +941,9 @@ export default function SubscriptionPage() {
 
       <div className="w-full px-4 pt-6 sm:px-6 lg:px-8">
         <ReportHero
-          eyebrow="Управление тарифом"
-          title="Выберите тариф и период оплаты"
-          description="Фронт готов к backend-контракту с периодами на несколько месяцев: цены, суммы и скидки приходят с API, а кнопка сразу ведет в checkout."
+          eyebrow="Подписка"
+          title="Выберите тариф и срок оплаты"
+          description="Чем длиннее период, тем ниже стоимость месяца. Выберите подходящий тариф и сразу переходите к оплате."
           pills={
             <>
               <ReportPill
@@ -713,8 +951,13 @@ export default function SubscriptionPage() {
                 label={`Текущий тариф: ${currentPlan}`}
               />
               <ReportPill
+                icon={<TrendingDown className="h-4 w-4" />}
+                label={`Экономия ${bestOfferValue}`}
+                accent="emerald"
+              />
+              <ReportPill
                 icon={<Sparkles className="h-4 w-4" />}
-                label={`${periodOptions.length} периода оплаты`}
+                label={`${orderedPlans.length || fallbackPlans.length} варианта подключения`}
                 accent="blue"
               />
             </>
@@ -728,191 +971,61 @@ export default function SubscriptionPage() {
             <SubscriptionStatusCard
               title="Текущий тариф"
               value={currentPlan}
-              description="Сравните варианты и выберите более подходящий тариф прямо с этой страницы."
-              icon={<CreditCard className="h-4 w-4" />}
+              description="Все изменения подписки доступны сразу из этой страницы."
+              icon={<Wallet className="h-4 w-4" />}
             />
             <SubscriptionStatusCard
               title="Лицензия активна до"
               value={licenseEndDate}
-              description="Если лицензия еще активна, backend должен продлить ее от текущей даты окончания."
+              description="При оплате новый срок будет добавлен к текущей дате окончания."
               icon={<CalendarClock className="h-4 w-4" />}
               accent="amber"
             />
             <SubscriptionStatusCard
-              title="Выбранный период"
-              value={formatMonthsLabel(resolvedSelectedMonths)}
-              description={`Предварительная дата продления: ${getProjectedLicenseEndDate(
-                profileData?.LicenseDateStop,
-                resolvedSelectedMonths,
-              )}`}
+              title="Максимальная выгода"
+              value={bestOfferValue}
+              description={bestOfferDescription}
               icon={<ShieldCheck className="h-4 w-4" />}
-              accent="blue"
+              accent={bestOffer ? "emerald" : "blue"}
             />
           </div>
 
-          <div className="mt-8 rounded-[30px] border border-slate-200 bg-white/90 p-5 shadow-[0_24px_60px_-44px_rgba(15,23,42,0.2)] sm:p-6">
-            <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-              <div className="max-w-[720px]">
-                <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-blue-700">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Период оплаты
-                </div>
-                <h2 className="mt-4 text-2xl font-semibold tracking-tight text-slate-950">
-                  Выберите срок лицензии
-                </h2>
-                <p className="mt-2 text-sm leading-6 text-slate-600">
-                  Итоговые суммы и доступные периоды приходят с backend. Фронт только
-                  отображает полученные значения и передает в checkout пару `planCode + months`.
-                </p>
+          {plansError ? (
+            <div className="mt-8 flex flex-col gap-3 rounded-[26px] border border-amber-200 bg-amber-50/80 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="max-w-[860px] text-sm leading-6 text-amber-900">
+                {isUsingFallbackPlans
+                  ? `${plansError} Сейчас показаны резервные тарифы.`
+                  : plansError}
               </div>
 
-              <div className="flex flex-wrap gap-2">
-                {periodOptions.map((months) => {
-                  const isSelected = resolvedSelectedMonths === months;
-
-                  return (
-                    <Button
-                      key={months}
-                      type="button"
-                      variant={isSelected ? "default" : "outline"}
-                      className={`h-11 rounded-2xl px-4 ${
-                        isSelected
-                          ? "bg-slate-900 text-white hover:bg-slate-800"
-                          : "border-slate-300 bg-white"
-                      }`}
-                      onClick={() => setSelectedMonths(months)}
-                    >
-                      {formatMonthsLabel(months)}
-                    </Button>
-                  );
-                })}
-              </div>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-10 rounded-xl border-amber-300 bg-white text-amber-900 hover:bg-amber-100"
+                onClick={() => void handlePlansReload()}
+              >
+                Обновить тарифы
+              </Button>
             </div>
-
-            {plansError ? (
-              <div className="mt-5 flex flex-col gap-3 rounded-[24px] border border-amber-200 bg-amber-50/80 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="max-w-[760px] text-sm leading-6 text-amber-900">
-                  {isUsingFallbackPlans
-                    ? `${plansError} Пока показываем резервные цены из фронта без скидок. Как только backend отдаст тарифную сетку, суммы подтянутся автоматически.`
-                    : plansError}
-                </div>
-
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-10 rounded-xl border-amber-300 bg-white text-amber-900 hover:bg-amber-100"
-                  onClick={() => void handlePlansReload()}
-                >
-                  Обновить тарифы
-                </Button>
-              </div>
-            ) : null}
-          </div>
+          ) : null}
 
           <div className="mt-8 flex flex-wrap justify-center gap-6 xl:gap-7">
             {isLoadingPlans
-              ? Array.from({ length: 2 }).map((_, index) => (
+              ? Array.from({ length: 3 }).map((_, index) => (
                   <TariffCardSkeleton key={index} />
                 ))
               : orderedPlans.map((plan) => (
                   <TariffCard
                     key={plan.planCode}
                     plan={plan}
-                    selectedMonths={resolvedSelectedMonths}
                     currentPlanName={currentPlan}
                     licenseStop={profileData?.LicenseDateStop}
                     checkoutPlanCode={checkoutPlanCode}
+                    selectedMonths={selectedMonthsByPlan[plan.planCode]}
+                    onSelectMonths={handlePeriodChange}
                     onCheckout={handleCheckout}
                   />
                 ))}
-          </div>
-
-          <div className="mt-12 w-full overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-[0_26px_70px_-46px_rgba(15,23,42,0.24)]">
-            <div className="border-b border-slate-200 bg-[linear-gradient(180deg,rgba(248,250,252,0.95),rgba(255,255,255,0.98))] px-5 py-5 sm:px-6">
-              <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-600">
-                Сравнение тарифов
-              </div>
-              <h2 className="mt-4 text-2xl font-semibold tracking-tight text-slate-950">
-                Все возможности в одном сравнении
-              </h2>
-              <p className="mt-2 max-w-[720px] text-sm leading-6 text-slate-600">
-                Таблица остается статичной по возможностям, а цены и периоды теперь готовы приходить с backend отдельно.
-              </p>
-            </div>
-
-            <div className="overflow-x-auto px-3 py-3 sm:px-4 sm:py-4">
-              <div className="min-w-[720px]">
-                <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(120px,0.8fr)_minmax(120px,0.9fr)] gap-2 rounded-[22px] bg-slate-50/90 px-4 py-3 text-sm font-semibold text-slate-700">
-                  <div>Функция</div>
-                  <div className="text-center">Базовый</div>
-                  <div className="text-center text-blue-700">Маркетплейс</div>
-                </div>
-
-                <div className="mt-2 space-y-2">
-                  {comparisonRows.map((row) => (
-                    <div
-                      key={row.label}
-                      className="grid grid-cols-[minmax(0,1.4fr)_minmax(120px,0.8fr)_minmax(120px,0.9fr)] items-center gap-2 rounded-[22px] border border-slate-200 bg-white px-4 py-4"
-                    >
-                      <div className="pr-2 text-sm leading-6 text-slate-700">
-                        {row.label}
-                      </div>
-
-                      <div className="flex items-center justify-center text-center text-sm font-medium text-slate-600">
-                        {row.basic === false ? (
-                          <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-slate-400">
-                            <Minus className="h-4 w-4" />
-                          </span>
-                        ) : (
-                          row.basic
-                        )}
-                      </div>
-
-                      <div className="flex items-center justify-center text-center text-sm font-medium text-blue-700">
-                        {row.marketplace === false ? (
-                          <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-slate-400">
-                            <Minus className="h-4 w-4" />
-                          </span>
-                        ) : (
-                          row.marketplace
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-12 w-full">
-            <div className="max-w-[720px]">
-              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-blue-700">
-                <Sparkles className="h-3.5 w-3.5" />
-                FAQ
-              </div>
-              <h2 className="mt-4 text-2xl font-semibold tracking-tight text-slate-950">
-                Частые вопросы по подписке
-              </h2>
-              <p className="mt-2 text-sm leading-6 text-slate-600">
-                Добавили ответы именно под новый поток с выбором периода оплаты и checkout через backend.
-              </p>
-            </div>
-
-            <div className="mt-6 grid gap-4 lg:grid-cols-3">
-              {faqItems.map((item) => (
-                <div
-                  key={item.question}
-                  className="rounded-[24px] border border-slate-200 bg-white/95 px-5 py-5 shadow-[0_20px_45px_-40px_rgba(15,23,42,0.22)]"
-                >
-                  <div className="text-lg font-semibold tracking-tight text-slate-950">
-                    {item.question}
-                  </div>
-                  <p className="mt-3 text-sm leading-6 text-slate-600">
-                    {item.answer}
-                  </p>
-                </div>
-              ))}
-            </div>
           </div>
         </div>
       </section>

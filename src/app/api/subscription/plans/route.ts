@@ -78,7 +78,8 @@ export async function GET() {
         method: "GET",
         headers: {
           Authorization: `Bearer ${token}`,
-          Accept: "application/json",
+          Accept: "*/*",
+          "Content-Type": "application/x-www-form-urlencoded",
         },
         cache: "no-store",
         pathCandidates: getSubscriptionPlansBackendPaths(),
