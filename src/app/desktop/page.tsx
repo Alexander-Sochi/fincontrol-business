@@ -105,7 +105,7 @@ function DesktopDashboardSkeleton() {
         </div>
       </Card>
 
-      {Array.from({ length: 2 }, (_, sectionIndex) => (
+      {Array.from({ length: 3 }, (_, sectionIndex) => (
         <Card
           key={`desktop-skeleton-section-${sectionIndex}`}
           className="overflow-hidden rounded-[32px] border border-slate-200 bg-white/95 shadow-[0_30px_80px_-55px_rgba(15,23,42,0.36)]"

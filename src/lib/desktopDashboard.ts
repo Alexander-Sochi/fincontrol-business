@@ -80,6 +80,9 @@ export interface DesktopDashboardSection {
   icon: DesktopDashboardIconKey;
   tone: DesktopDashboardTone;
   widgets: DesktopDashboardWidget[];
+  isBlurred?: boolean;
+  overlayTitle?: string;
+  overlayDescription?: string;
 }
 
 export interface DesktopDashboardResponse {
@@ -92,23 +95,53 @@ export interface DesktopDashboardResponse {
 }
 
 export interface DashboardApiResponse {
-  AccountBalance: number;
-  IncomeLast7Days: number;
-  RevenueLastMonth: number;
-  PaymentsNext7Days: number;
-  CashGap7Days: number;
-  CashRunwayDays: number;
-  GrossMarginPercent: number;
-  NetProfitLastMonth: number;
-  OperatingExpensesLastMonth: number;
-  PaymentsLast7Days: number;
-  PlanExecutionPercent: number;
-  IsPlanCoveredByBalance: boolean;
+  dashboardDDS: {
+    balance: {
+      amount: number;
+      status: string;
+    };
+    incomeLast7Days: {
+      fact: number;
+      plan: number;
+      percent: number;
+    };
+    paymentsNext7Days: {
+      amount: number;
+      status: string;
+    };
+    cashGap: {
+      status: number;
+      reserveDays: number;
+    };
+  };
+  dashboardPNL: {
+    revenueMonth: {
+      current: number;
+      previous: number;
+      percent: number;
+    };
+    grossMargin: {
+      fact: number;
+      plan: number;
+      status: string;
+    };
+    netProfit: {
+      fact: number;
+      plan: number;
+      percent: number;
+    };
+    operatingExpenses: {
+      fact: number;
+      plan: number;
+      percent: number;
+    };
+  };
+  dashboardBalance: Record<string, unknown>;
 }
 
-const numberFormatter = new Intl.NumberFormat("ru-RU", {
+const currencyFormatter = new Intl.NumberFormat("ru-RU", {
   minimumFractionDigits: 0,
-  maximumFractionDigits: 2,
+  maximumFractionDigits: 0,
 });
 
 const percentFormatter = new Intl.NumberFormat("ru-RU", {
@@ -119,23 +152,28 @@ const percentFormatter = new Intl.NumberFormat("ru-RU", {
 const desktopDashboardStabilityPlaceholderSection: DesktopDashboardSection = {
   id: "stability",
   title: "Устойчивость — Баланс",
-  description: "Показатели блока устойчивости будут подключены отдельно.",
+  description:
+    "Скоро здесь появятся показатели по дебиторке, кредиторке и структуре капитала.",
   icon: "shield",
   tone: "amber",
+  isBlurred: true,
+  overlayTitle: "Блок в разработке",
+  overlayDescription:
+    "Подключаем данные по устойчивости баланса. Скоро здесь появятся реальные показатели.",
   widgets: [
     {
       id: "receivables",
       type: "breakdown",
       title: "Дебиторка (мне должны)",
-      value: "—",
+      value: "₽ 670 000",
       rows: [
         {
           label: "До 30 дней",
-          value: "—",
+          value: "₽ 510 000",
         },
         {
           label: "Просрочена >30 дн",
-          value: "—",
+          value: "₽ 160 000",
           tone: "rose",
         },
       ],
@@ -144,15 +182,15 @@ const desktopDashboardStabilityPlaceholderSection: DesktopDashboardSection = {
       id: "payables",
       type: "breakdown",
       title: "Кредиторка (я должен)",
-      value: "—",
+      value: "₽ 380 000",
       rows: [
         {
           label: "До 30 дней",
-          value: "—",
+          value: "₽ 380 000",
         },
         {
           label: "Просрочена",
-          value: "—",
+          value: "нет",
           tone: "emerald",
         },
       ],
@@ -161,17 +199,17 @@ const desktopDashboardStabilityPlaceholderSection: DesktopDashboardSection = {
       id: "capital-structure",
       type: "ratio",
       title: "Структура капитала",
-      value: "— / —",
+      value: "62% / 38%",
       hint: "собств. / заемный",
       segments: [
         {
           label: "собственный",
-          percent: 0,
+          percent: 62,
           tone: "emerald",
         },
         {
           label: "заемный",
-          percent: 0,
+          percent: 38,
           tone: "amber",
         },
       ],
@@ -207,36 +245,40 @@ export function buildDesktopDashboard(
   data: DashboardApiResponse,
   now = new Date(),
 ): DesktopDashboardResponse {
-  const accountBalance = toNumber(data.AccountBalance);
-  const incomeLast7Days = toNumber(data.IncomeLast7Days);
-  const revenueLastMonth = toNumber(data.RevenueLastMonth);
-  const paymentsNext7Days = toNumber(data.PaymentsNext7Days);
-  const cashGap7Days = toNumber(data.CashGap7Days);
-  const cashRunwayDays = Math.max(0, Math.trunc(toNumber(data.CashRunwayDays)));
-  const grossMarginPercent = toNumber(data.GrossMarginPercent);
-  const netProfitLastMonth = toNumber(data.NetProfitLastMonth);
-  const operatingExpensesLastMonth = toNumber(
-    data.OperatingExpensesLastMonth,
+  const balanceAmount = toNumber(data.dashboardDDS.balance.amount);
+  const incomeFact = toNumber(data.dashboardDDS.incomeLast7Days.fact);
+  const incomePlan = toNumber(data.dashboardDDS.incomeLast7Days.plan);
+  const incomePercent = toNumber(data.dashboardDDS.incomeLast7Days.percent);
+  const paymentsAmount = toNumber(data.dashboardDDS.paymentsNext7Days.amount);
+  const cashGapStatus = Math.max(
+    0,
+    Math.trunc(toNumber(data.dashboardDDS.cashGap.status)),
   );
-  const paymentsLast7Days = toNumber(data.PaymentsLast7Days);
-  const hasCashGap = cashGap7Days > 0;
-  const balanceCoverageStatus: DesktopDashboardStatus =
-    data.IsPlanCoveredByBalance
-      ? {
-          label: "покрыто остатком",
-          tone: "emerald",
-        }
-      : {
-          label: "остатка не хватает",
-          tone: "rose",
-        };
+  const cashGapReserveDays = Math.max(
+    0,
+    Math.trunc(toNumber(data.dashboardDDS.cashGap.reserveDays)),
+  );
+
+  const revenueCurrent = toNumber(data.dashboardPNL.revenueMonth.current);
+  const revenuePrevious = toNumber(data.dashboardPNL.revenueMonth.previous);
+  const revenuePercent = toNumber(data.dashboardPNL.revenueMonth.percent);
+  const grossMarginFact = toNumber(data.dashboardPNL.grossMargin.fact);
+  const grossMarginPlan = toNumber(data.dashboardPNL.grossMargin.plan);
+  const netProfitFact = toNumber(data.dashboardPNL.netProfit.fact);
+  const netProfitPlan = toNumber(data.dashboardPNL.netProfit.plan);
+  const netProfitPercent = toNumber(data.dashboardPNL.netProfit.percent);
+  const operatingExpensesFact = toNumber(data.dashboardPNL.operatingExpenses.fact);
+  const operatingExpensesPlan = toNumber(data.dashboardPNL.operatingExpenses.plan);
+  const operatingExpensesPercent = toNumber(
+    data.dashboardPNL.operatingExpenses.percent,
+  );
 
   return {
     eyebrow: "Рабочий стол",
     title: "Финансовый пульс",
     subtitle:
       "Ключевые показатели по остаткам, поступлениям, выплатам и прибыли на одном экране.",
-    periodLabel: getPreviousMonthLabel(now),
+    periodLabel: getCurrentMonthLabel(now),
     updatedLabel: getUpdatedLabel(now),
     sections: [
       {
@@ -251,33 +293,37 @@ export function buildDesktopDashboard(
             id: "accounts-balance",
             type: "metric",
             title: "Остаток на счетах",
-            value: formatCurrency(accountBalance),
-            valueTone: getSignedTone(accountBalance, "emerald"),
-            status: getBalanceStatus(accountBalance),
+            value: formatCurrency(balanceAmount),
+            status: getBalanceStatus(data.dashboardDDS.balance.status, balanceAmount),
           },
           {
             id: "income-last-7-days",
-            type: "metric",
+            type: "progress",
             title: "Поступило за 7 дней",
-            value: formatCurrency(incomeLast7Days),
-            valueTone: getSignedTone(incomeLast7Days, "emerald"),
+            value: formatCurrency(incomeFact),
+            hint: formatPlanHint("план", formatCurrency(incomePlan), incomePercent),
+            progress: {
+              percent: clampPercent(incomePercent),
+              tone: getIncomeProgressTone(incomePercent),
+            },
           },
           {
             id: "payments-next-7-days",
             type: "metric",
             title: "Выплаты ближ. 7 дней",
-            value: formatCurrency(paymentsNext7Days),
-            valueTone: getAmountTone(paymentsNext7Days, "amber"),
-            hint: `за 7 дней выплачено ${formatCurrency(paymentsLast7Days)}`,
-            status: balanceCoverageStatus,
+            value: formatCurrency(paymentsAmount),
+            status: getCoverageStatus(
+              data.dashboardDDS.paymentsNext7Days.status,
+              paymentsAmount,
+            ),
           },
           {
             id: "cash-gap",
             type: "metric",
             title: "Кассовый разрыв",
-            value: hasCashGap ? formatCurrency(cashGap7Days) : "Нет",
-            valueTone: hasCashGap ? "rose" : "emerald",
-            hint: `запас ${formatDays(cashRunwayDays)}`,
+            value: getCashGapLabel(cashGapStatus),
+            valueTone: cashGapStatus > 0 ? "rose" : "emerald",
+            hint: `запас ${formatDays(cashGapReserveDays)}`,
           },
         ],
       },
@@ -285,7 +331,7 @@ export function buildDesktopDashboard(
         id: "profitability",
         title: "Зарабатываю ли я — ОПиУ",
         description:
-          "Выручка, маржа, чистая прибыль и операционные расходы за последний календарный месяц.",
+          "Выручка, маржа, чистая прибыль и операционные расходы за текущий месяц.",
         icon: "trending-up",
         tone: "blue",
         widgets: [
@@ -293,30 +339,48 @@ export function buildDesktopDashboard(
             id: "monthly-revenue",
             type: "metric",
             title: "Выручка (месяц)",
-            value: formatCurrency(revenueLastMonth),
-            valueTone: getSignedTone(revenueLastMonth, "blue"),
+            value: formatCurrency(revenueCurrent),
+            hint: `прошлый ${formatCurrency(revenuePrevious)}`,
+            status: getRevenueTrendStatus(
+              revenuePercent,
+              revenueCurrent,
+              revenuePrevious,
+            ),
           },
           {
             id: "gross-margin",
             type: "metric",
             title: "Валовая маржа",
-            value: formatPercent(grossMarginPercent),
-            valueTone: getSignedTone(grossMarginPercent, "emerald"),
+            value: formatPercent(grossMarginFact),
+            hint: `план ${formatPercent(grossMarginPlan)}`,
+            status: getGrossMarginStatus(
+              data.dashboardPNL.grossMargin.status,
+              grossMarginFact,
+              grossMarginPlan,
+            ),
           },
           {
             id: "net-profit",
-            type: "metric",
-            title: "Чистая прибыль за месяц",
-            value: formatCurrency(netProfitLastMonth),
-            valueTone: getSignedTone(netProfitLastMonth, "emerald"),
-            status: getNetProfitStatus(netProfitLastMonth),
+            type: "progress",
+            title: "Чистая прибыль",
+            value: formatCurrency(netProfitFact),
+            hint: formatPlanHint("план", formatCurrency(netProfitPlan), netProfitPercent),
+            progress: {
+              percent: clampPercent(netProfitPercent),
+              tone: getNetProfitProgressTone(netProfitPercent),
+            },
           },
           {
             id: "operating-expenses",
             type: "metric",
             title: "Операционные расходы",
-            value: formatCurrency(operatingExpensesLastMonth),
-            valueTone: getAmountTone(operatingExpensesLastMonth, "amber"),
+            value: formatCurrency(operatingExpensesFact),
+            hint: `план ${formatCurrency(operatingExpensesPlan)}`,
+            status: getOperatingExpensesStatus(
+              operatingExpensesPercent,
+              operatingExpensesFact,
+              operatingExpensesPlan,
+            ),
           },
         ],
       },
@@ -326,29 +390,47 @@ export function buildDesktopDashboard(
 }
 
 function formatCurrency(value: number) {
-  return `₽ ${numberFormatter.format(toNumber(value))}`;
+  return `₽ ${currencyFormatter.format(toNumber(value))}`;
 }
 
 function formatPercent(value: number) {
   return `${percentFormatter.format(toNumber(value))}%`;
 }
 
+function formatSignedPercent(value: number) {
+  const normalizedValue = toNumber(value);
+  const formattedValue = percentFormatter.format(Math.abs(normalizedValue));
+
+  if (normalizedValue > 0) {
+    return `+${formattedValue}%`;
+  }
+
+  if (normalizedValue < 0) {
+    return `-${formattedValue}%`;
+  }
+
+  return `${formattedValue}%`;
+}
+
+function formatPlanHint(label: string, value: string, percent: number) {
+  return `${label} ${value} · ${formatPercent(percent)}`;
+}
+
 function formatDays(value: number) {
   const days = Math.max(0, Math.trunc(toNumber(value)));
 
   if (days >= 999) {
-    return "999+ дн.";
+    return "999+ дней";
   }
 
-  return `${days} дн.`;
+  return `${days} ${getDayWord(days)}`;
 }
 
-function getPreviousMonthLabel(date: Date) {
-  const previousMonth = new Date(date.getFullYear(), date.getMonth() - 1, 1);
+function getCurrentMonthLabel(date: Date) {
   const label = new Intl.DateTimeFormat("ru-RU", {
     month: "long",
     year: "numeric",
-  }).format(previousMonth);
+  }).format(date);
 
   return capitalize(label);
 }
@@ -368,7 +450,33 @@ function getUpdatedLabel(date: Date) {
   return `обновлено ${label}`;
 }
 
-function getBalanceStatus(value: number): DesktopDashboardStatus {
+function getBalanceStatus(
+  rawStatus: string,
+  value: number,
+): DesktopDashboardStatus {
+  const normalizedStatus = normalizeStatus(rawStatus);
+
+  if (normalizedStatus === "healthy") {
+    return {
+      label: "норма",
+      tone: "emerald",
+    };
+  }
+
+  if (normalizedStatus === "warning") {
+    return {
+      label: "требует внимания",
+      tone: "amber",
+    };
+  }
+
+  if (["critical", "risk", "unhealthy", "bad"].includes(normalizedStatus)) {
+    return {
+      label: "риск",
+      tone: "rose",
+    };
+  }
+
   if (value > 0) {
     return {
       label: "норма",
@@ -376,57 +484,228 @@ function getBalanceStatus(value: number): DesktopDashboardStatus {
     };
   }
 
-  return {
-    label: "требует внимания",
-    tone: "rose",
-  };
-}
-
-function getNetProfitStatus(value: number): DesktopDashboardStatus {
-  if (value > 0) {
-    return {
-      label: "прибыль",
-      tone: "emerald",
-    };
-  }
-
   if (value < 0) {
     return {
-      label: "убыток",
+      label: "отрицательный остаток",
       tone: "rose",
     };
   }
 
   return {
-    label: "точка безубыточности",
+    label: "на контроле",
+    tone: "slate",
+  };
+}
+
+function getCoverageStatus(
+  rawStatus: string,
+  amount: number,
+): DesktopDashboardStatus {
+  const normalizedStatus = normalizeStatus(rawStatus);
+
+  if (normalizedStatus === "covered") {
+    return {
+      label: "покрыто остатком",
+      tone: "emerald",
+    };
+  }
+
+  if (["partial", "warning"].includes(normalizedStatus)) {
+    return {
+      label: "покрыто частично",
+      tone: "amber",
+    };
+  }
+
+  if (["uncovered", "critical", "risk"].includes(normalizedStatus)) {
+    return {
+      label: "не покрыто",
+      tone: "rose",
+    };
+  }
+
+  if (amount <= 0) {
+    return {
+      label: "выплат пока нет",
+      tone: "slate",
+    };
+  }
+
+  return {
+    label: "статус уточняется",
+    tone: "slate",
+  };
+}
+
+function getCashGapLabel(status: number) {
+  return status > 0 ? "Есть риск" : "Нет";
+}
+
+function getRevenueTrendStatus(
+  percent: number,
+  current: number,
+  previous: number,
+): DesktopDashboardStatus {
+  if (current === 0 && previous === 0) {
+    return {
+      label: "нет данных",
+      tone: "slate",
+    };
+  }
+
+  if (percent > 0) {
+    return {
+      label: `${formatSignedPercent(percent)} к прошлому месяцу`,
+      tone: "emerald",
+    };
+  }
+
+  if (percent < 0) {
+    return {
+      label: `${formatSignedPercent(percent)} к прошлому месяцу`,
+      tone: "rose",
+    };
+  }
+
+  return {
+    label: "без изменений к прошлому месяцу",
+    tone: "slate",
+  };
+}
+
+function getGrossMarginStatus(
+  rawStatus: string,
+  fact: number,
+  plan: number,
+): DesktopDashboardStatus {
+  const normalizedStatus = normalizeStatus(rawStatus);
+
+  if (normalizedStatus === "healthy") {
+    return {
+      label: "выше плана",
+      tone: "emerald",
+    };
+  }
+
+  if (normalizedStatus === "warning") {
+    return {
+      label: fact === 0 && plan === 0 ? "нет данных" : "ниже плана",
+      tone: fact === 0 && plan === 0 ? "slate" : "amber",
+    };
+  }
+
+  if (["critical", "risk", "unhealthy"].includes(normalizedStatus)) {
+    return {
+      label: "критично",
+      tone: "rose",
+    };
+  }
+
+  if (fact === 0 && plan === 0) {
+    return {
+      label: "нет данных",
+      tone: "slate",
+    };
+  }
+
+  if (fact >= plan) {
+    return {
+      label: "выше плана",
+      tone: "emerald",
+    };
+  }
+
+  return {
+    label: "ниже плана",
     tone: "amber",
   };
 }
 
-function getSignedTone(
-  value: number,
-  positiveTone: DesktopDashboardTone,
-): DesktopDashboardTone {
-  if (value > 0) {
-    return positiveTone;
+function getOperatingExpensesStatus(
+  percent: number,
+  fact: number,
+  plan: number,
+): DesktopDashboardStatus {
+  if (fact === 0 && plan === 0) {
+    return {
+      label: "нет данных",
+      tone: "slate",
+    };
   }
 
-  if (value < 0) {
-    return "rose";
+  if (percent > 0) {
+    return {
+      label: `${formatSignedPercent(percent)} к плану`,
+      tone: "rose",
+    };
+  }
+
+  if (percent < 0) {
+    return {
+      label: `${formatSignedPercent(percent)} к плану`,
+      tone: "emerald",
+    };
+  }
+
+  return {
+    label: plan > 0 ? "по плану" : "по факту",
+    tone: "slate",
+  };
+}
+
+function getIncomeProgressTone(percent: number): DesktopDashboardTone {
+  const normalizedPercent = clampPercent(percent);
+
+  if (normalizedPercent >= 80) {
+    return "emerald";
+  }
+
+  if (normalizedPercent > 0) {
+    return "amber";
   }
 
   return "slate";
 }
 
-function getAmountTone(
-  value: number,
-  positiveTone: DesktopDashboardTone,
-): DesktopDashboardTone {
-  if (value > 0) {
-    return positiveTone;
+function getNetProfitProgressTone(percent: number): DesktopDashboardTone {
+  const normalizedPercent = clampPercent(percent);
+
+  if (normalizedPercent >= 100) {
+    return "emerald";
+  }
+
+  if (normalizedPercent > 0) {
+    return "amber";
   }
 
   return "slate";
+}
+
+function normalizeStatus(value: string) {
+  return value.trim().toLowerCase();
+}
+
+function clampPercent(value: number) {
+  return Math.max(0, Math.min(100, toNumber(value)));
+}
+
+function getDayWord(value: number) {
+  const remainder10 = value % 10;
+  const remainder100 = value % 100;
+
+  if (remainder10 === 1 && remainder100 !== 11) {
+    return "день";
+  }
+
+  if (
+    remainder10 >= 2 &&
+    remainder10 <= 4 &&
+    !(remainder100 >= 12 && remainder100 <= 14)
+  ) {
+    return "дня";
+  }
+
+  return "дней";
 }
 
 function capitalize(value: string) {
@@ -446,7 +725,7 @@ function isSameCalendarDay(left: Date, right: Date) {
 }
 
 function toNumber(value: number) {
-  const parsed = Number(value);
+  const parsedValue = Number(value);
 
-  return Number.isFinite(parsed) ? parsed : 0;
+  return Number.isFinite(parsedValue) ? parsedValue : 0;
 }
