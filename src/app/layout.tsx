@@ -8,6 +8,7 @@ import { SideBarProvider } from "@/providers/SideBarContext/SideBarContext";
 import MainContainer from "@/components/MainContainer/MainContainer";
 import ScrollToTop from "@/components/Buttons/ScrollToTop/ScrollToTop";
 import PageTransition from "@/components/PageTransition/PageTransition";
+import CookieBanner from "@/components/CookieBanner/CookieBanner";
 import "../lib/fetchInterceptor";
 import "./globals.css";
 
@@ -48,6 +49,7 @@ export default function RootLayout({
             </>
           </MainContainer>
 
+          <CookieBanner />
           <Toaster />
         </SideBarProvider>
       </body>
