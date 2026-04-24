@@ -221,17 +221,17 @@ function getProgressPalette(jobState: ManualReportLoadJobState | null) {
 function getProgressNarrative(jobState: ManualReportLoadJobState | null) {
   switch (jobState?.status) {
     case "Pending":
-      return "Задача уже создана. Как только сервис начнёт обработку, здесь появятся текущий этап и шаг загрузки.";
+      return "Задача в очереди.";
     case "InProgress":
-      return "Следим за ходом загрузки в реальном времени: показываем этап, текущий шаг и время выполнения по выбранному периоду.";
+      return "Показываем текущий этап и шаг.";
     case "Completed":
-      return "Все отчёты за выбранный период загружены. Свежие данные страницы подтягиваются автоматически сразу после завершения.";
+      return "Данные обновлены.";
     case "CompletedWithErrors":
-      return "Основная загрузка завершилась, но часть данных требует внимания. Мы всё равно обновим страницу и покажем, что именно нужно проверить.";
+      return "Есть предупреждения.";
     case "Failed":
-      return "Загрузка остановилась до завершения. Автоматическое обновление данных не запускается, чтобы не подменить текущую картину неполным результатом.";
+      return "Загрузка остановлена.";
     default:
-      return "После запуска на этой панели появится полный прогресс загрузки: процент, этап, шаг и время выполнения.";
+      return "После запуска здесь появится прогресс.";
   }
 }
 
@@ -481,7 +481,7 @@ export default function ReportSettingsScreen() {
   const progressPalette = getProgressPalette(jobState);
   const reportStartDateLabel = reportStartDate
     ? formatHumanDate(reportStartDate)
-    : "Выберите дату начала загрузки отчётов";
+    : "Не выбрана";
 
   useEffect(() => {
     let isCancelled = false;
@@ -972,7 +972,7 @@ export default function ReportSettingsScreen() {
       );
 
       if (!normalized?.jobId) {
-        throw new Error("Сервис не вернул идентификатор задачи загрузки.");
+        throw new Error("Не удалось запустить загрузку.");
       }
 
       setActiveRange({
@@ -1032,8 +1032,8 @@ export default function ReportSettingsScreen() {
     >
       <ReportHero
         eyebrow="Настройка отчётов"
-        title="Ручная загрузка отчётов Wildberries за выбранный период"
-        description="Выберите даты, запустите задачу и наблюдайте за её выполнением прямо на странице. Мы показываем прогресс, текущий этап, шаг и время обработки, а после успешного завершения подтягиваем свежие данные автоматически."
+        title="Загрузка отчётов Wildberries"
+        description="Выберите период и запустите загрузку."
         pills={
           <>
             <ReportPill icon={<Store className="h-4 w-4" />} label="Wildberries" />
@@ -1055,7 +1055,7 @@ export default function ReportSettingsScreen() {
         <ReportMetricCard
           label="Период загрузки"
           value={selectedPeriodLabel}
-          description="Именно за эти даты будет создана задача на загрузку и обновление отчётов."
+          description="Выбранный период."
           icon={<CalendarRange className="h-5 w-5" />}
           tone="amber"
         />
@@ -1065,7 +1065,7 @@ export default function ReportSettingsScreen() {
           description={
             jobState
               ? getCompletionSummary(jobState)
-              : "После запуска здесь появится прогресс по шагам загрузки."
+              : "Пока без запуска."
           }
           icon={<Sparkles className="h-5 w-5" />}
           tone={
@@ -1082,8 +1082,7 @@ export default function ReportSettingsScreen() {
           label="Текущий этап"
           value={jobState?.currentStageName || "Ожидание запуска"}
           description={
-            jobState?.currentStepName ||
-            "Выберите период и запустите загрузку, чтобы увидеть ход обработки."
+            jobState?.currentStepName || "Ещё не начато"
           }
           icon={<FileUp className="h-5 w-5" />}
           tone="blue"
@@ -1096,7 +1095,7 @@ export default function ReportSettingsScreen() {
               ? `Последнее обновление статуса: ${formatHumanDateTime(
                   jobState.finishedAt || jobState.startedAt || jobState.createdAt,
                 )}`
-              : "Во время загрузки показатель будет обновляться автоматически."
+              : "Обновится после старта."
           }
           icon={<Clock3 className="h-5 w-5" />}
           tone="slate"
@@ -1113,11 +1112,7 @@ export default function ReportSettingsScreen() {
               <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950">
                 Дата начала загрузки всех отчётов маркетплейса
               </h2>
-              <p className="mt-2 text-sm leading-6 text-slate-600">
-                Эта дата задаёт, с какого дня система должна начинать загрузку
-                отчётности из маркетплейса. Мы подгружаем текущее значение при
-                открытии страницы и сохраняем новое сразу после выбора.
-              </p>
+              <p className="mt-2 text-sm leading-6 text-slate-600">Сохраняется автоматически.</p>
             </div>
 
             <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-slate-600">
@@ -1131,11 +1126,11 @@ export default function ReportSettingsScreen() {
           </div>
         </div>
 
-        <div className="grid gap-5 p-4 sm:p-6 lg:grid-cols-[minmax(0,1.05fr)_320px]">
+        <div className="grid items-start gap-5 p-4 sm:p-6 lg:grid-cols-[minmax(0,1.05fr)_320px]">
           <div className="rounded-[28px] border border-slate-200 bg-white/95 p-5 shadow-[0_22px_55px_-40px_rgba(15,23,42,0.22)]">
             <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
               <CalendarRange className="h-4 w-4 text-blue-600" />
-              Дата старта отчётности
+              Дата старта
             </div>
 
             <div className="mt-4">
@@ -1151,13 +1146,24 @@ export default function ReportSettingsScreen() {
               />
             </div>
 
-            <p className="mt-3 text-sm leading-6 text-slate-500">
-              {isLoadingAdvancedSettings
-                ? "Загружаем текущую дату начала загрузки отчётов."
-                : reportStartDate
-                  ? `Сейчас выбрана дата ${reportStartDateLabel}. С этого дня платформа будет учитывать старт загрузки отчётов маркетплейса.`
-                  : "Выберите дату начала загрузки отчётов, чтобы платформа знала, с какого дня начинать загрузку всей отчётности."}
-            </p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-[20px] border border-slate-200 bg-slate-50/85 px-4 py-3">
+                <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
+                  Текущее значение
+                </div>
+                <div className="mt-2 text-sm font-semibold text-slate-950">
+                  {isLoadingAdvancedSettings ? "Загрузка..." : reportStartDateLabel}
+                </div>
+              </div>
+              <div className="rounded-[20px] border border-slate-200 bg-slate-50/85 px-4 py-3">
+                <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
+                  Сохранение
+                </div>
+                <div className="mt-2 text-sm font-semibold text-slate-950">
+                  {isSavingAdvancedSettings ? "Сохраняем..." : "Автоматически"}
+                </div>
+              </div>
+            </div>
 
             {advancedSettingsError ? (
               <div className="mt-4 rounded-[20px] border border-amber-200 bg-amber-50/80 px-4 py-3 text-sm leading-6 text-slate-700">
@@ -1168,17 +1174,17 @@ export default function ReportSettingsScreen() {
 
           <div className="rounded-[28px] border border-slate-200 bg-[linear-gradient(180deg,rgba(248,250,252,0.92),rgba(255,255,255,0.98))] p-5 shadow-[0_22px_55px_-40px_rgba(15,23,42,0.22)]">
             <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
-              Что это даёт
+              Кратко
             </div>
             <div className="mt-3 space-y-3">
               {[
-                "Дата помогает зафиксировать стартовую точку для загрузки всей отчётности маркетплейса.",
-                "Если дата уже сохранена, страница показывает её сразу при открытии.",
-                "После выбора значение сохраняется автоматически, без отдельной кнопки.",
+                "Определяет старт загрузки.",
+                "Подтягивается при открытии.",
+                "Сохраняется без кнопки.",
               ].map((item) => (
                 <div
                   key={item}
-                  className="rounded-[20px] border border-slate-200 bg-white/90 px-4 py-3 text-sm leading-6 text-slate-600"
+                  className="rounded-[20px] border border-slate-200 bg-white/90 px-4 py-3 text-sm text-slate-600"
                 >
                   {item}
                 </div>
@@ -1206,13 +1212,9 @@ export default function ReportSettingsScreen() {
                   Загрузка по периоду
                 </div>
                 <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950">
-                  Выберите даты и запустите обновление отчётов
+                  Выберите период
                 </h2>
-                <p className="mt-2 text-sm leading-6 text-slate-600">
-                  Период задаёт, за какие даты мы загрузим отчёты Wildberries в
-                  систему. После запуска задача начнёт выполняться в фоне, а эта
-                  страница будет показывать её прогресс и итоговый результат.
-                </p>
+                <p className="mt-2 text-sm leading-6 text-slate-600">Загрузим отчёты за выбранные даты.</p>
               </div>
 
               <StatusBadge jobState={jobState} isLaunching={isLaunching} />
@@ -1223,13 +1225,13 @@ export default function ReportSettingsScreen() {
             <div className="grid gap-4 lg:grid-cols-2">
               <DateFieldCard
                 label="Дата начала отчётов"
-                helper="С этой даты начнётся подбор и загрузка отчётов за выбранный период."
+                helper="Начало периода."
                 value={dateFrom}
                 onChange={setDateFrom}
               />
               <DateFieldCard
                 label="Дата конца загрузки"
-                helper="По эту дату включительно будут загружены и обновлены отчёты."
+                helper="Конец периода."
                 value={dateTo}
                 onChange={setDateTo}
               />
@@ -1240,16 +1242,12 @@ export default function ReportSettingsScreen() {
                 <div className="max-w-2xl">
                   <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
                     <CalendarRange className="h-3.5 w-3.5 text-blue-600" />
-                    Что вы получите
+                    Период
                   </div>
                   <h3 className="mt-4 text-xl font-semibold tracking-tight text-slate-950">
-                    Загрузим отчёты за период {selectedPeriodLabel}
+                    {selectedPeriodLabel}
                   </h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">
-                    После запуска вы увидите, как задача движется по этапам.
-                    Когда обработка завершится, страница автоматически подтянет
-                    обновлённые данные за этот период.
-                  </p>
+                  <p className="mt-2 text-sm leading-6 text-slate-600">После запуска покажем прогресс.</p>
                 </div>
 
                 <Button
@@ -1339,7 +1337,7 @@ export default function ReportSettingsScreen() {
                   <ProgressStatCard
                     label="Текущий этап"
                     value={jobState.currentStageName}
-                    description="Показываем этап обработки, на котором сейчас находится загрузка."
+                    description="Текущий этап."
                     icon={<Sparkles className="h-5 w-5" />}
                   />
                   <ProgressStatCard
@@ -1362,7 +1360,7 @@ export default function ReportSettingsScreen() {
                     description={
                       jobState.failedLogsCount > 0
                         ? `Предупреждений: ${jobState.failedLogsCount}`
-                        : "После завершения обновим отчётность за этот период."
+                        : "Выбранный период."
                     }
                     icon={<CalendarRange className="h-5 w-5" />}
                   />
@@ -1410,7 +1408,7 @@ export default function ReportSettingsScreen() {
                       Что помешало загрузке:
                     </span>{" "}
                     {jobState.errorMessage ||
-                      "сервис вернул ошибку при выполнении задачи."}
+                      "во время загрузки возникла ошибка."}
                   </div>
                 ) : null}
 
@@ -1440,10 +1438,7 @@ export default function ReportSettingsScreen() {
                     <div className="text-sm font-semibold text-slate-950">
                       Проверяем текущую загрузку
                     </div>
-                    <p className="mt-1 text-sm leading-6 text-slate-600">
-                      Если по вашей компании уже запущена задача, мы покажем её
-                      прогресс и историю на этой странице.
-                    </p>
+                    <p className="mt-1 text-sm leading-6 text-slate-600">Ищем активную задачу.</p>
                   </div>
                 </div>
               </section>
@@ -1457,12 +1452,9 @@ export default function ReportSettingsScreen() {
                     История запусков
                   </div>
                   <h3 className="mt-4 text-xl font-semibold tracking-tight text-slate-950">
-                    Последние загрузки по компании
+                    Последние загрузки
                   </h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">
-                    Показываем последние задачи по вашей компании: дату запуска,
-                    период, статус, время выполнения и итог по логам.
-                  </p>
+                  <p className="mt-2 text-sm leading-6 text-slate-600">20 последних запусков.</p>
                 </div>
 
                 <div className="rounded-[22px] border border-slate-200 bg-slate-50/80 px-4 py-3 text-sm text-slate-600">
@@ -1480,7 +1472,7 @@ export default function ReportSettingsScreen() {
 
               {!effectiveCompanyId ? (
                 <div className="mt-5 rounded-[22px] border border-slate-200 bg-slate-50/80 px-4 py-4 text-sm leading-6 text-slate-600">
-                  Ждём идентификатор компании, чтобы показать актуальную историю запусков.
+                  Определяем компанию.
                 </div>
               ) : null}
 
@@ -1497,8 +1489,7 @@ export default function ReportSettingsScreen() {
 
               {effectiveCompanyId && !isLoadingHistory && !jobHistory.length && !historyError ? (
                 <div className="mt-5 rounded-[22px] border border-slate-200 bg-slate-50/80 px-4 py-4 text-sm leading-6 text-slate-600">
-                  История запусков пока пуста. После первого запуска здесь
-                  появятся завершённые и текущие задачи по загрузке отчётов.
+                  История пока пуста.
                 </div>
               ) : null}
 
@@ -1520,56 +1511,30 @@ export default function ReportSettingsScreen() {
         <Card className="overflow-hidden rounded-[32px] border border-slate-200 bg-white/95 shadow-[0_30px_80px_-50px_rgba(15,23,42,0.32)] backdrop-blur xl:sticky xl:top-24 xl:self-start">
           <div className="border-b border-slate-200 bg-[radial-gradient(circle_at_top_left,_rgba(16,185,129,0.12),_transparent_58%),linear-gradient(180deg,rgba(248,250,252,0.96),rgba(255,255,255,0.98))] px-6 py-6">
             <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
-              Что делает эта страница
+              Сводка
             </div>
             <div className="mt-1 text-lg font-semibold tracking-tight text-slate-950">
-              Понятный запуск и контроль загрузки
+              Текущие данные
             </div>
           </div>
 
           <div className="space-y-3 p-4 sm:p-6">
-            {[
-              {
-                title: "Вы выбираете нужный период",
-                text: "Дата начала и дата окончания определяют, за какие дни система загрузит отчёты Wildberries.",
-              },
-              {
-                title: "Задача уходит в фоновую обработку",
-                text: "После запуска не нужно держать всё под контролем вручную: экран сам показывает, что происходит прямо сейчас.",
-              },
-              {
-                title: "Вы видите живой прогресс",
-                text: "Показываем процент выполнения, текущий этап, шаг и время обработки, чтобы было понятно, где находится загрузка.",
-              },
-              {
-                title: "После завершения данные обновляются",
-                text: "Если загрузка закончилась успешно или с предупреждениями, страница автоматически подтянет свежие отчёты за выбранный период.",
-              },
-            ].map((item) => (
-              <div
-                key={item.title}
-                className="rounded-[24px] border border-slate-200 bg-slate-50/85 px-4 py-4"
-              >
-                <div className="text-sm font-semibold text-slate-950">
-                  {item.title}
-                </div>
-                <p className="mt-2 text-sm leading-6 text-slate-600">
-                  {item.text}
-                </p>
-              </div>
-            ))}
-
             <div className="rounded-[24px] border border-blue-200 bg-white/90 px-4 py-4">
               <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
-                Активный период
+                Период
               </div>
               <div className="mt-2 text-base font-semibold text-slate-950">
                 {activePeriodLabel}
               </div>
-              <p className="mt-2 text-sm leading-6 text-slate-600">
-                Именно за этот период система создаёт или отслеживает задачу на
-                загрузку отчётов.
-              </p>
+            </div>
+
+            <div className="rounded-[24px] border border-slate-200 bg-white/90 px-4 py-4">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
+                Старт отчётности
+              </div>
+              <div className="mt-2 text-base font-semibold text-slate-950">
+                {reportStartDateLabel}
+              </div>
             </div>
 
             {jobState ? (
@@ -1590,10 +1555,10 @@ export default function ReportSettingsScreen() {
                 <div className="mt-3 text-base font-semibold text-slate-950">
                   {getStatusLabel(jobState, false)}
                 </div>
-                <p className="mt-2 text-sm leading-6 text-slate-600">
+                <p className="mt-2 text-sm text-slate-600">
                   {jobState.currentStageName} · {jobState.currentStepName}
                 </p>
-                <p className="mt-3 text-sm leading-6 text-slate-500">
+                <p className="mt-3 text-sm text-slate-500">
                   Время выполнения: {jobState.durationText}
                 </p>
               </div>

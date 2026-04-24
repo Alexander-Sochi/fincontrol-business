@@ -59,7 +59,29 @@ async function readPayload(response: Response) {
 
   try {
     const text = await response.text();
-    return text.trim() ? text.trim() : null;
+    const normalizedText = text.trim();
+
+    if (!normalizedText) {
+      return null;
+    }
+
+    if (
+      normalizedText.startsWith("{") ||
+      normalizedText.startsWith("[") ||
+      normalizedText.startsWith('"')
+    ) {
+      try {
+        return JSON.parse(normalizedText) as
+          | ApiErrorPayload
+          | Record<string, unknown>
+          | string
+          | unknown[];
+      } catch {
+        return normalizedText;
+      }
+    }
+
+    return normalizedText;
   } catch {
     return null;
   }

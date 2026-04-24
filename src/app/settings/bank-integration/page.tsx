@@ -21,12 +21,12 @@ export default function BankConnectionsHub() {
       <ReportHero
         eyebrow="Интеграции с банками"
         title="Банковские интеграции"
-        description="Подключайте прямые банковские каналы и почтовый импорт выписок в одном рабочем контуре."
+        description="Прямое подключение банков и импорт выписок в одном месте."
         pills={
           <>
             <ReportPill
               icon={<Cable className="h-4 w-4" />}
-              label="2 канала подключения"
+              label="2 способа загрузки"
             />
             <ReportPill
               icon={<Sparkles className="h-4 w-4" />}
@@ -41,14 +41,14 @@ export default function BankConnectionsHub() {
         <ReportMetricCard
           label="Варианты подключения"
           value="2"
-          description="API-интеграции и импорт выписок по email."
+          description="Прямое подключение и импорт выписок."
           icon={<Cable className="h-5 w-5" />}
           tone="blue"
         />
         <ReportMetricCard
           label="Поддерживаемые банки"
           value="6"
-          description="Список прямых API-подключений уже готов к запуску."
+          description="Список банков уже готов."
           icon={<Landmark className="h-5 w-5" />}
           tone="amber"
         />

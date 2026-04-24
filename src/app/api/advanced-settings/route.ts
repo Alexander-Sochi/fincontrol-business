@@ -58,7 +58,29 @@ async function readPayload(response: Response) {
 
   try {
     const text = await response.text();
-    return text.trim() ? text.trim() : null;
+    const normalizedText = text.trim();
+
+    if (!normalizedText) {
+      return null;
+    }
+
+    if (
+      normalizedText.startsWith("{") ||
+      normalizedText.startsWith("[") ||
+      normalizedText.startsWith('"')
+    ) {
+      try {
+        return JSON.parse(normalizedText) as
+          | ApiErrorPayload
+          | Record<string, unknown>
+          | string
+          | unknown[];
+      } catch {
+        return normalizedText;
+      }
+    }
+
+    return normalizedText;
   } catch {
     return null;
   }
@@ -141,6 +163,16 @@ export async function GET(request: NextRequest) {
 
     if (payload && typeof payload === "object") {
       return NextResponse.json(payload, { status: response.status });
+    }
+
+    if (typeof payload === "string") {
+      return NextResponse.json(
+        {
+          reportStartDate: payload,
+          timeZone: null,
+        },
+        { status: response.status || 200 },
+      );
     }
 
     return NextResponse.json(
@@ -241,6 +273,13 @@ export async function POST(request: NextRequest) {
 
     if (payload && typeof payload === "object") {
       return NextResponse.json(payload, { status: response.status });
+    }
+
+    if (typeof payload === "string") {
+      return NextResponse.json(
+        { reportStartDate: payload, timeZone },
+        { status: response.status || 200 },
+      );
     }
 
     return NextResponse.json(

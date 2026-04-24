@@ -133,14 +133,12 @@ const requestJson = async <T>(url: string, init: RequestInit): Promise<T> => {
 
   if (!response.ok) {
     throw new Error(
-      getErrorMessage(payload, "Не удалось выполнить запрос automation-rules."),
+      getErrorMessage(payload, "Не удалось выполнить действие."),
     );
   }
 
   if (typeof payload === "string") {
-    throw new Error(
-      "Сервер вернул неожиданный ответ. Проверьте API automation-rules.",
-    );
+    throw new Error("Не удалось обработать ответ.");
   }
 
   return payload as T;

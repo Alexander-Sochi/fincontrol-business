@@ -14,19 +14,73 @@ function readString(value: unknown) {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
+function readRecord(value: unknown) {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function readField(candidate: Record<string, unknown>, fieldNames: string[]) {
+  const normalizedFieldNames = fieldNames.map((fieldName) => fieldName.toLowerCase());
+
+  for (const [key, value] of Object.entries(candidate)) {
+    if (normalizedFieldNames.includes(key.toLowerCase())) {
+      const normalizedValue = readString(value);
+
+      if (normalizedValue) {
+        return normalizedValue;
+      }
+    }
+  }
+
+  return null;
+}
+
 export function normalizeAdvancedSettings(
   payload: unknown,
 ): AdvancedSettingsState | null {
-  if (!payload || typeof payload !== "object") {
+  if (typeof payload === "string") {
+    const parsedDate = readString(payload);
+
+    return parsedDate
+      ? {
+          reportStartDate: parsedDate,
+          timeZone: null,
+        }
+      : null;
+  }
+
+  const rootCandidate = readRecord(payload);
+
+  if (!rootCandidate) {
     return null;
   }
 
-  const candidate = payload as Record<string, unknown>;
+  const candidates = [
+    rootCandidate,
+    readRecord(rootCandidate.data),
+    readRecord(rootCandidate.result),
+    readRecord(rootCandidate.payload),
+    readRecord(rootCandidate.value),
+  ].filter((candidate): candidate is Record<string, unknown> => candidate !== null);
 
-  return {
-    reportStartDate: readString(candidate.reportStartDate),
-    timeZone: readString(candidate.timeZone),
-  };
+  for (const candidate of candidates) {
+    const reportStartDate = readField(candidate, [
+      "reportStartDate",
+      "ReportStartDate",
+      "report_start_date",
+    ]);
+    const timeZone = readField(candidate, ["timeZone", "TimeZone", "timezone"]);
+
+    if (reportStartDate || timeZone) {
+      return {
+        reportStartDate,
+        timeZone,
+      };
+    }
+  }
+
+  return null;
 }
 
 export function toUtcStartOfDayISOString(value: Date) {

@@ -85,39 +85,38 @@ type SelectOption<T extends string> = {
 };
 
 const UI = {
-  heroBadge: "Автоматизация Журнала Операций",
+  heroBadge: "Журнал операций",
   title: "Правила автоматизации",
   subtitle:
-    "Создавайте правила по назначению платежа, контрагенту или сумме и автоматически назначайте статью ДДС.",
+    "Создайте правило, чтобы статья ДДС заполнялась автоматически.",
   addRule: "Добавить правило",
-  activeRules: "Активные правила",
-  previewOps: "Операций в предпросмотре",
-  willUpdate: "Будет обновлено",
+  activeRules: "Активных правил",
+  previewOps: "Найдено операций",
+  willUpdate: "Изменится",
   rules: "Правила",
   rulesList: "Список правил",
   refresh: "Обновить",
   noRules: "Правил пока нет",
   noRulesText:
-    "Создайте первое правило, чтобы автоматически назначать статью ДДС для подходящих операций.",
-  priorityHint: "Чем меньше приоритет, тем раньше backend применит правило.",
+    "Добавьте первое правило для автозаполнения статьи ДДС.",
+  priorityHint: "Меньшее число сработает раньше.",
   applyExistingHint:
-    "Если включено, backend переприменит правило к уже существующим операциям после сохранения.",
+    "Применить правило к уже созданным операциям.",
   overwriteHint:
-    "Если включить этот параметр, заполненная статья ДДС в журнале операции может быть перезаписана.",
-  preview: "Предпросмотр",
-  previewTitle: "Какие операции попадут под правило",
+    "Может заменить уже выбранную статью ДДС.",
+  preview: "Проверка",
+  previewTitle: "Какие операции изменятся",
   found: "Найдено",
-  loadingPreview: "Загружаем предпросмотр...",
+  loadingPreview: "Проверяем...",
   noMatches: "Совпадений пока нет",
-  noMatchesText:
-    "Измените условие и запустите предпросмотр, чтобы увидеть подходящие операции.",
+  noMatchesText: "Измените условие и проверьте ещё раз.",
   paymentDate: "Дата платежа",
   amount: "Сумма",
   paymentPurpose: "Назначение платежа",
   contractor: "Контрагент",
   currentDds: "Текущая статья ДДС",
   newDds: "Новая статья ДДС",
-  constructor: "Конструктор",
+  constructor: "Настройка",
   edit: "Редактирование",
   newRule: "Новое правило",
   field: "Поле условия",
@@ -149,18 +148,18 @@ const UI = {
   emptyValue: "Значение не заполнено",
   willBeUpdated: "Будет обновлено",
   noChanges: "Без изменений",
-  enterCondition: "Заполните обязательные поля, чтобы выполнить предпросмотр.",
+  enterCondition: "Заполните обязательные поля.",
   chooseDdsToast: "Выберите статью ДДС.",
-  loadConstructorError: "Не удалось загрузить данные конструктора правил.",
-  loadDdsErrorText: "Не удалось получить список статей ДДС из справочника.",
-  loadRulesError: "Не удалось загрузить список правил.",
-  previewError: "Не удалось получить предпросмотр правила.",
+  loadConstructorError: "Не удалось загрузить данные.",
+  loadDdsErrorText: "Не удалось загрузить статьи ДДС.",
+  loadRulesError: "Не удалось загрузить правила.",
+  previewError: "Не удалось проверить правило.",
   saveError: "Не удалось сохранить правило.",
   deleteError: "Не удалось удалить правило.",
   updated: "Правило обновлено",
   created: "Правило создано",
-  updatedOps: "Обновлено операций",
-  newOnlyText: "Правило будет применяться только к новым операциям.",
+  updatedOps: "Изменено операций",
+  newOnlyText: "Правило будет работать только для новых операций.",
   deleted: "Правило удалено",
   active: "Активно",
   inactive: "Неактивно",
@@ -178,8 +177,7 @@ const UI = {
   contractorLoadFailed: "Не удалось загрузить контрагентов.",
   contractorValueOnlyFromList: "Выберите контрагента только из списка.",
   textInputPlaceholder: "Например: налог",
-  previewStale:
-    "Форма изменилась после последнего предпросмотра. Обновите предпросмотр.",
+  previewStale: "Есть изменения. Обновите проверку.",
   notSpecified: "Не указано",
 } as const;
 
@@ -820,7 +818,7 @@ export default function AutomationRulesScreen() {
       if (
         !availableDdsOptions.some((item) => item.id === payload.actionValue)
       ) {
-        return "Выберите статью DDS из справочника.";
+        return "Выберите статью ДДС.";
       }
 
       if (payload.conditionField === "payment_purpose") {
@@ -1083,7 +1081,7 @@ export default function AutomationRulesScreen() {
       ddsOptions.length &&
       !ddsOptions.some((item) => item.id === payload.actionValue)
     ) {
-      return "Выберите статью DDS из справочника.";
+        return "Выберите статью ДДС.";
     }
 
     if (payload.conditionField === "payment_purpose") {

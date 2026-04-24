@@ -826,8 +826,8 @@ export default function ApiKeysSettingsScreen({
     >
       <ReportHero
         eyebrow="Маркетплейсы"
-        title="API-ключи маркетплейсов"
-        description="Подключайте Ozon и Wildberries, обновляйте доступы и следите за статусом интеграций в одном разделе."
+        title="Ключи доступа маркетплейсов"
+        description="Подключайте Ozon и Wildberries в одном разделе."
         pills={
           <>
             <ReportPill
@@ -836,12 +836,12 @@ export default function ApiKeysSettingsScreen({
             />
             <ReportPill
               icon={<ShieldCheck className="h-4 w-4" />}
-              label="Единое управление доступом"
+              label="Управление доступом"
               accent="blue"
             />
             <ReportPill
               icon={<LockKeyhole className="h-4 w-4" />}
-              label="Маскирование секретов"
+              label="Безопасное хранение"
             />
           </>
         }
@@ -851,28 +851,28 @@ export default function ApiKeysSettingsScreen({
         <ReportMetricCard
           label="Каналы маркетплейсов"
           value="2"
-          description="На странице доступны ключи для Ozon и Wildberries."
+          description="Ozon и Wildberries."
           icon={<Cable className="h-5 w-5" />}
           tone="blue"
         />
         <ReportMetricCard
           label="Готовые доступы"
           value={`${readyCount}/2`}
-          description="Сколько кабинетов уже заполнены и готовы к работе."
+          description="Сколько кабинетов уже готовы."
           icon={<KeyRound className="h-5 w-5" />}
           tone="emerald"
         />
         <ReportMetricCard
-          label="Обновление статусов"
-          value="В 1 клик"
-          description="Проверяйте состояние подключений прямо на странице."
+          label="Проверка"
+          value="Сразу"
+          description="Состояние видно на странице."
           icon={<RefreshCw className="h-5 w-5" />}
           tone="amber"
         />
         <ReportMetricCard
           label="Статус интеграций"
           value={statusLabel}
-          description="Быстрая оценка текущей готовности подключений."
+          description="Текущая готовность."
           icon={<ShieldCheck className="h-5 w-5" />}
           tone="slate"
         />
@@ -882,28 +882,27 @@ export default function ApiKeysSettingsScreen({
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div className="lg:pl-4 xl:pl-6">
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">
-              Marketplace API
+              Маркетплейсы
             </p>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-950">
               Ключи Ozon и Wildberries
             </h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-              Храните ключи маркетплейсов в одном месте, быстро проверяйте
-              статус подключений и обновляйте доступы без лишних переходов.
+              Все доступы в одном месте.
             </p>
           </div>
 
           <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700">
             <ShieldCheck className="h-4 w-4" />
-            Единое управление доступом
+            Единый доступ
           </div>
         </div>
 
         <div className="grid gap-6 xl:grid-cols-2">
           <VaultCard
             badge="Wildberries"
-            title="Wildberries Seller Token"
-            description="Токен для продаж, аналитики и рабочих сценариев по Wildberries."
+            title="Wildberries"
+            description="Доступ к кабинету Wildberries."
             logo="WB"
             logoClassName="bg-[#7c3aed] text-white"
             statusLabel={
@@ -926,19 +925,17 @@ export default function ApiKeysSettingsScreen({
                 id: "wb-name",
                 label: "Название подключения",
                 value: wildberries.name,
-                placeholder: "Например, WB main account",
-                helper:
-                  "Понятное внутреннее название для команды и рабочих сценариев.",
+                placeholder: "Основной кабинет Wildberries",
+                helper: "Название, чтобы не путать доступы.",
                 onChange: (value) =>
                   setWildberries((current) => ({ ...current, name: value })),
               },
               {
                 id: "wb-token",
-                label: "Токен Wildberries",
+                label: "Ключ доступа Wildberries",
                 value: wildberries.token,
-                placeholder: "Введите токен Wildberries",
-                helper:
-                  "Используется для запросов к кабинету продавца Wildberries.",
+                placeholder: "Введите ключ Wildberries",
+                helper: "Нужен для работы с кабинетом Wildberries.",
                 onChange: (value) =>
                   setWildberries((current) => ({ ...current, token: value })),
                 secret: true,
@@ -948,7 +945,7 @@ export default function ApiKeysSettingsScreen({
                 id: "wb-sync",
                 label: "Последнее сохранение",
                 value: formatDateTime(wildberries.lastSavedAt),
-                helper: "Когда ключ в последний раз обновляли на этой странице.",
+                helper: "Когда данные обновляли в последний раз.",
                 readOnly: true,
               },
             ]}
@@ -961,8 +958,8 @@ export default function ApiKeysSettingsScreen({
 
           <VaultCard
             badge="Ozon"
-            title="Ozon Seller API"
-            description="Доступ для витрин, заказов и управленческой аналитики в Ozon."
+            title="Ozon"
+            description="Доступ к кабинету Ozon."
             logo="OZ"
             logoClassName="bg-[#2563eb] text-white"
             statusLabel={
@@ -985,28 +982,27 @@ export default function ApiKeysSettingsScreen({
                 id: "ozon-name",
                 label: "Название подключения",
                 value: ozon.name,
-                placeholder: "Например, Ozon retail cabinet",
-                helper:
-                  "Понятное название для команды, отчётности и рабочих сценариев.",
+                placeholder: "Основной кабинет Ozon",
+                helper: "Название, чтобы не путать доступы.",
                 onChange: (value) =>
                   setOzon((current) => ({ ...current, name: value })),
               },
               {
                 id: "ozon-client-id",
-                label: "Client ID",
+                label: "ID кабинета",
                 value: ozon.clientId,
-                placeholder: "Введите client ID",
-                helper: "Идентификатор кабинета Ozon Seller.",
+                placeholder: "Введите ID кабинета",
+                helper: "Идентификатор кабинета Ozon.",
                 onChange: (value) =>
                   setOzon((current) => ({ ...current, clientId: value })),
                 monospace: true,
               },
               {
                 id: "ozon-key",
-                label: "API-ключ",
+                label: "Ключ доступа",
                 value: ozon.key,
-                placeholder: "Введите API-ключ Ozon",
-                helper: "Секретный ключ для запросов к Ozon Seller API.",
+                placeholder: "Введите ключ Ozon",
+                helper: "Нужен для работы с кабинетом Ozon.",
                 onChange: (value) =>
                   setOzon((current) => ({ ...current, key: value })),
                 secret: true,
@@ -1016,7 +1012,7 @@ export default function ApiKeysSettingsScreen({
                 id: "ozon-sync",
                 label: "Последнее сохранение",
                 value: formatDateTime(ozon.lastSavedAt),
-                helper: "Когда ключ в последний раз обновляли на этой странице.",
+                helper: "Когда данные обновляли в последний раз.",
                 readOnly: true,
               },
             ]}

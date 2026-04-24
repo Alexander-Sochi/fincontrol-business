@@ -25,14 +25,13 @@ export default function ApiBankIntegration() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="max-w-2xl">
             <Badge className="rounded-full border-blue-200 bg-blue-50 px-3 py-1 text-[11px] uppercase tracking-[0.22em] text-blue-700">
-              API-канал
+              Прямое подключение
             </Badge>
             <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950">
-              Интеграция через API
+              Подключение банков
             </h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">
-              Прямое подключение к банкам для синхронизации операций и остатков
-              без ручной загрузки файлов.
+              Загрузка операций и остатков без файлов.
             </p>
           </div>
 
@@ -46,11 +45,10 @@ export default function ApiBankIntegration() {
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/60 backdrop-blur-[2px]">
           <div className="rounded-[28px] border border-slate-200 bg-white/90 px-6 py-5 text-center shadow-[0_24px_60px_-40px_rgba(15,23,42,0.35)]">
             <div className="text-sm font-semibold text-slate-900">
-              API-интеграции уже в разработке
+              Прямое подключение скоро
             </div>
             <div className="mt-2 text-xs leading-5 text-slate-500">
-              Скоро можно будет подключать банки напрямую и автоматически
-              получать движения по счетам.
+              Скоро можно будет подключать банки напрямую и получать операции автоматически.
             </div>
           </div>
         </div>
@@ -90,21 +88,20 @@ export default function ApiBankIntegration() {
         <div className="flex flex-wrap gap-2">
           <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600">
             <LockKeyhole className="h-4 w-4 text-blue-600" />
-            OAuth
+            Защита
           </div>
           <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600">
             <ShieldCheck className="h-4 w-4 text-emerald-600" />
-            SSL
+            Шифрование
           </div>
           <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600">
             <Landmark className="h-4 w-4 text-slate-600" />
-            PSD2
+            Надёжность
           </div>
         </div>
 
         <div className="text-xs leading-5 text-slate-500">
-          Подключения будут работать через защищенные банковские API с
-          безопасной авторизацией и шифрованием.
+          Подключение будет безопасным и защищённым.
         </div>
       </div>
     </Card>
