@@ -22,6 +22,7 @@ export enum PagesPaths {
   "data-input" = "data-input",
   "reports" = "reports",
   "api-keys" = "api-keys",
+  "report-settings" = "report-settings",
   "data-monitoring" = "data-monitoring",
   "desktop" = "desktop",
   "bank-integration" = "bank-integration",
@@ -80,6 +81,10 @@ export const PAGES_SETTINGS = [
   {
     name: "API-ключи",
     path: PagesPaths["api-keys"],
+  },
+  {
+    name: "Настройка отчётов",
+    path: PagesPaths["report-settings"],
   },
   {
     name: "Правила автоматизации",

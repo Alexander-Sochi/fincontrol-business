@@ -9,6 +9,7 @@ export const MARKETPLACE_ONLY_PATHS = [
   "/reports/abc",
   "/reports/data-monitoring",
   "/settings/api-keys",
+  "/settings/report-settings",
 ] as const;
 
 const matchesPath = (pathname: string, targetPath: string) =>
