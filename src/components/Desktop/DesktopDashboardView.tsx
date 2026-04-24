@@ -10,7 +10,10 @@ import {
   Wallet,
 } from "lucide-react";
 
-import { ReportHero, ReportPill } from "@/components/Reports/FintechReportChrome";
+import {
+  ReportHero,
+  ReportPill,
+} from "@/components/Reports/FintechReportChrome";
 import { Card } from "@/components/ui/card";
 import {
   type DesktopDashboardIconKey,
@@ -105,12 +108,14 @@ function StatusLine({
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-2 text-xs font-medium sm:text-sm",
+        "inline-flex items-start gap-2 text-xs font-medium sm:items-center sm:text-sm",
         styles.text,
       )}
     >
-      <span className={cn("h-2 w-2 rounded-full", styles.dot)} />
-      <span>{label}</span>
+      <span
+        className={cn("mt-1 h-2 w-2 shrink-0 rounded-full sm:mt-0", styles.dot)}
+      />
+      <span className="leading-5">{label}</span>
     </div>
   );
 }
@@ -139,13 +144,13 @@ function WidgetCard({ widget }: { widget: DesktopDashboardWidget }) {
   const cardClass =
     "h-full min-w-0 rounded-[20px] border border-slate-200/80 bg-[radial-gradient(circle_at_top_left,rgba(59,130,246,0.05),transparent_52%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.96))] p-4 shadow-[0_18px_45px_-34px_rgba(15,23,42,0.18)] backdrop-blur sm:rounded-[22px] sm:p-5";
   const valueClass =
-    "mt-3 break-words text-[1.55rem] font-semibold leading-tight tracking-tight sm:text-[1.8rem] xl:text-[2rem] 2xl:text-[2.15rem]";
+    "mt-3 break-words text-[1.45rem] font-semibold leading-tight tracking-tight sm:text-[1.7rem] min-[1400px]:text-[1.95rem] 2xl:text-[2.1rem]";
 
   if (widget.type === "metric") {
     return (
       <Card className={cardClass}>
         <div className="flex h-full min-w-0 flex-col">
-          <p className="text-sm leading-5 text-slate-600 xl:text-[15px]">
+          <p className="break-words text-sm leading-5 text-slate-600 xl:text-[15px]">
             {widget.title}
           </p>
           <p className={cn(valueClass, valueTone)}>{widget.value}</p>
@@ -156,7 +161,10 @@ function WidgetCard({ widget }: { widget: DesktopDashboardWidget }) {
               </p>
             ) : null}
             {widget.status ? (
-              <StatusLine label={widget.status.label} tone={widget.status.tone} />
+              <StatusLine
+                label={widget.status.label}
+                tone={widget.status.tone}
+              />
             ) : null}
           </div>
         </div>
@@ -171,7 +179,7 @@ function WidgetCard({ widget }: { widget: DesktopDashboardWidget }) {
     return (
       <Card className={cardClass}>
         <div className="flex h-full min-w-0 flex-col">
-          <p className="text-sm leading-5 text-slate-600 xl:text-[15px]">
+          <p className="break-words text-sm leading-5 text-slate-600 xl:text-[15px]">
             {widget.title}
           </p>
           <p className={cn(valueClass, valueTone)}>{widget.value}</p>
@@ -182,11 +190,17 @@ function WidgetCard({ widget }: { widget: DesktopDashboardWidget }) {
               </p>
             ) : null}
             {widget.status ? (
-              <StatusLine label={widget.status.label} tone={widget.status.tone} />
+              <StatusLine
+                label={widget.status.label}
+                tone={widget.status.tone}
+              />
             ) : null}
             <div className={cn("mt-3 h-2 rounded-full", progressStyles.track)}>
               <div
-                className={cn("h-2 rounded-full transition-all", progressStyles.progress)}
+                className={cn(
+                  "h-2 rounded-full transition-all",
+                  progressStyles.progress,
+                )}
                 style={{ width: `${progressWidth}%` }}
               />
             </div>
@@ -200,7 +214,7 @@ function WidgetCard({ widget }: { widget: DesktopDashboardWidget }) {
     return (
       <Card className={cardClass}>
         <div className="flex h-full min-w-0 flex-col">
-          <p className="text-sm leading-5 text-slate-600 xl:text-[15px]">
+          <p className="break-words text-sm leading-5 text-slate-600 xl:text-[15px]">
             {widget.title}
           </p>
           <p className={cn(valueClass, valueTone)}>{widget.value}</p>
@@ -235,7 +249,7 @@ function WidgetCard({ widget }: { widget: DesktopDashboardWidget }) {
   return (
     <Card className={cardClass}>
       <div className="flex h-full min-w-0 flex-col">
-        <p className="text-sm leading-5 text-slate-600 xl:text-[15px]">
+        <p className="break-words text-sm leading-5 text-slate-600 xl:text-[15px]">
           {widget.title}
         </p>
         <p className={cn(valueClass, valueTone)}>{widget.value}</p>
@@ -321,7 +335,7 @@ export default function DesktopDashboardView({
                     styles.sectionSurface,
                   )}
                 >
-                  <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+                  <div className="flex flex-col gap-4 min-[1400px]:flex-row min-[1400px]:items-start min-[1400px]:justify-between">
                     <div className="min-w-0">
                       <div className="flex items-start gap-3">
                         <span
@@ -348,7 +362,7 @@ export default function DesktopDashboardView({
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap gap-2 xl:justify-end">
+                    <div className="flex flex-wrap gap-2 min-[1400px]:justify-end">
                       <div
                         className={cn(
                           "inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-medium",
@@ -370,10 +384,10 @@ export default function DesktopDashboardView({
                 <div className="relative p-4 sm:p-5 xl:p-6">
                   <div
                     className={cn(
-                      "grid gap-3 sm:gap-4 transition duration-300",
+                      "grid gap-3 transition duration-300 sm:gap-4",
                       gridClass,
                       section.isBlurred &&
-                        "pointer-events-none select-none blur-[8px] opacity-50",
+                        "pointer-events-none select-none opacity-50 blur-[8px]",
                     )}
                   >
                     {section.widgets.map((widget) => (
@@ -383,7 +397,7 @@ export default function DesktopDashboardView({
 
                   {section.isBlurred ? (
                     <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4 sm:p-6">
-                      <div className="max-w-lg rounded-[24px] border border-white/80 bg-white/92 px-5 py-4 text-center shadow-[0_24px_60px_-32px_rgba(15,23,42,0.32)] backdrop-blur-xl sm:px-6">
+                      <div className="bg-white/92 max-w-lg rounded-[24px] border border-white/80 px-5 py-4 text-center shadow-[0_24px_60px_-32px_rgba(15,23,42,0.32)] backdrop-blur-xl sm:px-6">
                         <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-slate-500">
                           Скоро
                         </p>

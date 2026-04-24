@@ -518,7 +518,7 @@ function TariffCard({
       )}
 
       <div className="flex h-full flex-col px-6 pb-6 pt-5 sm:px-7 sm:pb-7">
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex items-start justify-between gap-4 sm:min-h-[216px]">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <Badge
@@ -555,7 +555,7 @@ function TariffCard({
           </div>
         </div>
 
-        <div className="mt-7">
+        <div className="mt-7 sm:min-h-[86px]">
           <div className="text-[2.65rem] font-semibold leading-none tracking-[-0.04em] text-slate-950">
             {formatCurrency(selectedMonthlyPrice)}
           </div>

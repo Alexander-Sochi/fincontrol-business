@@ -42,7 +42,9 @@ export function ReportHero({
             </p>
           </div>
 
-          {pills ? <div className="flex flex-wrap gap-1.5">{pills}</div> : null}
+          {pills ? (
+            <div className="flex max-w-full flex-wrap gap-1.5">{pills}</div>
+          ) : null}
         </div>
       </div>
     </section>
@@ -68,12 +70,12 @@ export function ReportPill({
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-[10px] font-medium xl:px-3 xl:text-[11px]",
+        "inline-flex max-w-full items-start gap-2 rounded-full border px-2.5 py-1 text-[10px] font-medium leading-4 sm:items-center xl:px-3 xl:text-[11px]",
         tone,
       )}
     >
-      {icon}
-      <span>{label}</span>
+      <span className="mt-0.5 shrink-0 sm:mt-0">{icon}</span>
+      <span className="min-w-0 whitespace-normal break-words">{label}</span>
     </div>
   );
 }
@@ -130,26 +132,31 @@ export function ReportMetricCard({
   return (
     <Card
       className={cn(
-        "rounded-[18px] border p-3.5 shadow-[0_18px_40px_-30px_rgba(15,23,42,0.3)] 2xl:rounded-[22px] 2xl:p-4",
+        "h-full min-w-0 rounded-[18px] border p-3.5 shadow-[0_18px_40px_-30px_rgba(15,23,42,0.3)] 2xl:rounded-[22px] 2xl:p-4",
         palette.wrap,
       )}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className={cn("text-[10px] font-medium xl:text-[11px]", palette.label)}>
+      <div className="flex min-w-0 items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div
+            className={cn(
+              "break-words text-[10px] font-medium xl:text-[11px]",
+              palette.label,
+            )}
+          >
             {label}
           </div>
-          <div className="mt-1.5 text-lg font-semibold tracking-tight xl:text-xl">
+          <div className="mt-1.5 break-words text-lg font-semibold tracking-tight xl:text-xl">
             {value}
           </div>
-          <div className="mt-1.5 text-[10px] text-slate-500 xl:text-[11px]">
+          <div className="mt-1.5 break-words text-[10px] text-slate-500 xl:text-[11px]">
             {description}
           </div>
         </div>
 
         <div
           className={cn(
-            "flex h-9 w-9 items-center justify-center rounded-xl xl:h-10 xl:w-10",
+            "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl xl:h-10 xl:w-10",
             palette.icon,
           )}
         >

@@ -80,7 +80,9 @@ function formatHumanDate(value: Date | string | null) {
   const date =
     typeof value === "string"
       ? new Date(
-          DATE_ONLY_PATTERN.test(value.trim()) ? `${value.trim()}T00:00:00` : value,
+          DATE_ONLY_PATTERN.test(value.trim())
+            ? `${value.trim()}T00:00:00`
+            : value,
         )
       : value;
 
@@ -121,9 +123,10 @@ async function readErrorMessage(response: Response, fallback: string) {
 
   if (contentType.includes("application/json")) {
     try {
-      const payload = (await response.json()) as
-        | { message?: string; error?: string }
-        | null;
+      const payload = (await response.json()) as {
+        message?: string;
+        error?: string;
+      } | null;
 
       return payload?.message || payload?.error || fallback;
     } catch {
@@ -167,7 +170,11 @@ function getStatusTone(
   jobState: ManualReportLoadJobState | null,
   isLaunching: boolean,
 ) {
-  if (isLaunching || jobState?.status === "Pending" || jobState?.status === "InProgress") {
+  if (
+    isLaunching ||
+    jobState?.status === "Pending" ||
+    jobState?.status === "InProgress"
+  ) {
     return "blue";
   }
 
@@ -259,7 +266,7 @@ function DateFieldCard({
   onChange: (value: Date | null) => void;
 }) {
   return (
-    <div className="rounded-[28px] border border-slate-200 bg-white/95 p-5 shadow-[0_22px_55px_-40px_rgba(15,23,42,0.22)]">
+    <div className="rounded-[28px] border border-slate-200 bg-white/95 p-4 shadow-[0_22px_55px_-40px_rgba(15,23,42,0.22)] sm:p-5">
       <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
         <CalendarRange className="h-4 w-4 text-blue-600" />
         {label}
@@ -300,7 +307,9 @@ function StatusBadge({
         toneClassName,
       )}
     >
-      {isLaunching || jobState?.status === "Pending" || jobState?.status === "InProgress" ? (
+      {isLaunching ||
+      jobState?.status === "Pending" ||
+      jobState?.status === "InProgress" ? (
         <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
       ) : jobState?.status === "CompletedWithErrors" ? (
         <ShieldAlert className="h-3.5 w-3.5" />
@@ -326,16 +335,18 @@ function ProgressStatCard({
   icon: ReactNode;
 }) {
   return (
-    <div className="rounded-[22px] border border-white/80 bg-white/85 px-4 py-4 shadow-[0_16px_40px_-34px_rgba(15,23,42,0.25)]">
-      <div className="flex items-start justify-between gap-3">
+    <div className="min-w-0 rounded-[22px] border border-white/80 bg-white/85 px-4 py-4 shadow-[0_16px_40px_-34px_rgba(15,23,42,0.25)]">
+      <div className="flex min-w-0 items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
             {label}
           </div>
-          <div className="mt-2 text-base font-semibold leading-6 text-slate-950">
+          <div className="mt-2 break-words text-base font-semibold leading-6 text-slate-950">
             {value}
           </div>
-          <p className="mt-2 text-sm leading-6 text-slate-500">{description}</p>
+          <p className="mt-2 break-words text-sm leading-6 text-slate-500">
+            {description}
+          </p>
         </div>
 
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-700">
@@ -394,7 +405,7 @@ function HistoryRow({
         </div>
       </div>
 
-      <div className="mt-4 grid gap-3 md:grid-cols-4">
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-[18px] border border-slate-200 bg-slate-50/75 px-3 py-3">
           <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
             Время
@@ -446,17 +457,25 @@ export default function ReportSettingsScreen() {
   );
   const [dateTo, setDateTo] = useState<Date | null>(() => new Date());
   const [reportStartDate, setReportStartDate] = useState<Date | null>(null);
-  const [savedReportStartDate, setSavedReportStartDate] = useState<string | null>(null);
+  const [savedReportStartDate, setSavedReportStartDate] = useState<
+    string | null
+  >(null);
   const [companyId, setCompanyId] = useState<string | null>(null);
-  const [isLoadingAdvancedSettings, setIsLoadingAdvancedSettings] = useState(true);
-  const [isSavingAdvancedSettings, setIsSavingAdvancedSettings] = useState(false);
-  const [advancedSettingsError, setAdvancedSettingsError] = useState<string | null>(null);
+  const [isLoadingAdvancedSettings, setIsLoadingAdvancedSettings] =
+    useState(true);
+  const [isSavingAdvancedSettings, setIsSavingAdvancedSettings] =
+    useState(false);
+  const [advancedSettingsError, setAdvancedSettingsError] = useState<
+    string | null
+  >(null);
   const [isLaunching, setIsLaunching] = useState(false);
   const [isPollingCurrentStatus, setIsPollingCurrentStatus] = useState(false);
   const [isLoadingCurrentStatus, setIsLoadingCurrentStatus] = useState(false);
   const [isRefreshingReports, setIsRefreshingReports] = useState(false);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
-  const [statusRefreshError, setStatusRefreshError] = useState<string | null>(null);
+  const [statusRefreshError, setStatusRefreshError] = useState<string | null>(
+    null,
+  );
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [activeRange, setActiveRange] = useState<{
     dateFrom: string;
@@ -464,20 +483,27 @@ export default function ReportSettingsScreen() {
   } | null>(null);
   const [jobHistory, setJobHistory] = useState<ManualReportLoadJobState[]>([]);
   const [historyReloadKey, setHistoryReloadKey] = useState(0);
-  const [historySyncedJobId, setHistorySyncedJobId] = useState<string | null>(null);
+  const [historySyncedJobId, setHistorySyncedJobId] = useState<string | null>(
+    null,
+  );
   const [autoRefreshJobId, setAutoRefreshJobId] = useState<string | null>(null);
   const [refreshedJobId, setRefreshedJobId] = useState<string | null>(null);
-  const [jobState, setJobState] = useState<ManualReportLoadJobState | null>(null);
+  const [jobState, setJobState] = useState<ManualReportLoadJobState | null>(
+    null,
+  );
 
   const selectedPeriodLabel = formatPeriodText(dateFrom, dateTo);
   const effectiveCompanyId = companyId ?? jobState?.companyId ?? null;
-  const activeRangeDateFrom = activeRange?.dateFrom ?? jobState?.dateFrom ?? null;
+  const activeRangeDateFrom =
+    activeRange?.dateFrom ?? jobState?.dateFrom ?? null;
   const activeRangeDateTo = activeRange?.dateTo ?? jobState?.dateTo ?? null;
   const activePeriodLabel =
     activeRangeDateFrom && activeRangeDateTo
       ? formatPeriodText(activeRangeDateFrom, activeRangeDateTo)
-    : selectedPeriodLabel;
-  const isJobBusy = Boolean(isPollingCurrentStatus || (jobState && !jobState.isFinished));
+      : selectedPeriodLabel;
+  const isJobBusy = Boolean(
+    isPollingCurrentStatus || (jobState && !jobState.isFinished),
+  );
   const progressPalette = getProgressPalette(jobState);
   const reportStartDateLabel = reportStartDate
     ? formatHumanDate(reportStartDate)
@@ -521,7 +547,9 @@ export default function ReportSettingsScreen() {
         if (!isCancelled) {
           setAdvancedSettingsError(null);
           setSavedReportStartDate(normalizedSettings?.reportStartDate ?? null);
-          setReportStartDate(toPickerDate(normalizedSettings?.reportStartDate ?? null));
+          setReportStartDate(
+            toPickerDate(normalizedSettings?.reportStartDate ?? null),
+          );
         }
       } catch (error) {
         if (!isCancelled) {
@@ -558,9 +586,10 @@ export default function ReportSettingsScreen() {
           return;
         }
 
-        const payload = (await response.json()) as
-          | { success?: boolean; data?: { CompanyId?: string | null } }
-          | null;
+        const payload = (await response.json()) as {
+          success?: boolean;
+          data?: { CompanyId?: string | null };
+        } | null;
         const nextCompanyId =
           payload?.success && typeof payload.data?.CompanyId === "string"
             ? payload.data.CompanyId.trim()
@@ -794,7 +823,11 @@ export default function ReportSettingsScreen() {
   }, [effectiveCompanyId, isPollingCurrentStatus]);
 
   useEffect(() => {
-    if (!effectiveCompanyId || !jobState?.jobId || isReportLoadActive(jobState.status)) {
+    if (
+      !effectiveCompanyId ||
+      !jobState?.jobId ||
+      isReportLoadActive(jobState.status)
+    ) {
       return;
     }
 
@@ -901,7 +934,8 @@ export default function ReportSettingsScreen() {
       const payload = await response.json().catch(() => null);
       const normalizedSettings = normalizeAdvancedSettings(payload);
       const persistedValue =
-        normalizedSettings?.reportStartDate ?? toUtcStartOfDayISOString(nextDate);
+        normalizedSettings?.reportStartDate ??
+        toUtcStartOfDayISOString(nextDate);
 
       setSavedReportStartDate(persistedValue);
       setReportStartDate(toPickerDate(persistedValue));
@@ -1028,7 +1062,7 @@ export default function ReportSettingsScreen() {
               clipPath: { duration: 0.48, ease: [0.22, 1, 0.36, 1] },
             }
       }
-      className="space-y-6 pb-12 pt-6"
+      className="space-y-5 pb-10 pt-4 sm:space-y-6 sm:pb-12 sm:pt-6"
     >
       <ReportHero
         eyebrow="Настройка отчётов"
@@ -1036,7 +1070,10 @@ export default function ReportSettingsScreen() {
         description="Выберите период и запустите загрузку."
         pills={
           <>
-            <ReportPill icon={<Store className="h-4 w-4" />} label="Wildberries" />
+            <ReportPill
+              icon={<Store className="h-4 w-4" />}
+              label="Wildberries"
+            />
             <ReportPill
               icon={<CalendarRange className="h-4 w-4" />}
               label="Выбор периода"
@@ -1063,9 +1100,7 @@ export default function ReportSettingsScreen() {
           label="Прогресс"
           value={jobState ? `${jobState.progressPercent}%` : "0%"}
           description={
-            jobState
-              ? getCompletionSummary(jobState)
-              : "Пока без запуска."
+            jobState ? getCompletionSummary(jobState) : "Пока без запуска."
           }
           icon={<Sparkles className="h-5 w-5" />}
           tone={
@@ -1081,9 +1116,7 @@ export default function ReportSettingsScreen() {
         <ReportMetricCard
           label="Текущий этап"
           value={jobState?.currentStageName || "Ожидание запуска"}
-          description={
-            jobState?.currentStepName || "Ещё не начато"
-          }
+          description={jobState?.currentStepName || "Ещё не начато"}
           icon={<FileUp className="h-5 w-5" />}
           tone="blue"
         />
@@ -1093,7 +1126,9 @@ export default function ReportSettingsScreen() {
           description={
             jobState
               ? `Последнее обновление статуса: ${formatHumanDateTime(
-                  jobState.finishedAt || jobState.startedAt || jobState.createdAt,
+                  jobState.finishedAt ||
+                    jobState.startedAt ||
+                    jobState.createdAt,
                 )}`
               : "Обновится после старта."
           }
@@ -1103,16 +1138,18 @@ export default function ReportSettingsScreen() {
       </ReportMetricsGrid>
 
       <Card className="overflow-hidden rounded-[32px] border border-slate-200 bg-white/95 shadow-[0_30px_80px_-50px_rgba(15,23,42,0.32)] backdrop-blur">
-        <div className="border-b border-slate-200 bg-[radial-gradient(circle_at_top_left,_rgba(14,165,233,0.12),_transparent_58%),linear-gradient(180deg,rgba(248,250,252,0.96),rgba(255,255,255,0.98))] px-6 py-6">
+        <div className="border-b border-slate-200 bg-[radial-gradient(circle_at_top_left,_rgba(14,165,233,0.12),_transparent_58%),linear-gradient(180deg,rgba(248,250,252,0.96),rgba(255,255,255,0.98))] px-4 py-5 sm:px-6 sm:py-6">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
             <div className="max-w-2xl">
               <div className="text-[11px] font-semibold uppercase tracking-[0.22em] text-sky-700">
                 Расширенные настройки
               </div>
-              <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950">
+              <h2 className="mt-3 text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">
                 Дата начала загрузки всех отчётов маркетплейса
               </h2>
-              <p className="mt-2 text-sm leading-6 text-slate-600">Сохраняется автоматически.</p>
+              <p className="mt-2 text-sm leading-6 text-slate-600">
+                Сохраняется автоматически.
+              </p>
             </div>
 
             <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-slate-600">
@@ -1126,7 +1163,7 @@ export default function ReportSettingsScreen() {
           </div>
         </div>
 
-        <div className="grid items-start gap-5 p-4 sm:p-6 lg:grid-cols-[minmax(0,1.05fr)_320px]">
+        <div className="p-4 sm:p-6">
           <div className="rounded-[28px] border border-slate-200 bg-white/95 p-5 shadow-[0_22px_55px_-40px_rgba(15,23,42,0.22)]">
             <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
               <CalendarRange className="h-4 w-4 text-blue-600" />
@@ -1152,7 +1189,9 @@ export default function ReportSettingsScreen() {
                   Текущее значение
                 </div>
                 <div className="mt-2 text-sm font-semibold text-slate-950">
-                  {isLoadingAdvancedSettings ? "Загрузка..." : reportStartDateLabel}
+                  {isLoadingAdvancedSettings
+                    ? "Загрузка..."
+                    : reportStartDateLabel}
                 </div>
               </div>
               <div className="rounded-[20px] border border-slate-200 bg-slate-50/85 px-4 py-3">
@@ -1171,50 +1210,23 @@ export default function ReportSettingsScreen() {
               </div>
             ) : null}
           </div>
-
-          <div className="rounded-[28px] border border-slate-200 bg-[linear-gradient(180deg,rgba(248,250,252,0.92),rgba(255,255,255,0.98))] p-5 shadow-[0_22px_55px_-40px_rgba(15,23,42,0.22)]">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
-              Кратко
-            </div>
-            <div className="mt-3 space-y-3">
-              {[
-                "Определяет старт загрузки.",
-                "Подтягивается при открытии.",
-                "Сохраняется без кнопки.",
-              ].map((item) => (
-                <div
-                  key={item}
-                  className="rounded-[20px] border border-slate-200 bg-white/90 px-4 py-3 text-sm text-slate-600"
-                >
-                  {item}
-                </div>
-              ))}
-
-              <div className="rounded-[20px] border border-blue-200 bg-blue-50/70 px-4 py-3">
-                <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-700">
-                  Текущее значение
-                </div>
-                <div className="mt-2 text-base font-semibold text-slate-950">
-                  {reportStartDateLabel}
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
       </Card>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.18fr)_390px]">
+      <div className="grid items-start gap-5 2xl:grid-cols-[minmax(0,1.14fr)_minmax(320px,360px)] 2xl:gap-6">
         <Card className="overflow-hidden rounded-[32px] border border-slate-200 bg-white/95 shadow-[0_30px_80px_-50px_rgba(15,23,42,0.32)] backdrop-blur">
-          <div className="border-b border-slate-200 bg-[radial-gradient(circle_at_top_left,_rgba(59,130,246,0.12),_transparent_58%),linear-gradient(180deg,rgba(248,250,252,0.96),rgba(255,255,255,0.98))] px-6 py-6">
+          <div className="border-b border-slate-200 bg-[radial-gradient(circle_at_top_left,_rgba(59,130,246,0.12),_transparent_58%),linear-gradient(180deg,rgba(248,250,252,0.96),rgba(255,255,255,0.98))] px-4 py-5 sm:px-6 sm:py-6">
             <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
               <div className="max-w-2xl">
                 <div className="text-[11px] font-semibold uppercase tracking-[0.22em] text-blue-700">
                   Загрузка по периоду
                 </div>
-                <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950">
+                <h2 className="mt-3 text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">
                   Выберите период
                 </h2>
-                <p className="mt-2 text-sm leading-6 text-slate-600">Загрузим отчёты за выбранные даты.</p>
+                <p className="mt-2 text-sm leading-6 text-slate-600">
+                  Загрузим отчёты за выбранные даты.
+                </p>
               </div>
 
               <StatusBadge jobState={jobState} isLaunching={isLaunching} />
@@ -1237,24 +1249,26 @@ export default function ReportSettingsScreen() {
               />
             </div>
 
-            <div className="rounded-[30px] border border-slate-200 bg-white/90 p-5 shadow-[0_20px_50px_-38px_rgba(15,23,42,0.22)]">
-              <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+            <div className="rounded-[30px] border border-slate-200 bg-white/90 p-4 shadow-[0_20px_50px_-38px_rgba(15,23,42,0.22)] sm:p-5">
+              <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
                 <div className="max-w-2xl">
                   <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
                     <CalendarRange className="h-3.5 w-3.5 text-blue-600" />
                     Период
                   </div>
-                  <h3 className="mt-4 text-xl font-semibold tracking-tight text-slate-950">
+                  <h3 className="mt-4 break-words text-xl font-semibold tracking-tight text-slate-950">
                     {selectedPeriodLabel}
                   </h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">После запуска покажем прогресс.</p>
+                  <p className="mt-2 text-sm leading-6 text-slate-600">
+                    После запуска покажем прогресс.
+                  </p>
                 </div>
 
                 <Button
                   type="button"
                   onClick={handleLaunch}
                   disabled={isLaunching || isJobBusy || !dateFrom || !dateTo}
-                  className="h-12 rounded-2xl px-6 text-base"
+                  className="h-12 w-full rounded-2xl px-5 text-sm sm:w-auto sm:px-6 sm:text-base"
                 >
                   {isLaunching || isJobBusy ? (
                     <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
@@ -1277,12 +1291,14 @@ export default function ReportSettingsScreen() {
                   progressPalette.shell,
                 )}
               >
-                <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
+                <div className="flex flex-col gap-5 2xl:flex-row 2xl:items-start 2xl:justify-between">
                   <div className="max-w-2xl">
                     <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
-                      {jobState.isFinished ? "Результат загрузки" : "Прогресс загрузки"}
+                      {jobState.isFinished
+                        ? "Результат загрузки"
+                        : "Прогресс загрузки"}
                     </div>
-                    <h3 className="mt-3 text-xl font-semibold tracking-tight text-slate-950">
+                    <h3 className="mt-3 break-words text-xl font-semibold tracking-tight text-slate-950">
                       {getStatusLabel(jobState, false)}
                     </h3>
                     <p className="mt-2 text-sm leading-6 text-slate-600">
@@ -1290,7 +1306,7 @@ export default function ReportSettingsScreen() {
                     </p>
                   </div>
 
-                  <div className="rounded-[24px] border border-white/80 bg-white/90 px-5 py-4 shadow-[0_18px_45px_-36px_rgba(15,23,42,0.25)]">
+                  <div className="w-full rounded-[24px] border border-white/80 bg-white/90 px-5 py-4 shadow-[0_18px_45px_-36px_rgba(15,23,42,0.25)] 2xl:w-auto">
                     <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
                       Готовность
                     </div>
@@ -1306,7 +1322,7 @@ export default function ReportSettingsScreen() {
                 </div>
 
                 <div className="mt-6">
-                  <div className="flex items-center justify-between gap-4 text-sm font-medium text-slate-700">
+                  <div className="flex flex-col gap-2 text-sm font-medium text-slate-700 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                     <span>{jobState.currentStageName}</span>
                     <span>
                       {jobState.totalSteps > 0
@@ -1333,7 +1349,7 @@ export default function ReportSettingsScreen() {
                   </p>
                 </div>
 
-                <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                <div className="mt-5 grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
                   <ProgressStatCard
                     label="Текущий этап"
                     value={jobState.currentStageName}
@@ -1424,7 +1440,8 @@ export default function ReportSettingsScreen() {
                 {statusRefreshError && isReportLoadActive(jobState.status) ? (
                   <div className="mt-5 rounded-[22px] border border-amber-200 bg-white/85 px-4 py-3 text-sm leading-6 text-slate-600">
                     Временная проблема с обновлением статуса. Мы продолжим
-                    опрашивать задачу автоматически. Причина: {statusRefreshError}
+                    опрашивать задачу автоматически. Причина:{" "}
+                    {statusRefreshError}
                   </div>
                 ) : null}
               </section>
@@ -1438,7 +1455,9 @@ export default function ReportSettingsScreen() {
                     <div className="text-sm font-semibold text-slate-950">
                       Проверяем текущую загрузку
                     </div>
-                    <p className="mt-1 text-sm leading-6 text-slate-600">Ищем активную задачу.</p>
+                    <p className="mt-1 text-sm leading-6 text-slate-600">
+                      Ищем активную задачу.
+                    </p>
                   </div>
                 </div>
               </section>
@@ -1454,7 +1473,9 @@ export default function ReportSettingsScreen() {
                   <h3 className="mt-4 text-xl font-semibold tracking-tight text-slate-950">
                     Последние загрузки
                   </h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">20 последних запусков.</p>
+                  <p className="mt-2 text-sm leading-6 text-slate-600">
+                    20 последних запусков.
+                  </p>
                 </div>
 
                 <div className="rounded-[22px] border border-slate-200 bg-slate-50/80 px-4 py-3 text-sm text-slate-600">
@@ -1487,7 +1508,10 @@ export default function ReportSettingsScreen() {
                 </div>
               ) : null}
 
-              {effectiveCompanyId && !isLoadingHistory && !jobHistory.length && !historyError ? (
+              {effectiveCompanyId &&
+              !isLoadingHistory &&
+              !jobHistory.length &&
+              !historyError ? (
                 <div className="mt-5 rounded-[22px] border border-slate-200 bg-slate-50/80 px-4 py-4 text-sm leading-6 text-slate-600">
                   История пока пуста.
                 </div>
@@ -1508,8 +1532,8 @@ export default function ReportSettingsScreen() {
           </div>
         </Card>
 
-        <Card className="overflow-hidden rounded-[32px] border border-slate-200 bg-white/95 shadow-[0_30px_80px_-50px_rgba(15,23,42,0.32)] backdrop-blur xl:sticky xl:top-24 xl:self-start">
-          <div className="border-b border-slate-200 bg-[radial-gradient(circle_at_top_left,_rgba(16,185,129,0.12),_transparent_58%),linear-gradient(180deg,rgba(248,250,252,0.96),rgba(255,255,255,0.98))] px-6 py-6">
+        <Card className="overflow-hidden rounded-[32px] border border-slate-200 bg-white/95 shadow-[0_30px_80px_-50px_rgba(15,23,42,0.32)] backdrop-blur 2xl:sticky 2xl:top-24 2xl:self-start">
+          <div className="border-b border-slate-200 bg-[radial-gradient(circle_at_top_left,_rgba(16,185,129,0.12),_transparent_58%),linear-gradient(180deg,rgba(248,250,252,0.96),rgba(255,255,255,0.98))] px-4 py-5 sm:px-6 sm:py-6">
             <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
               Сводка
             </div>
@@ -1523,7 +1547,7 @@ export default function ReportSettingsScreen() {
               <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
                 Период
               </div>
-              <div className="mt-2 text-base font-semibold text-slate-950">
+              <div className="mt-2 break-words text-base font-semibold text-slate-950">
                 {activePeriodLabel}
               </div>
             </div>
@@ -1532,7 +1556,7 @@ export default function ReportSettingsScreen() {
               <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
                 Старт отчётности
               </div>
-              <div className="mt-2 text-base font-semibold text-slate-950">
+              <div className="mt-2 break-words text-base font-semibold text-slate-950">
                 {reportStartDateLabel}
               </div>
             </div>
@@ -1552,7 +1576,7 @@ export default function ReportSettingsScreen() {
                   Текущее состояние
                 </div>
 
-                <div className="mt-3 text-base font-semibold text-slate-950">
+                <div className="mt-3 break-words text-base font-semibold text-slate-950">
                   {getStatusLabel(jobState, false)}
                 </div>
                 <p className="mt-2 text-sm text-slate-600">
