@@ -133,6 +133,10 @@ function getStatusClasses(tone: VaultStatusTone) {
   }[tone];
 }
 
+function maskSecretValue(value: string) {
+  return Array.from(value, () => "•").join("");
+}
+
 function normalizeWildberriesPayload(payload: unknown): ApiKeysDataWb | null {
   const rawItems = Array.isArray(payload) ? payload : payload ? [payload] : [];
 
@@ -253,6 +257,8 @@ async function copyTextToClipboard(value: string) {
 
 function VaultFieldCard({ field }: { field: VaultField }) {
   const [isVisible, setIsVisible] = useState(false);
+  const shouldMaskSecret = field.secret && !isVisible && Boolean(field.value);
+  const inputName = `vault-field-${field.id}`;
 
   const handleCopy = async () => {
     const copied = await copyTextToClipboard(field.value);
@@ -311,16 +317,40 @@ function VaultFieldCard({ field }: { field: VaultField }) {
           {field.value || "—"}
         </div>
       ) : (
-        <input
-          type={field.secret && !isVisible ? "password" : "text"}
-          value={field.value}
-          onChange={(event) => field.onChange?.(event.target.value)}
-          placeholder={field.placeholder}
-          className={cn(
-            "mt-3 h-12 w-full rounded-2xl border border-slate-200 bg-slate-50/80 px-4 text-sm text-slate-900 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-500/10",
-            field.monospace && "font-mono text-[13px]",
-          )}
-        />
+        <div className="relative mt-3">
+          <input
+            type="text"
+            name={inputName}
+            value={field.value}
+            onChange={(event) => field.onChange?.(event.target.value)}
+            placeholder={field.placeholder}
+            autoComplete={field.secret ? "new-password" : "off"}
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            data-form-type="other"
+            data-lpignore="true"
+            data-1p-ignore="true"
+            data-bwignore="true"
+            className={cn(
+              "h-12 w-full rounded-2xl border border-slate-200 bg-slate-50/80 px-4 text-sm text-slate-900 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-500/10",
+              field.monospace && "font-mono text-[13px]",
+              shouldMaskSecret && "caret-slate-900 text-transparent",
+            )}
+          />
+
+          {shouldMaskSecret ? (
+            <div
+              aria-hidden="true"
+              className={cn(
+                "pointer-events-none absolute inset-0 flex h-12 items-center overflow-hidden rounded-2xl px-4 text-sm text-slate-900",
+                field.monospace && "font-mono text-[13px]",
+              )}
+            >
+              <span className="truncate">{maskSecretValue(field.value)}</span>
+            </div>
+          ) : null}
+        </div>
       )}
 
       {field.helper ? (
