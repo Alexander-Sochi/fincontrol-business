@@ -31,7 +31,7 @@ export default function SideBar() {
   const { isOpen, toggleSideBar, isCollapsed, toggleCollapsed } = useSideBar();
   const profileData = useStore((state) => state.profileData);
   const width = useWindowSize();
-  const isMobileViewport = width > 0 ? width < 1024 : false;
+  const isMobileViewport = width > 0 ? width < 1200 : false;
   const isDesktopCollapsed = isCollapsed && !isMobileViewport;
 
   useEffect(() => {
@@ -39,7 +39,7 @@ export default function SideBar() {
       return;
     }
 
-    if (width >= 1024 && !isOpen) {
+    if (width >= 1200 && !isOpen) {
       toggleSideBar();
     }
   }, [isOpen, toggleSideBar, width]);
@@ -81,17 +81,21 @@ export default function SideBar() {
   return (
     <>
       <aside
-        className={`fixed inset-y-0 left-0 z-30 flex flex-col gap-1.5 overflow-x-hidden overflow-y-auto scrollbar-hide bg-gray-900 p-2.5 pt-4 text-white transition-all duration-300 ${
-          isDesktopCollapsed ? "w-sideBarWidthCollapsed" : "w-sideBarWidth"
+        className={`fixed inset-y-0 left-0 z-30 flex w-sideBarWidth flex-col gap-1.5 overflow-x-hidden overflow-y-auto scrollbar-hide bg-gray-900 p-2 pt-3.5 text-white transition-all duration-300 ${
+          isDesktopCollapsed
+            ? "min-[1200px]:w-sideBarWidthCollapsed"
+            : "min-[1200px]:w-sideBarWidth"
         } ${
-          isOpen ? "max-lg:translate-x-0" : "max-lg:-translate-x-full"
-        } max-lg:w-[min(17rem,calc(100vw-1rem))] max-lg:rounded-r-[24px] max-lg:shadow-[0_30px_80px_-40px_rgba(15,23,42,0.75)]`}
+          isOpen
+            ? "max-[1199px]:translate-x-0"
+            : "max-[1199px]:-translate-x-full"
+        } max-[1199px]:w-[min(17rem,calc(100vw-1rem))] max-[1199px]:rounded-r-[24px] max-[1199px]:shadow-[0_30px_80px_-40px_rgba(15,23,42,0.75)]`}
       >
         <div
           className={
             isDesktopCollapsed
               ? "mb-3 flex flex-col items-center gap-2"
-              : "mb-8 flex items-start justify-between gap-2"
+              : "mb-6 flex items-start justify-between gap-2"
           }
         >
           <div
@@ -176,7 +180,7 @@ export default function SideBar() {
 
       {isOpen && isMobileViewport ? (
         <div
-          className="fixed inset-0 z-20 bg-slate-900/35 backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-20 bg-slate-900/35 backdrop-blur-[1px] min-[1200px]:hidden"
           onClick={toggleSideBar}
         />
       ) : null}

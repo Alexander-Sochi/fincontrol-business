@@ -46,7 +46,7 @@ const addresses = [
 
 export default function PlatformDetailsPage() {
   return (
-    <div className="space-y-6 pb-12 pt-8 xl:pt-10">
+    <div className="space-y-6 pb-12 pt-6 min-[1366px]:pt-8">
       <ReportHero
         eyebrow="О системе"
         title="Реквизиты платформы"
@@ -102,7 +102,7 @@ export default function PlatformDetailsPage() {
         />
       </ReportMetricsGrid>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_420px]">
+      <div className="grid gap-6 min-[1366px]:grid-cols-[minmax(0,1.15fr)_380px] min-[1600px]:grid-cols-[minmax(0,1.15fr)_420px]">
         <Card className="overflow-hidden rounded-[32px] border border-slate-200 bg-white/95 shadow-[0_30px_80px_-50px_rgba(15,23,42,0.32)] backdrop-blur">
           <div className="border-b border-slate-200 bg-[radial-gradient(circle_at_top_left,_rgba(59,130,246,0.12),_transparent_58%),linear-gradient(180deg,rgba(248,250,252,0.96),rgba(255,255,255,0.98))] px-6 py-6">
             <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
@@ -173,7 +173,7 @@ export default function PlatformDetailsPage() {
           </div>
         </Card>
 
-        <div className="space-y-6 xl:sticky xl:top-24 xl:self-start">
+        <div className="space-y-6 min-[1366px]:sticky min-[1366px]:top-24 min-[1366px]:self-start">
           <Card className="overflow-hidden rounded-[32px] border border-slate-200 bg-white/95 shadow-[0_30px_80px_-50px_rgba(15,23,42,0.32)] backdrop-blur">
             <div className="border-b border-slate-200 bg-[radial-gradient(circle_at_top_left,_rgba(16,185,129,0.12),_transparent_58%),linear-gradient(180deg,rgba(248,250,252,0.96),rgba(255,255,255,0.98))] px-6 py-6">
               <div className="flex items-center gap-3">

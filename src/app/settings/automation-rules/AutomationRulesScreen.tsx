@@ -1296,7 +1296,7 @@ export default function AutomationRulesScreen() {
         />
       </div>
 
-      <div className="grid gap-6 2xl:grid-cols-[minmax(0,1.5fr)_460px]">
+      <div className="grid gap-6 min-[1440px]:grid-cols-[minmax(0,1.5fr)_420px] min-[1700px]:grid-cols-[minmax(0,1.5fr)_460px]">
         <div className="space-y-6 duration-700 animate-in fade-in slide-in-from-bottom-4">
           <Card className="overflow-hidden rounded-[32px] border border-slate-200 bg-white/95 shadow-[0_30px_80px_-55px_rgba(15,23,42,0.36)] backdrop-blur">
             <div className="border-b border-slate-200 bg-slate-50/90 px-6 py-5">
@@ -1484,7 +1484,7 @@ export default function AutomationRulesScreen() {
             ) : null}
 
             <div className="mt-6 overflow-hidden rounded-[26px] border border-slate-200">
-              <div className="hidden grid-cols-[130px_150px_minmax(220px,1fr)_220px_210px_210px] gap-4 border-b border-slate-200 bg-slate-50 px-5 py-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 xl:grid">
+              <div className="hidden grid-cols-[120px_140px_minmax(220px,1fr)_200px_180px_180px] gap-4 border-b border-slate-200 bg-slate-50 px-5 py-4 text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 min-[1440px]:grid min-[1700px]:grid-cols-[130px_150px_minmax(220px,1fr)_220px_210px_210px]">
                 <div>{UI.paymentDate}</div>
                 <div>{UI.amount}</div>
                 <div>{UI.paymentPurpose}</div>
@@ -1503,10 +1503,10 @@ export default function AutomationRulesScreen() {
                   previewRows.map((item) => (
                     <div
                       key={item.id}
-                      className="grid gap-4 border-b border-slate-100 px-5 py-4 last:border-b-0 xl:grid-cols-[130px_150px_minmax(220px,1fr)_220px_210px_210px]"
+                      className="grid gap-4 border-b border-slate-100 px-5 py-4 last:border-b-0 min-[1440px]:grid-cols-[120px_140px_minmax(220px,1fr)_200px_180px_180px] min-[1700px]:grid-cols-[130px_150px_minmax(220px,1fr)_220px_210px_210px]"
                     >
                       <div className="space-y-1">
-                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 xl:hidden">
+                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 min-[1440px]:hidden">
                           {UI.paymentDate}
                         </p>
                         <p className="text-sm font-semibold text-slate-900">
@@ -1515,7 +1515,7 @@ export default function AutomationRulesScreen() {
                       </div>
 
                       <div className="space-y-1">
-                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 xl:hidden">
+                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 min-[1440px]:hidden">
                           {UI.amount}
                         </p>
                         <p className="text-sm font-semibold text-slate-900">
@@ -1524,7 +1524,7 @@ export default function AutomationRulesScreen() {
                       </div>
 
                       <div className="space-y-2">
-                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 xl:hidden">
+                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 min-[1440px]:hidden">
                           {UI.paymentPurpose}
                         </p>
                         <p className="text-sm leading-6 text-slate-700">
@@ -1533,7 +1533,7 @@ export default function AutomationRulesScreen() {
                       </div>
 
                       <div className="space-y-2">
-                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 xl:hidden">
+                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 min-[1440px]:hidden">
                           {UI.contractor}
                         </p>
                         <div className="flex items-start gap-2">
@@ -1545,7 +1545,7 @@ export default function AutomationRulesScreen() {
                       </div>
 
                       <div className="space-y-2">
-                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 xl:hidden">
+                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 min-[1440px]:hidden">
                           {UI.currentDds}
                         </p>
                         <p className="text-sm font-medium text-slate-700">
@@ -1554,7 +1554,7 @@ export default function AutomationRulesScreen() {
                       </div>
 
                       <div className="space-y-2">
-                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 xl:hidden">
+                        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-400 min-[1440px]:hidden">
                           {UI.newDds}
                         </p>
                         <div className="flex items-center gap-2">

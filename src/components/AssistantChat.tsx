@@ -367,7 +367,7 @@ export default function AssistantChat() {
       : getViewModeLabel(context.viewMode);
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[340px_minmax(0,1fr)]">
+    <div className="grid gap-4 min-[1366px]:grid-cols-[320px_minmax(0,1fr)] min-[1600px]:grid-cols-[340px_minmax(0,1fr)]">
       <Card className="rounded-[24px] border border-slate-200/80 bg-white/90 shadow-[0_24px_70px_-38px_rgba(15,23,42,0.3)]">
         <CardHeader className="space-y-4 p-5">
           <div className="flex items-center gap-2">

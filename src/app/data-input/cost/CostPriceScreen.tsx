@@ -578,7 +578,7 @@ export default function CostPriceScreen() {
             </div>
           </div>
 
-          <div className="grid gap-3 border-t border-slate-200 bg-slate-50/80 p-3 md:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-3 border-t border-slate-200 bg-slate-50/80 p-3 md:grid-cols-2 min-[1366px]:grid-cols-4">
             <SummaryCard
               icon={<PackageSearch className="h-5 w-5" />}
               title="В выборке"
@@ -651,7 +651,7 @@ export default function CostPriceScreen() {
           </div>
 
           <div className="border-b border-slate-200/70 bg-[radial-gradient(circle_at_top_right,rgba(59,130,246,0.08),transparent_42%),linear-gradient(180deg,rgba(248,250,252,1),rgba(255,255,255,1))] px-4 py-4">
-            <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+            <div className="flex flex-col gap-4 min-[1366px]:flex-row min-[1366px]:items-end min-[1366px]:justify-between">
               <div className="space-y-2">
                 <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-slate-700 shadow-sm">
                   <Sheet className="h-4 w-4 text-blue-600" />

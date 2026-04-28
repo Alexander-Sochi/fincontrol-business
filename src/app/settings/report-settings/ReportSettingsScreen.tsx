@@ -1213,7 +1213,7 @@ export default function ReportSettingsScreen() {
         </div>
       </Card>
 
-      <div className="grid items-start gap-5 2xl:grid-cols-[minmax(0,1.14fr)_minmax(320px,360px)] 2xl:gap-6">
+      <div className="grid items-start gap-5 min-[1440px]:grid-cols-[minmax(0,1.14fr)_minmax(300px,340px)] min-[1440px]:gap-6 min-[1700px]:grid-cols-[minmax(0,1.14fr)_minmax(320px,360px)]">
         <Card className="overflow-hidden rounded-[32px] border border-slate-200 bg-white/95 shadow-[0_30px_80px_-50px_rgba(15,23,42,0.32)] backdrop-blur">
           <div className="border-b border-slate-200 bg-[radial-gradient(circle_at_top_left,_rgba(59,130,246,0.12),_transparent_58%),linear-gradient(180deg,rgba(248,250,252,0.96),rgba(255,255,255,0.98))] px-4 py-5 sm:px-6 sm:py-6">
             <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
@@ -1291,7 +1291,7 @@ export default function ReportSettingsScreen() {
                   progressPalette.shell,
                 )}
               >
-                <div className="flex flex-col gap-5 2xl:flex-row 2xl:items-start 2xl:justify-between">
+                <div className="flex flex-col gap-5 min-[1440px]:flex-row min-[1440px]:items-start min-[1440px]:justify-between">
                   <div className="max-w-2xl">
                     <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
                       {jobState.isFinished
@@ -1306,7 +1306,7 @@ export default function ReportSettingsScreen() {
                     </p>
                   </div>
 
-                  <div className="w-full rounded-[24px] border border-white/80 bg-white/90 px-5 py-4 shadow-[0_18px_45px_-36px_rgba(15,23,42,0.25)] 2xl:w-auto">
+                  <div className="w-full rounded-[24px] border border-white/80 bg-white/90 px-5 py-4 shadow-[0_18px_45px_-36px_rgba(15,23,42,0.25)] min-[1440px]:w-auto">
                     <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
                       Готовность
                     </div>
@@ -1349,7 +1349,7 @@ export default function ReportSettingsScreen() {
                   </p>
                 </div>
 
-                <div className="mt-5 grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
+                <div className="mt-5 grid gap-3 sm:grid-cols-2 min-[1440px]:grid-cols-4">
                   <ProgressStatCard
                     label="Текущий этап"
                     value={jobState.currentStageName}

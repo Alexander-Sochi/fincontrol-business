@@ -93,13 +93,13 @@ export default function Filters({
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(onSubmit)}
-          className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-end"
+          className="flex flex-col gap-2 min-[1200px]:flex-row min-[1200px]:flex-wrap min-[1200px]:items-end"
         >
           <FormField
             control={form.control}
             name="searchQuery"
             render={({ field }) => (
-              <FormItem className="w-full lg:min-w-[220px] lg:flex-1">
+              <FormItem className="w-full min-[1200px]:min-w-[260px] min-[1200px]:flex-[1.2]">
                 <FormLabel className="text-[11px] font-medium text-gray-500">
                   Поиск
                 </FormLabel>
@@ -207,7 +207,7 @@ export default function Filters({
             )}
           />
 
-          <div className="flex flex-col gap-2 sm:flex-row lg:self-end">
+          <div className="flex flex-col gap-2 sm:flex-row min-[1200px]:self-end">
             <Button
               type="submit"
               className="h-[36px] w-full rounded-xl px-4 text-[12px] sm:w-auto"

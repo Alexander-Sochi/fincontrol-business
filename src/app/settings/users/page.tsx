@@ -94,7 +94,7 @@ export default function Users() {
   const activeUsersCount = users?.filter((user) => user.IsActive).length ?? 0;
 
   return (
-    <div className="space-y-6 pb-12 pt-6">
+    <div className="space-y-5 pb-10 pt-4 min-[1366px]:space-y-6">
       <div className="flex justify-end">
         <InstructionsButton />
       </div>
@@ -144,7 +144,7 @@ export default function Users() {
 
       <div className="grid gap-6">
         <Card className="overflow-hidden rounded-[32px] border border-slate-200 bg-white/95 shadow-[0_30px_80px_-55px_rgba(15,23,42,0.36)] backdrop-blur">
-          <div className="border-b border-slate-200 bg-[radial-gradient(circle_at_top_left,_rgba(59,130,246,0.12),_transparent_58%),linear-gradient(180deg,rgba(248,250,252,0.9),rgba(255,255,255,0.98))] px-6 py-6">
+          <div className="border-b border-slate-200 bg-[radial-gradient(circle_at_top_left,_rgba(59,130,246,0.12),_transparent_58%),linear-gradient(180deg,rgba(248,250,252,0.9),rgba(255,255,255,0.98))] px-4 py-5 sm:px-5 sm:py-6 min-[1366px]:px-6">
             <Badge className="rounded-full border-blue-200 bg-blue-50 px-3 py-1 text-[11px] uppercase tracking-[0.22em] text-blue-700">
               Компания
             </Badge>
@@ -157,9 +157,9 @@ export default function Users() {
             </p>
           </div>
 
-          <div className="p-4 sm:p-6">
+          <div className="p-3.5 sm:p-5 min-[1366px]:p-6">
             <div className="rounded-[26px] border border-slate-200 bg-white shadow-[0_18px_50px_-40px_rgba(15,23,42,0.24)]">
-              <Table className="min-w-[960px] overflow-hidden text-sm">
+              <Table className="min-w-[780px] min-[1366px]:min-w-[880px] overflow-hidden text-sm">
                 <TableHeader className="text-left">
                   <TableRow className="border-b border-slate-200 bg-slate-50/80 text-sm text-slate-500 hover:bg-slate-50/80">
                     <TableHead className="px-4 py-4 font-semibold">
@@ -207,8 +207,8 @@ export default function Users() {
         </Card>
 
         <Card className="overflow-hidden rounded-[32px] border border-slate-200 bg-white/95 shadow-[0_30px_80px_-55px_rgba(15,23,42,0.36)] backdrop-blur">
-          <div className="border-b border-slate-200 bg-[radial-gradient(circle_at_top_left,_rgba(16,185,129,0.12),_transparent_58%),linear-gradient(180deg,rgba(248,250,252,0.9),rgba(255,255,255,0.98))] px-6 py-6">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className="border-b border-slate-200 bg-[radial-gradient(circle_at_top_left,_rgba(16,185,129,0.12),_transparent_58%),linear-gradient(180deg,rgba(248,250,252,0.9),rgba(255,255,255,0.98))] px-4 py-5 sm:px-5 sm:py-6 min-[1366px]:px-6">
+            <div className="flex flex-col gap-4 min-[1366px]:flex-row min-[1366px]:items-start min-[1366px]:justify-between">
               <div>
                 <Badge className="rounded-full border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] uppercase tracking-[0.22em] text-emerald-700">
                   Сотрудники
@@ -226,10 +226,10 @@ export default function Users() {
             </div>
           </div>
 
-          <div className="p-4 sm:p-6">
+          <div className="p-3.5 sm:p-5 min-[1366px]:p-6">
             {users ? (
               <div className="rounded-[26px] border border-slate-200 bg-white shadow-[0_18px_50px_-40px_rgba(15,23,42,0.24)]">
-                <Table className="min-w-[960px] overflow-hidden text-sm">
+                <Table className="min-w-[780px] min-[1366px]:min-w-[880px] overflow-hidden text-sm">
                   <TableHeader className="text-left">
                     <TableRow className="border-b border-slate-200 bg-slate-50/80 text-sm text-slate-500 hover:bg-slate-50/80">
                       {employeeListColumns.map((header, index) => (

@@ -5,10 +5,14 @@
 body {
   font-family: var(--font-platform), "Segoe UI", Arial, sans-serif;
   color: #000;
+  min-width: 320px;
+  overflow-x: clip;
 }
 
 html {
   font-size: 16px;
+  overflow-x: clip;
+  scrollbar-gutter: stable;
 }
 
 @layer utilities {
@@ -45,8 +49,9 @@ html {
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
     --radius: 0.5rem;
-    --sidebar-width: 16rem;
-    --sidebar-width-collapsed: 5rem;
+    --sidebar-width: 14.75rem;
+    --sidebar-width-collapsed: 4.5rem;
+    --app-shell-max-width: 118rem;
   }
   .dark {
     --background: 224 71.4% 4.1%;
@@ -76,21 +81,40 @@ html {
   }
 }
 
-@media (min-width: 1024px) and (max-width: 1440px) {
+@media (min-width: 1024px) and (max-width: 1439px) {
   html {
-    font-size: 14px;
+    font-size: 15px;
   }
 
   :root {
-    --sidebar-width: 15rem;
-    --sidebar-width-collapsed: 4.5rem;
+    --sidebar-width: 13.75rem;
+    --sidebar-width-collapsed: 4.15rem;
+    --app-shell-max-width: 108rem;
   }
 }
 
-@media (min-width: 1024px) and (max-width: 1280px) {
+@media (min-width: 1200px) and (max-width: 1279px) {
   :root {
-    --sidebar-width: 14.5rem;
-    --sidebar-width-collapsed: 4.25rem;
+    --sidebar-width: 13.25rem;
+    --sidebar-width-collapsed: 4rem;
+  }
+}
+
+@media (min-width: 1440px) and (max-width: 1919px) {
+  :root {
+    --app-shell-max-width: 116rem;
+  }
+}
+
+@media (min-width: 1920px) and (max-width: 2559px) {
+  :root {
+    --app-shell-max-width: 120rem;
+  }
+}
+
+@media (min-width: 2560px) {
+  :root {
+    --app-shell-max-width: 128rem;
   }
 }
 

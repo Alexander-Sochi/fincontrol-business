@@ -138,7 +138,7 @@ export default function KnowledgeBasePage({
         pills={pills}
       />
 
-      <section className="grid gap-6 xl:grid-cols-[minmax(0,1.2fr)_360px]">
+      <section className="grid gap-6 min-[1366px]:grid-cols-[minmax(0,1.2fr)_340px] min-[1600px]:grid-cols-[minmax(0,1.2fr)_360px]">
         <Card className="overflow-hidden rounded-[34px] border border-slate-200 bg-white/95 shadow-[0_30px_80px_-55px_rgba(15,23,42,0.36)] backdrop-blur">
           <div className="relative overflow-hidden bg-[linear-gradient(180deg,rgba(248,250,252,0.96),rgba(241,245,249,0.76))] p-5 sm:p-6">
             <div className="pointer-events-none absolute inset-0">

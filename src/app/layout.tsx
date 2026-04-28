@@ -36,7 +36,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${ptSans.variable} min-w-screen flex min-h-screen overflow-x-hidden bg-gradient-to-br from-slate-100 via-white to-blue-100 antialiased`}
+        className={`${ptSans.variable} flex min-h-screen w-full overflow-x-clip bg-gradient-to-br from-slate-100 via-white to-blue-100 antialiased`}
       >
         <SideBarProvider>
           <SideBar />
@@ -44,7 +44,7 @@ export default function RootLayout({
           <MainContainer>
             <>
               <Header />
-              <main>
+              <main className="min-w-0">
                 <CostPriceNotificationsProvider>
                   <PageTransition>{children}</PageTransition>
                 </CostPriceNotificationsProvider>

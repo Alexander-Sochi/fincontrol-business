@@ -93,7 +93,7 @@ export default function DesktopPage() {
 function DesktopDashboardSkeleton() {
   return (
     <div className="space-y-6 pb-12 pt-6" aria-busy="true" aria-live="polite">
-      <Card className="overflow-hidden rounded-[22px] border border-slate-200/70 bg-white shadow-[0_28px_80px_-36px_rgba(15,23,42,0.35)] 2xl:rounded-[28px]">
+      <Card className="overflow-hidden rounded-[22px] border border-slate-200/70 bg-white shadow-[0_28px_80px_-36px_rgba(15,23,42,0.35)] min-[1920px]:rounded-[28px]">
         <div className="app-hero-surface px-4 py-5 md:px-5 md:py-6 xl:px-6 xl:py-6">
           <Skeleton className="h-6 w-28 bg-white/25" />
           <Skeleton className="mt-4 h-10 w-80 max-w-full bg-white/25" />
@@ -116,7 +116,7 @@ function DesktopDashboardSkeleton() {
             <Skeleton className="mt-4 h-4 w-full max-w-3xl" />
           </div>
 
-          <div className="grid gap-4 p-4 sm:p-6 md:grid-cols-2 2xl:grid-cols-4">
+          <div className="grid gap-4 p-4 sm:p-6 md:grid-cols-2 min-[1366px]:grid-cols-4">
             {Array.from({ length: 4 }, (_, cardIndex) => (
               <div
                 key={`desktop-skeleton-card-${sectionIndex}-${cardIndex}`}

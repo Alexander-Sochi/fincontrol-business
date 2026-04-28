@@ -19,21 +19,21 @@ export function ReportHero({
   pills?: ReactNode;
 }) {
   return (
-    <section className="overflow-hidden rounded-[22px] border border-slate-200/70 bg-white shadow-[0_28px_80px_-36px_rgba(15,23,42,0.35)] 2xl:rounded-[28px]">
-      <div className="app-hero-surface relative overflow-hidden px-4 py-5 md:px-5 md:py-6 xl:px-6 xl:py-6">
+    <section className="overflow-hidden rounded-[22px] border border-slate-200/70 bg-white shadow-[0_28px_80px_-36px_rgba(15,23,42,0.35)] min-[1920px]:rounded-[28px]">
+      <div className="app-hero-surface relative overflow-hidden px-4 py-4 sm:px-5 sm:py-5 min-[1366px]:px-6 min-[1366px]:py-6">
         <div className="pointer-events-none absolute inset-0">
           <div className="absolute -left-16 top-0 h-40 w-40 rounded-full bg-white/10 blur-3xl" />
           <div className="absolute right-0 top-0 h-56 w-56 rounded-full bg-cyan-300/10 blur-3xl" />
           <div className="absolute bottom-0 left-1/3 h-44 w-44 rounded-full bg-blue-400/10 blur-3xl" />
         </div>
 
-        <div className="relative flex flex-col gap-4 2xl:flex-row 2xl:items-end 2xl:justify-between">
+        <div className="relative flex flex-col gap-4 min-[1366px]:flex-row min-[1366px]:items-end min-[1366px]:justify-between">
           <div className="max-w-3xl">
             <div className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-slate-900/10 px-2.5 py-1 text-[10px] font-medium text-white/95 backdrop-blur xl:text-[11px]">
               {eyebrow}
             </div>
 
-            <h1 className="text-xl font-semibold tracking-tight text-white md:text-2xl xl:text-[1.9rem] 2xl:text-[2.25rem]">
+            <h1 className="text-xl font-semibold tracking-tight text-white sm:text-2xl min-[1366px]:text-[1.9rem] min-[1920px]:text-[2.25rem]">
               {title}
             </h1>
 
@@ -82,7 +82,7 @@ export function ReportPill({
 
 export function ReportMetricsGrid({ children }: { children: ReactNode }) {
   return (
-    <div className="grid gap-2.5 md:grid-cols-2 2xl:grid-cols-4 2xl:gap-3">
+    <div className="grid gap-2.5 md:grid-cols-2 min-[1366px]:grid-cols-4 min-[1366px]:gap-3">
       {children}
     </div>
   );
@@ -132,7 +132,7 @@ export function ReportMetricCard({
   return (
     <Card
       className={cn(
-        "h-full min-w-0 rounded-[18px] border p-3.5 shadow-[0_18px_40px_-30px_rgba(15,23,42,0.3)] 2xl:rounded-[22px] 2xl:p-4",
+        "h-full min-w-0 rounded-[18px] border p-3.5 shadow-[0_18px_40px_-30px_rgba(15,23,42,0.3)] min-[1366px]:rounded-[20px] min-[1366px]:p-4 min-[1920px]:rounded-[22px]",
         palette.wrap,
       )}
     >

@@ -432,23 +432,23 @@ export default function TransactionLogTable({
         return "w-[56px] min-w-[56px]";
       case "paymentDate":
       case "periodOpu":
-        return "w-[132px] min-w-[132px]";
+        return "w-[122px] min-w-[122px]";
       case "paymentAmount":
-        return "w-[126px] min-w-[126px]";
+        return "w-[116px] min-w-[116px]";
       case "accountId":
-        return "w-[180px] min-w-[180px]";
+        return "w-[160px] min-w-[160px]";
       case "ddsDirectoryId":
-        return "w-[220px] min-w-[220px]";
+        return "w-[210px] min-w-[210px]";
       case "directionsId":
-        return "w-[168px] min-w-[168px]";
+        return "w-[150px] min-w-[150px]";
       case "taxRateId":
-        return "w-[156px] min-w-[156px]";
+        return "w-[132px] min-w-[132px]";
       case "contractorsId":
-        return "w-[220px] min-w-[220px]";
+        return "w-[190px] min-w-[190px]";
       case "whatPayingFor":
-        return "w-[220px] min-w-[220px]";
+        return "w-[210px] min-w-[210px]";
       case "comment":
-        return "w-[200px] min-w-[200px]";
+        return "w-[210px] min-w-[210px]";
       default:
         return "";
     }
@@ -650,7 +650,7 @@ export default function TransactionLogTable({
   }
   return (
     <>
-      <div className="min-[1180px]:hidden">
+      <div className="min-[1680px]:hidden">
         <TransactionLogMobileCards
           rows={rows}
           isLoading={isLoading}
@@ -677,9 +677,9 @@ export default function TransactionLogTable({
         />
       </div>
 
-      <div className="hidden min-[1180px]:block">
+      <div className="hidden min-[1680px]:block">
         <div className="pb-2">
-          <Table className="table-fill-height min-w-[1690px] w-max table-auto border-separate text-sm [border-spacing:0_10px]">
+          <Table className="table-fill-height min-w-[1480px] w-max table-auto border-separate text-sm [border-spacing:0_10px]">
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow

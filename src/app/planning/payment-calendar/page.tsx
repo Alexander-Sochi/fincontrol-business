@@ -337,24 +337,24 @@ export default function PaymentCalendarPage() {
 
   return (
     <div className="min-h-screen bg-[#f4f7fb] text-slate-900">
-      <div className="mx-auto w-full max-w-[1680px] p-4 md:p-6 xl:p-8">
+      <div className="mx-auto w-full max-w-[1640px] p-3 sm:p-4 min-[1366px]:p-5 min-[1920px]:max-w-[1740px] min-[1920px]:p-6">
         {/* HERO / TOP SUMMARY */}
         <section className="mb-6 overflow-hidden rounded-[30px] border border-slate-200/70 bg-white shadow-[0_20px_70px_-30px_rgba(15,23,42,0.35)]">
-          <div className="app-hero-surface relative overflow-hidden px-6 py-6 md:px-8 md:py-7">
+          <div className="app-hero-surface relative overflow-hidden px-4 py-5 sm:px-6 sm:py-6 min-[1366px]:px-7 min-[1366px]:py-7">
             <div className="pointer-events-none absolute inset-0">
               <div className="absolute -left-16 top-0 h-40 w-40 rounded-full bg-white/10 blur-3xl" />
               <div className="absolute right-0 top-0 h-56 w-56 rounded-full bg-cyan-300/10 blur-3xl" />
               <div className="absolute bottom-0 left-1/3 h-40 w-40 rounded-full bg-blue-400/10 blur-3xl" />
             </div>
 
-            <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div className="relative flex flex-col gap-5 min-[1366px]:flex-row min-[1366px]:items-end min-[1366px]:justify-between">
               <div className="max-w-2xl">
                 <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-slate-900/10 px-3 py-1.5 text-xs font-medium text-white/95 backdrop-blur">
                   <CalendarIcon className="h-4 w-4" />
                   Платёжный календарь
                 </div>
 
-                <h1 className="text-2xl font-semibold tracking-tight text-white md:text-4xl">
+                <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl min-[1366px]:text-[2.45rem]">
                   Современное управление денежным потоком
                 </h1>
 
@@ -382,7 +382,7 @@ export default function PaymentCalendarPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 p-4 md:grid-cols-2 md:p-6 2xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 p-3 sm:p-4 md:grid-cols-2 min-[1366px]:grid-cols-4 min-[1366px]:p-5">
             <StatCard
               label="Поступления месяца"
               value={formatCurrency(monthStats.income)}
@@ -416,7 +416,7 @@ export default function PaymentCalendarPage() {
         {/* CALENDAR */}
         <section className="overflow-hidden rounded-[30px] border border-slate-200/70 bg-white shadow-[0_20px_70px_-30px_rgba(15,23,42,0.22)]">
           <div className="border-b border-slate-200/80 px-4 py-4 md:px-6 md:py-5">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-col gap-4 min-[1366px]:flex-row min-[1366px]:items-center min-[1366px]:justify-between">
               <div>
                 <div className="text-xs font-semibold uppercase tracking-[0.18em] text-blue-600">
                   Финансовый календарь
@@ -454,9 +454,9 @@ export default function PaymentCalendarPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto p-4 md:p-6">
-            <div className="min-w-[1080px]">
-              <div className="mb-3 grid grid-cols-7 gap-3">
+          <div className="overflow-x-auto p-3 sm:p-4 min-[1366px]:p-5">
+            <div className="min-w-[860px] min-[1200px]:min-w-[920px]">
+              <div className="mb-3 grid grid-cols-7 gap-2.5 min-[1366px]:gap-3">
                 {WEEK_DAYS.map((day) => (
                   <div
                     key={day}
@@ -467,7 +467,7 @@ export default function PaymentCalendarPage() {
                 ))}
               </div>
 
-              <div className="grid grid-cols-7 gap-3">
+              <div className="grid grid-cols-7 gap-2.5 min-[1366px]:gap-3">
                 {calendar.map((day, index) => {
                   const dayISO =
                     DateTime.fromJSDate(day.date).toISODate() ?? "";
@@ -502,7 +502,7 @@ export default function PaymentCalendarPage() {
                       key={`${dayISO}-${index}`}
                       onClick={() => handleDayClick(day)}
                       className={[
-                        "group relative min-h-[170px] cursor-pointer overflow-hidden rounded-[24px] border p-4 transition-all duration-200",
+                        "group relative min-h-[148px] cursor-pointer overflow-hidden rounded-[22px] border p-3 transition-all duration-200 min-[1366px]:min-h-[164px] min-[1366px]:rounded-[24px] min-[1366px]:p-4",
                         day.currentMonth
                           ? "border-slate-200 bg-white hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-[0_18px_30px_-20px_rgba(37,99,235,0.38)]"
                           : "border-slate-100 bg-slate-50/80 text-slate-300",
@@ -518,7 +518,7 @@ export default function PaymentCalendarPage() {
                         ].join(" ")}
                       />
 
-                      <div className="mb-4 flex items-start justify-between gap-3">
+                      <div className="mb-3 flex items-start justify-between gap-3 min-[1366px]:mb-4">
                         <div
                           className={[
                             "inline-flex h-9 min-w-9 items-center justify-center rounded-xl px-2 text-sm font-semibold",

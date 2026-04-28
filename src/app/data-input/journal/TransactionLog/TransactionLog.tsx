@@ -157,7 +157,7 @@ export default function TransactionLog() {
   });
   const [isLoading, setLoading] = useState(true);
   const [isChanged, setChanged] = useState(false);
-  const [isAddingNew, setIsAddingNew] = useState(false);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isBulkEditOpen, setIsBulkEditOpen] = useState(false);
   const [editingTransactionId, setEditingTransactionId] = useState<string | null>(
     null,
@@ -529,23 +529,43 @@ export default function TransactionLog() {
       setLoading(false);
     }
   };
-  const handleAddNew = (newItem: Partial<TransactionLogDataModifyState>) => {
-    const tempId = crypto.randomUUID();
+  const handleAddNew = useCallback(
+    (newItem: Partial<TransactionLogDataModifyState>) => {
+      const tempId = crypto.randomUUID();
 
-    setData((prev) => [
-      {
-        id: tempId,
-        ...newItem,
-        isDeleted: false,
-        isEditing: false,
-        isSelected: false,
-        status: statusData.added,
-      } as TransactionLogDataModifyState,
-      ...prev,
-    ]);
+      setData((prev) => [
+        {
+          id: tempId,
+          ...newItem,
+          isDeleted: false,
+          isEditing: false,
+          isSelected: false,
+          status: statusData.added,
+        } as TransactionLogDataModifyState,
+        ...prev,
+      ]);
 
-    setChanged(true);
-  };
+      setChanged(true);
+    },
+    [],
+  );
+
+  const handleCreateTransaction = useCallback(
+    (createdFields: Record<string, string | number | null>) => {
+      handleAddNew(createdFields as Partial<TransactionLogDataModifyState>);
+      setIsCreateModalOpen(false);
+      toast.success("Новая запись добавлена в черновик журнала");
+    },
+    [handleAddNew],
+  );
+
+  const handleOpenCreateModal = useCallback(() => {
+    if (isLoading) {
+      return;
+    }
+
+    setIsCreateModalOpen(true);
+  }, [isLoading]);
 
   const handleBulkDelete = async () => {
     if (!selectedIds.length) return;
@@ -648,7 +668,7 @@ export default function TransactionLog() {
               <div className="absolute bottom-0 left-1/3 h-44 w-44 rounded-full bg-blue-400/10 blur-3xl" />
             </div>
 
-            <div className="relative flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
+            <div className="relative flex flex-col gap-3 min-[1366px]:flex-row min-[1366px]:items-end min-[1366px]:justify-between">
               <div className="max-w-3xl">
                 <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/20 bg-slate-900/10 px-2 py-1 text-[10px] font-medium text-white/95 backdrop-blur">
                   <Layers className="h-4 w-4" />
@@ -689,7 +709,7 @@ export default function TransactionLog() {
             </div>
           </div>
 
-          <div className="grid gap-2 border-t border-slate-200/70 bg-slate-50/80 p-2 md:grid-cols-2 xl:grid-cols-4 xl:p-2.5">
+          <div className="grid gap-2 border-t border-slate-200/70 bg-slate-50/80 p-2 md:grid-cols-2 min-[1366px]:grid-cols-4 xl:p-2.5">
             <JournalMetricCard
               label={UI.filteredOperations}
               value={String(filteredData.length)}
@@ -771,7 +791,7 @@ export default function TransactionLog() {
           </div>
 
           <div className="border-b border-slate-200/70 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.1),transparent_42%),linear-gradient(180deg,rgba(248,250,252,1),rgba(255,255,255,1))] px-2.5 py-3 md:px-3 xl:px-4">
-            <div className="mb-3 flex flex-col gap-2.5 xl:flex-row xl:items-end xl:justify-between">
+            <div className="mb-3 flex flex-col gap-2.5 min-[1366px]:flex-row min-[1366px]:items-end min-[1366px]:justify-between">
               <div className="space-y-3">
                 <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700">
                   <Layers className="h-4 w-4" />
@@ -805,7 +825,7 @@ export default function TransactionLog() {
                   {/* Add entry */}
                   <Button
                     className="h-[36px] rounded-xl px-3 text-[12px] font-medium shadow-sm"
-                    onClick={() => setIsAddingNew(true)}
+                    onClick={handleOpenCreateModal}
                   >
                     <Plus className="mr-2 h-4 w-4" />
                     {"\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0437\u0430\u043f\u0438\u0441\u044c"}
@@ -915,9 +935,9 @@ export default function TransactionLog() {
                 isLoading={isLoading}
                 activeRecordId={editingTransactionId}
                 onOpenRecord={handleOpenEditModal}
-                isAddingNew={isAddingNew}
+                isAddingNew={false}
                 onAddNew={handleAddNew}
-                onCancelAdd={() => setIsAddingNew(false)}
+                onCancelAdd={() => undefined}
                 onSelectionChange={(id, selected) =>
                   setData((prev) =>
                     prev.map((item) =>
@@ -937,6 +957,16 @@ export default function TransactionLog() {
           onClose={() => setIsBulkEditOpen(false)}
           onSave={handleBulkEditSave}
           additionalData={additionalData}
+        />
+      ) : null}
+      {isCreateModalOpen ? (
+        <TransactionEditModal
+          isOpen={isCreateModalOpen}
+          mode="create"
+          transaction={null}
+          additionalData={additionalData}
+          onClose={() => setIsCreateModalOpen(false)}
+          onCreate={handleCreateTransaction}
         />
       ) : null}
       {editingTransaction ? (

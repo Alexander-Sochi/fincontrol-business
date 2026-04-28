@@ -187,14 +187,14 @@ export default function Header() {
   }
 
   return (
-    <header className="sticky top-3 z-50 flex w-full justify-center px-3 sm:justify-end sm:px-4">
-      <div className="flex w-full max-w-full flex-wrap items-center gap-2.5 rounded-xl border border-white/20 bg-white/40 px-3 py-2 shadow-lg shadow-black/5 backdrop-blur-xl sm:w-auto sm:flex-nowrap sm:gap-4 sm:px-4">
+    <header className="sticky top-2 z-50 flex w-full justify-center px-0 min-[1200px]:justify-end">
+      <div className="flex w-full max-w-full flex-wrap items-center gap-2 rounded-[20px] border border-white/20 bg-white/40 px-3 py-2 shadow-lg shadow-black/5 backdrop-blur-xl sm:gap-3 sm:px-3.5 min-[1200px]:w-auto min-[1200px]:flex-nowrap min-[1366px]:gap-3.5 min-[1366px]:px-4">
         <Button
           type="button"
           variant="ghost"
           size="icon"
           onClick={toggleSideBar}
-          className="h-9 w-9 shrink-0 rounded-xl lg:hidden"
+          className="h-9 w-9 shrink-0 rounded-xl min-[1200px]:hidden"
           aria-label={isOpen ? "Закрыть меню" : "Открыть меню"}
         >
           <Menu size={18} />
@@ -208,7 +208,7 @@ export default function Header() {
               </p>
 
               {currentBalance !== null ? (
-                <p className="text-left text-base font-black text-slate-900 sm:text-right sm:text-lg xl:text-xl">
+                <p className="text-left text-base font-black text-slate-900 sm:text-right sm:text-[1.05rem] min-[1366px]:text-[1.15rem] min-[1920px]:text-xl">
                   {currentBalance.toLocaleString("ru-RU")} ₽
                 </p>
               ) : (

@@ -130,10 +130,10 @@ function getSectionGridClass(widgetCount: number) {
   }
 
   if (widgetCount === 3) {
-    return "grid-cols-1 sm:grid-cols-2 min-[1400px]:grid-cols-3";
+    return "grid-cols-1 sm:grid-cols-2 min-[1366px]:grid-cols-3";
   }
 
-  return "grid-cols-1 sm:grid-cols-2 min-[1600px]:grid-cols-4";
+  return "grid-cols-1 sm:grid-cols-2 min-[1366px]:grid-cols-4";
 }
 
 function WidgetCard({ widget }: { widget: DesktopDashboardWidget }) {
@@ -144,7 +144,7 @@ function WidgetCard({ widget }: { widget: DesktopDashboardWidget }) {
   const cardClass =
     "h-full min-w-0 rounded-[20px] border border-slate-200/80 bg-[radial-gradient(circle_at_top_left,rgba(59,130,246,0.05),transparent_52%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.96))] p-4 shadow-[0_18px_45px_-34px_rgba(15,23,42,0.18)] backdrop-blur sm:rounded-[22px] sm:p-5";
   const valueClass =
-    "mt-3 break-words text-[1.45rem] font-semibold leading-tight tracking-tight sm:text-[1.7rem] min-[1400px]:text-[1.95rem] 2xl:text-[2.1rem]";
+    "mt-3 break-words text-[1.45rem] font-semibold leading-tight tracking-tight sm:text-[1.7rem] min-[1366px]:text-[1.9rem] min-[1920px]:text-[2.1rem]";
 
   if (widget.type === "metric") {
     return (
@@ -335,7 +335,7 @@ export default function DesktopDashboardView({
                     styles.sectionSurface,
                   )}
                 >
-                  <div className="flex flex-col gap-4 min-[1400px]:flex-row min-[1400px]:items-start min-[1400px]:justify-between">
+                  <div className="flex flex-col gap-4 min-[1366px]:flex-row min-[1366px]:items-start min-[1366px]:justify-between">
                     <div className="min-w-0">
                       <div className="flex items-start gap-3">
                         <span
@@ -362,7 +362,7 @@ export default function DesktopDashboardView({
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap gap-2 min-[1400px]:justify-end">
+                    <div className="flex flex-wrap gap-2 min-[1366px]:justify-end">
                       <div
                         className={cn(
                           "inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-medium",

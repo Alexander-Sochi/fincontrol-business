@@ -229,7 +229,7 @@ export default function BulkEditModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-[860px] overflow-y-auto rounded-[28px] p-5 sm:p-6">
+      <DialogContent className="w-[min(96vw,860px)] max-h-[calc(100vh-1rem)] max-w-none overflow-y-auto rounded-[28px] p-4 sm:max-h-[calc(100vh-1.5rem)] sm:p-5 min-[1366px]:p-6">
         <DialogHeader>
           <DialogTitle className="text-xl font-semibold sm:text-2xl">
             Групповое редактирование

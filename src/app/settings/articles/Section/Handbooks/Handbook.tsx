@@ -69,7 +69,7 @@ export default function Handbooks() {
             </p>
           </div>
 
-          <div className="overflow-auto p-4 scrollbar-hide sm:p-5">
+          <div className="overflow-x-auto p-3.5 scrollbar-hide sm:p-4 min-[1366px]:p-5">
             {section.content}
           </div>
         </Card>

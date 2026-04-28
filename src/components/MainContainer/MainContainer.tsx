@@ -11,9 +11,11 @@ export default function MainContainer({
 
   return (
     <div
-      className={`${isCollapsed ? "lg:w-mainWidthCollapsed" : "lg:w-mainWidth"} w-full min-w-0 max-w-full px-3 py-3 sm:px-4 sm:py-4 xl:px-5 xl:py-6 lg:ml-auto`}
+      className={`${isCollapsed ? "min-[1200px]:w-mainWidthCollapsed" : "min-[1200px]:w-mainWidth"} w-full min-w-0 max-w-full px-2.5 py-2.5 sm:px-3.5 sm:py-3.5 lg:px-4 lg:py-4 min-[1200px]:ml-auto min-[1440px]:px-5 min-[1440px]:py-5`}
     >
-      {children}
+      <div className="mx-auto flex w-full min-w-0 max-w-[var(--app-shell-max-width)] flex-col gap-3 min-[1366px]:gap-4">
+        {children}
+      </div>
     </div>
   );
 }

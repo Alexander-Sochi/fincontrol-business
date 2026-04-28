@@ -72,11 +72,11 @@ export default function Section({
         </p>
       </div>
 
-      <div className="bg-[linear-gradient(180deg,rgba(248,250,252,0.92),rgba(241,245,249,0.66))] p-4 sm:p-6">
+      <div className="bg-[linear-gradient(180deg,rgba(248,250,252,0.92),rgba(241,245,249,0.66))] p-3.5 sm:p-5 min-[1366px]:p-6">
         {activeButton.id === 1 ? (
           content
         ) : (
-          <div className="overflow-auto rounded-[28px] border border-slate-200 bg-white p-4 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.24)] scrollbar-hide sm:p-5">
+          <div className="overflow-x-auto rounded-[28px] border border-slate-200 bg-white p-3.5 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.24)] scrollbar-hide sm:p-4 min-[1366px]:p-5">
             {content}
           </div>
         )}
