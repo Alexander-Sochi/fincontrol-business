@@ -471,9 +471,7 @@ export default function TransactionEditModal({
                     Редактирование операции
                   </DialogTitle>
                   <DialogDescription className="mt-2 max-w-2xl text-[13px] leading-6 text-black/65">
-                    Форма собрана в компактные блоки, чтобы запись было удобнее
-                    проверить и поправить за один проход без ощущения перегруженной
-                    таблицы.
+                  Изменения сохранятся в черновике журнала и применятся после общей кнопки сохранения
                   </DialogDescription>
                 </div>
 
