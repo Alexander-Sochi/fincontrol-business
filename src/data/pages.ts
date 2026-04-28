@@ -2,7 +2,6 @@ export enum PagesPaths {
   "register" = "register",
   "login" = "login",
   "reset-password" = "reset-password",
-  "about-us" = "about-us",
   "user-agreement" = "user-agreement",
   "privacy-policy" = "privacy-policy",
   "legal-information" = "legal-information",
@@ -148,10 +147,6 @@ export const PAGES_HEADER = [
   {
     name: "Вход",
     path: PagesPaths["login"],
-  },
-  {
-    name: "О нас",
-    path: PagesPaths["about-us"],
   },
 ];
 export const PAGE_RESET = {
