@@ -10,13 +10,13 @@ export const DATA_MONITORING_MARKETPLACES = [
   {
     value: "wb",
     label: "Wildberries",
-    description: "Рабочая интеграция с выгрузкой семи отчетов в Excel.",
+    description: "Доступно сейчас",
     enabled: true,
   },
   {
     value: "ozon",
     label: "Ozon",
-    description: "Источник показывает раздел в интерфейсе, но API еще не реализован.",
+    description: "Скоро добавим",
     enabled: false,
   },
 ] as const;
@@ -27,37 +27,37 @@ export type MarketplaceCode =
 export const WB_REPORTS_BY_CODE = {
   salesReport: {
     label: "Продажи и возвраты",
-    description: "Базовый отчет по продажам и возвратам Wildberries.",
+    description: "Продажи и возвраты за выбранный период.",
     routeSegment: "SalesReport",
   },
   paidAcceptances: {
     label: "Платная приемка",
-    description: "Затраты на платную приемку по данным WB.",
+    description: "Расходы на платную приемку.",
     routeSegment: "PaidAcceptances",
   },
   paidStorage: {
     label: "Платное хранение",
-    description: "Отчет по расходам на хранение остатков.",
+    description: "Расходы на хранение товаров.",
     routeSegment: "PaidStorage",
   },
   realizedSalesReport: {
     label: "Реализации (недельный)",
-    description: "Недельная реализация продаж и возвратов.",
+    description: "Недельный отчет по реализациям.",
     routeSegment: "RealizedSalesReport",
   },
   warehouseReport: {
     label: "Складские остатки",
-    description: "Состояние остатков на складах Wildberries.",
+    description: "Остатки на складах.",
     routeSegment: "WarehouseReport",
   },
   realizedSalesReportDaily: {
     label: "Реализации (дневной)",
-    description: "Дневная детализация реализованных продаж.",
+    description: "Дневной отчет по реализациям.",
     routeSegment: "RealizedSalesReportDaily",
   },
   advertisementPeriod: {
     label: "История затрат",
-    description: "Расходы на рекламу и продвижение за выбранный период.",
+    description: "Расходы на рекламу за период.",
     routeSegment: "Advertisement",
   },
 } as const;
@@ -114,13 +114,13 @@ const OZON_REPORT_OPTIONS = [
   {
     value: "transactionsList",
     label: "Список транзакций",
-    description: "В разработке",
+    description: "Скоро добавим",
     disabled: true,
   },
   {
     value: "realizationReport",
     label: "Отчет по реализации",
-    description: "В разработке",
+    description: "Скоро добавим",
     disabled: true,
   },
 ] as const;

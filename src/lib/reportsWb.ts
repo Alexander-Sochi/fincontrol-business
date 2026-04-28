@@ -68,7 +68,7 @@ async function requestApi<T>(
     try {
       payload = JSON.parse(rawText) as unknown;
     } catch {
-      throw new Error("API вернул некорректный JSON.");
+      throw new Error("Не удалось получить данные. Попробуйте еще раз.");
     }
   }
 
@@ -138,7 +138,7 @@ export async function fetchWbReportData(
   );
 
   if (!Array.isArray(payload)) {
-    throw new Error("Бэкенд вернул неожиданный формат данных отчета.");
+    throw new Error("Не удалось подготовить файл. Попробуйте еще раз.");
   }
 
   return payload as ReportData[];

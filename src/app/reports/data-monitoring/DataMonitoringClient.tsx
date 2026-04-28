@@ -114,7 +114,7 @@ function DateField({
             <span className="text-sm font-semibold">
               {value
                 ? format(value, "dd.MM.yyyy", { locale: ru })
-                : "Выберите дату"}
+                : "Выберите"}
             </span>
           </div>
         </Button>
@@ -168,10 +168,10 @@ export default function DataMonitoringClient() {
     availableFrom && availableTo
       ? `${formatPeriodDate(availableFrom)} - ${formatPeriodDate(availableTo)}`
       : periodLoading
-        ? "Обновляем..."
+        ? "Проверяем..."
         : periodError
           ? "Ошибка"
-          : "Нет данных";
+          : "Пока нет данных";
   const selectedRangeWarning = Boolean(
     availableFrom &&
       availableTo &&
@@ -244,9 +244,8 @@ export default function DataMonitoringClient() {
     );
 
     if (!config?.enabled) {
-      toast.info("Ozon в разработке", {
-        description:
-          "В source UI раздел есть, но рабочий API-контракт для MVP не реализован.",
+      toast.info("Скоро добавим Ozon", {
+        description: "Пока выгрузка доступна только для Wildberries.",
       });
       return;
     }
@@ -290,11 +289,11 @@ export default function DataMonitoringClient() {
       XLSX.writeFile(workbook, fileName);
 
       setLastDownloadedAt(new Date());
-      toast.success("Excel-файл готов", { description: fileName });
+      toast.success("Файл готов", { description: fileName });
     } catch (error) {
       const message = getErrorMessage(
         error,
-        "Не удалось сформировать Excel-файл.",
+        "Не удалось подготовить файл.",
       );
 
       setExportError(message);
@@ -307,20 +306,20 @@ export default function DataMonitoringClient() {
   return (
     <div className="space-y-6">
       <ReportHero
-        eyebrow="Marketplace reports"
-        title="Выгрузка отчетов marketplace в Excel"
-        description="Маршрут /reports/data-monitoring исторически назывался мониторингом данных, но фактически это сервис экспорта отчетов Wildberries. Выгрузка идет через внутренний Next.js BFF и текущую авторизацию платформы."
+        eyebrow="Отчеты Wildberries"
+        title="Скачайте отчет в Excel"
+        description="Выберите отчет и даты, чтобы сразу получить готовый файл."
         pills={
           <>
-            <ReportPill icon={<ShieldCheck className="h-4 w-4" />} label="WB MVP готов" />
+            <ReportPill icon={<ShieldCheck className="h-4 w-4" />} label="7 отчетов" />
             <ReportPill
               icon={<FileSpreadsheet className="h-4 w-4" />}
-              label="Реальный .xlsx"
+              label="Готовый Excel"
               accent="blue"
             />
             <ReportPill
               icon={<Clock3 className="h-4 w-4" />}
-              label="Ozon в разработке"
+              label="Ozon скоро"
               accent="amber"
             />
           </>
@@ -329,9 +328,9 @@ export default function DataMonitoringClient() {
 
       <ReportMetricsGrid>
         <ReportMetricCard
-          label="Текущий отчет"
+          label="Выбранный отчет"
           value={currentReport.label}
-          description={currentReport.routeSegment}
+          description="Можно сменить в один клик."
           icon={<Database className="h-5 w-5" />}
           tone="emerald"
         />
@@ -347,9 +346,9 @@ export default function DataMonitoringClient() {
           tone={periodError ? "rose" : "slate"}
         />
         <ReportMetricCard
-          label="Формат выгрузки"
+          label="Формат файла"
           value=".xlsx"
-          description="Имя файла строится по marketplace, reportCode и датам."
+          description="Файл сразу готов к работе."
           icon={<FileSpreadsheet className="h-5 w-5" />}
           tone="blue"
         />
@@ -359,7 +358,7 @@ export default function DataMonitoringClient() {
           description={
             lastDownloadedAt
               ? DATE_LABEL_FORMATTER.format(lastDownloadedAt)
-              : "Скачайте первый Excel по выбранному отчету."
+              : "Здесь появится время скачивания."
           }
           icon={<ArrowDownToLine className="h-5 w-5" />}
           tone="amber"
@@ -412,10 +411,10 @@ export default function DataMonitoringClient() {
                       ) : null}
                     </div>
 
-                    <div className="rounded-2xl border border-white/70 bg-white/80 px-3 py-2 text-xs text-slate-500">
+                      <div className="rounded-2xl border border-white/70 bg-white/80 px-3 py-2 text-xs text-slate-500">
                       {item.enabled
-                        ? "Смена marketplace сбрасывает отчет на первый доступный и обновляет период."
-                        : "Оставлено видимым по source, но без выдуманного API."}
+                        ? "Выберите площадку для выгрузки."
+                        : "Раздел появится позже."}
                     </div>
                   </button>
                 );
@@ -469,13 +468,13 @@ export default function DataMonitoringClient() {
               {periodLoading ? (
                 <div className="flex items-center gap-3 text-sm text-blue-800">
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Загружаем доступный период...
+                  Проверяем доступные даты...
                 </div>
               ) : periodError ? (
                 <div className="space-y-2">
                   <div className="flex items-center gap-2 text-sm font-semibold text-rose-700">
                     <AlertCircle className="h-4 w-4" />
-                    Не удалось обновить период
+                    Не получилось загрузить даты
                   </div>
                   <p className="text-sm text-rose-700/90">{periodError}</p>
                 </div>
@@ -485,13 +484,12 @@ export default function DataMonitoringClient() {
                     {formatPeriodDate(availableFrom)} - {formatPeriodDate(availableTo)}
                   </div>
                   <div className="text-sm text-emerald-800/90">
-                    Записей в backend: {formatCount(availablePeriod?.countRecords)}
+                    Записей: {formatCount(availablePeriod?.countRecords)}
                   </div>
                 </div>
               ) : (
                 <div className="text-sm text-amber-900">
-                  Backend не вернул доступный диапазон. Экспорт остается доступен,
-                  но риск пустой выгрузки выше.
+                  Пока нет информации по доступным датам.
                 </div>
               )}
             </div>
@@ -524,13 +522,11 @@ export default function DataMonitoringClient() {
 
             {selectedRangeWarning ? (
               <div className="rounded-[22px] border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                Выбранные даты выходят за доступный период отчета. Экспорт может
-                завершиться сообщением о пустых данных.
+                Выбранные даты выходят за доступный период. Файл может оказаться пустым.
               </div>
             ) : (
               <div className="rounded-[22px] border border-slate-200 bg-white/80 px-4 py-3 text-sm text-slate-600">
-                Даты по умолчанию выставлены на 1 и 2 число предыдущего месяца,
-                как в source-проекте.
+                По умолчанию стоят 1 и 2 число прошлого месяца.
               </div>
             )}
 
@@ -543,12 +539,12 @@ export default function DataMonitoringClient() {
               {exportLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Формируем Excel...
+                  Готовим файл...
                 </>
               ) : (
                 <>
                   <ArrowDownToLine className="mr-2 h-4 w-4" />
-                  Экспортировать в Excel
+                  Скачать Excel
                 </>
               )}
             </Button>
@@ -559,8 +555,7 @@ export default function DataMonitoringClient() {
               </div>
             ) : (
               <div className="rounded-[22px] border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-                Экспорт идет через внутренний BFF, а пустой ответ не превращается
-                в пустой файл.
+                Если за период нет данных, пустой файл не скачивается.
               </div>
             )}
           </section>

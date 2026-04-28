@@ -164,7 +164,7 @@ export async function proxyWbAvailablePeriod(reportSegment: string) {
 
   if (!report) {
     return NextResponse.json(
-      { message: "Неизвестный отчет Wildberries." },
+      { message: "Не удалось открыть отчет." },
       { status: 404 },
     );
   }
@@ -179,7 +179,7 @@ export async function proxyWbAvailablePeriod(reportSegment: string) {
 
   if (!backendBaseUrl) {
     return NextResponse.json(
-      { message: "URL_BACK не задан." },
+      { message: "Сервис временно недоступен." },
       { status: 500 },
     );
   }
@@ -204,7 +204,7 @@ export async function proxyWbAvailablePeriod(reportSegment: string) {
       return NextResponse.json(
         {
           message:
-            "Бэкенд вернул некорректный JSON при загрузке доступного периода.",
+            "Не удалось загрузить доступные даты. Попробуйте позже.",
         },
         { status: 502 },
       );
@@ -214,7 +214,7 @@ export async function proxyWbAvailablePeriod(reportSegment: string) {
       return buildProxyErrorResponse(
         response.status,
         backendPayload.payload,
-        `Не удалось загрузить доступный период отчета «${report.label}».`,
+        `Не удалось загрузить даты для отчета «${report.label}».`,
       );
     }
 
@@ -222,8 +222,7 @@ export async function proxyWbAvailablePeriod(reportSegment: string) {
   } catch {
     return NextResponse.json(
       {
-        message:
-          "Не удалось обратиться к backend-сервису Wildberries для загрузки периода.",
+        message: "Не удалось загрузить даты. Попробуйте позже.",
       },
       { status: 502 },
     );
@@ -238,7 +237,7 @@ export async function proxyWbGetDate(
 
   if (!report) {
     return NextResponse.json(
-      { message: "Неизвестный отчет Wildberries." },
+      { message: "Не удалось открыть отчет." },
       { status: 404 },
     );
   }
@@ -253,7 +252,7 @@ export async function proxyWbGetDate(
 
   if (!backendBaseUrl) {
     return NextResponse.json(
-      { message: "URL_BACK не задан." },
+      { message: "Сервис временно недоступен." },
       { status: 500 },
     );
   }
@@ -299,7 +298,7 @@ export async function proxyWbGetDate(
     if (backendPayload.parseError) {
       return NextResponse.json(
         {
-          message: "Бэкенд вернул некорректный JSON при выгрузке отчета.",
+          message: "Не удалось подготовить файл. Попробуйте позже.",
         },
         { status: 502 },
       );
@@ -309,7 +308,7 @@ export async function proxyWbGetDate(
       return buildProxyErrorResponse(
         response.status,
         backendPayload.payload,
-        `Не удалось выгрузить отчет «${report.label}».`,
+        `Не удалось подготовить отчет «${report.label}».`,
       );
     }
 
@@ -334,8 +333,7 @@ export async function proxyWbGetDate(
   } catch {
     return NextResponse.json(
       {
-        message:
-          "Не удалось обратиться к backend-сервису Wildberries для выгрузки отчета.",
+        message: "Не удалось подготовить файл. Попробуйте позже.",
       },
       { status: 502 },
     );
