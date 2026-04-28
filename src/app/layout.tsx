@@ -1,10 +1,11 @@
 import React from "react";
 import type { Metadata } from "next";
-import { Roboto } from "next/font/google";
+import { PT_Sans } from "next/font/google";
 import SideBar from "@/components/SideBar/SideBar";
 import Header from "@/components/Header/Header";
 import { Toaster } from "@/components/ui/sonner";
 import { SideBarProvider } from "@/providers/SideBarContext/SideBarContext";
+import CostPriceNotificationsProvider from "@/providers/CostPriceNotificationsProvider/CostPriceNotificationsProvider";
 import MainContainer from "@/components/MainContainer/MainContainer";
 import ScrollToTop from "@/components/Buttons/ScrollToTop/ScrollToTop";
 import PageTransition from "@/components/PageTransition/PageTransition";
@@ -12,9 +13,10 @@ import CookieBanner from "@/components/CookieBanner/CookieBanner";
 import "../lib/fetchInterceptor";
 import "./globals.css";
 
-const roboto = Roboto({
+const ptSans = PT_Sans({
   subsets: ["cyrillic"],
-  weight: "400",
+  weight: ["400", "700"],
+  variable: "--font-platform",
 });
 
 export const metadata: Metadata = {
@@ -34,7 +36,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${roboto.className} min-w-screen flex min-h-screen overflow-x-hidden bg-gradient-to-br from-slate-100 via-white to-blue-100 antialiased`}
+        className={`${ptSans.variable} min-w-screen flex min-h-screen overflow-x-hidden bg-gradient-to-br from-slate-100 via-white to-blue-100 antialiased`}
       >
         <SideBarProvider>
           <SideBar />
@@ -43,7 +45,9 @@ export default function RootLayout({
             <>
               <Header />
               <main>
-                <PageTransition>{children}</PageTransition>
+                <CostPriceNotificationsProvider>
+                  <PageTransition>{children}</PageTransition>
+                </CostPriceNotificationsProvider>
                 <ScrollToTop />
               </main>
             </>

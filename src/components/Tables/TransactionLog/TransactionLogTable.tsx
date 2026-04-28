@@ -1,7 +1,7 @@
 "use client";
 import EmptyState from "@/components/EmptyState/EmptyState";
 import { Checkbox } from "@/components/ui/checkbox";
-import React, { useState, useRef } from "react";
+import React, { useState } from "react";
 import { Column } from "@tanstack/react-table";
 import {
   flexRender,
@@ -40,15 +40,8 @@ interface TransactionLogProps {
   data: TransactionLogDataModifyState[];
   additionalData: Partial<AdditionalDataTransaction>;
   isLoading: boolean;
-  editingId: string | null;
-  editingField: FieldNames | null;
-  onEdit: (id: string, field: FieldNames) => void;
-  onAcceptChange: (
-    id: string,
-    key: string,
-    value: string | number | null,
-  ) => void;
-  onCancelChange: () => void;
+  activeRecordId: string | null;
+  onOpenRecord: (id: string) => void;
   isAddingNew: boolean;
   onAddNew: (data: Partial<TransactionLogDataModifyState>) => void;
   onCancelAdd: () => void;
@@ -59,11 +52,8 @@ export default function TransactionLogTable({
   data,
   additionalData,
   isLoading,
-  editingId,
-  editingField,
-  onEdit,
-  onAcceptChange,
-  onCancelChange,
+  activeRecordId,
+  onOpenRecord,
   isAddingNew,
   onAddNew,
   onCancelAdd,
@@ -84,11 +74,6 @@ export default function TransactionLogTable({
   const [formErrors, setFormErrors] = useState<Record<string, boolean>>({});
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [ignorePeriodOpu, setIgnorePeriodOpu] = useState(true);
-  const [editingIgnorePeriodOpu, setEditingIgnorePeriodOpu] = useState<
-    Record<string, boolean>
-  >({});
-  const longPressTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const [isLongPress, setIsLongPress] = useState(false);
   const noDataMessage = "Данные отсутствуют";
 
   const columnsHeaders = [
@@ -115,6 +100,37 @@ export default function TransactionLogTable({
     contractorsId: columnsHeaders[8],
     whatPayingFor: columnsHeaders[9],
     comment: columnsHeaders[10],
+  };
+  const editingId = activeRecordId;
+  const editingField: FieldNames | null = null;
+  const editingIgnorePeriodOpu: Record<string, boolean> = {};
+  const onAcceptChange = (
+    _id: string,
+    _key: string,
+    _value: string | number | null,
+  ) => {
+    void _id;
+    void _key;
+    void _value;
+  };
+  const onCancelChange = () => {};
+  const setEditingIgnorePeriodOpu = (
+    _updater:
+      | Record<string, boolean>
+      | ((prev: Record<string, boolean>) => Record<string, boolean>),
+  ) => {
+    void _updater;
+  };
+  const shouldIgnoreRecordOpen = (target: EventTarget | null) => {
+    if (!(target instanceof Element)) {
+      return false;
+    }
+
+    return Boolean(
+      target.closest(
+        'button, input, textarea, label, a, [role="checkbox"], [role="combobox"], [role="listbox"], [role="option"]',
+      ),
+    );
   };
 
   // --- HELPER FUNCTIONS ---
@@ -276,28 +292,6 @@ export default function TransactionLogTable({
     onCancelAdd();
   };
 
-  const handleLongPressStartMobile = (rowId: string, field: string) => {
-    longPressTimeoutRef.current = setTimeout(() => {
-      setIsLongPress(true);
-      onEdit(rowId, field as FieldNames);
-    }, 500);
-  };
-
-  const handleLongPressEndMobile = () => {
-    if (longPressTimeoutRef.current) {
-      clearTimeout(longPressTimeoutRef.current);
-      longPressTimeoutRef.current = null;
-    }
-    setIsLongPress(false);
-  };
-
-  const handleTouchStartMobile = (rowId: string, field: string) => {
-    handleLongPressStartMobile(rowId, field);
-  };
-
-  const handleTouchEndMobile = () => {
-    handleLongPressEndMobile();
-  };
 
   const renderEditableCell = (
     row: Row<TransactionLogDataModifyState>,
@@ -396,10 +390,6 @@ export default function TransactionLogTable({
             ? "items-center whitespace-nowrap"
             : "items-start whitespace-normal break-words"
         }`}
-        onClick={() => !isLongPress && onEdit(row.original.id, field)}
-        onTouchStart={() => handleTouchStartMobile(row.original.id, field)}
-        onTouchEnd={handleTouchEndMobile}
-        onTouchCancel={handleTouchEndMobile}
       >
         {content}
       </div>
@@ -670,7 +660,7 @@ export default function TransactionLogTable({
           hasUnsavedChanges={hasUnsavedChanges}
           ignorePeriodOpu={ignorePeriodOpu}
           additionalData={additionalData}
-          editingId={editingId}
+          activeRecordId={activeRecordId}
           fieldLabels={fieldLabels}
           findAccountInfo={findAccountInfo}
           findDDSDirectoryInfo={findDDSDirectoryInfo}
@@ -678,6 +668,7 @@ export default function TransactionLogTable({
           findTaxRateInfo={findTaxRateInfo}
           findContractorInfo={findContractorInfo}
           renderEditableCell={renderEditableCell}
+          onOpenRecord={onOpenRecord}
           handleAddNewField={handleAddNewField}
           handleIgnorePeriodOpuChange={handleIgnorePeriodOpuChange}
           handleAddSubmit={handleAddSubmit}
@@ -996,13 +987,20 @@ export default function TransactionLogTable({
               {data.length
                 ? rows.map((row) => {
                     const isSelectedRow = row.original.isSelected;
-                    const isEditingRow = editingId === row.original.id;
+                    const isEditingRow = activeRecordId === row.original.id;
                     const visibleCells = row.getVisibleCells();
 
                     return (
                       <TableRow
                         key={row.id}
                         className="group/row h-[76px] border-0 bg-transparent hover:bg-transparent"
+                        onDoubleClick={(event) => {
+                          if (shouldIgnoreRecordOpen(event.target)) {
+                            return;
+                          }
+
+                          onOpenRecord(row.original.id);
+                        }}
                       >
                         {visibleCells.map((cell, ind) => (
                           <TableCell
@@ -1012,7 +1010,11 @@ export default function TransactionLogTable({
                               visibleCells.length,
                               isSelectedRow,
                               isEditingRow,
-                            )} ${getDesktopColumnWidthClassName(cell.column.id)} cursor-text`}
+                            )} ${getDesktopColumnWidthClassName(cell.column.id)} ${
+                              cell.column.id === "isSelected"
+                                ? "cursor-default"
+                                : "cursor-pointer"
+                            }`}
                           >
                             {flexRender(
                               cell.column.columnDef.cell,

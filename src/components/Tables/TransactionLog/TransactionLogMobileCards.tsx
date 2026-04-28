@@ -27,7 +27,7 @@ interface TransactionLogMobileCardsProps {
   hasUnsavedChanges: boolean;
   ignorePeriodOpu: boolean;
   additionalData: Partial<AdditionalDataTransaction>;
-  editingId: string | null;
+  activeRecordId: string | null;
   fieldLabels: Record<FieldNames, string>;
   findAccountInfo: (accountId: string) => string;
   findDDSDirectoryInfo: (ddsDirectoryId: string) => string;
@@ -39,6 +39,7 @@ interface TransactionLogMobileCardsProps {
     field: FieldNames,
     content: ReactNode,
   ) => ReactNode;
+  onOpenRecord: (id: string) => void;
   handleAddNewField: (field: string, value: string | number | null) => void;
   handleIgnorePeriodOpuChange: (checked: boolean) => void;
   handleAddSubmit: () => void;
@@ -72,6 +73,18 @@ function MobileField({
   );
 }
 
+const shouldIgnoreRecordOpen = (target: EventTarget | null) => {
+  if (!(target instanceof Element)) {
+    return false;
+  }
+
+  return Boolean(
+    target.closest(
+      'button, input, textarea, label, a, [role="checkbox"], [role="combobox"], [role="listbox"], [role="option"]',
+    ),
+  );
+};
+
 export default function TransactionLogMobileCards({
   rows,
   isLoading,
@@ -81,7 +94,7 @@ export default function TransactionLogMobileCards({
   hasUnsavedChanges,
   ignorePeriodOpu,
   additionalData,
-  editingId,
+  activeRecordId,
   fieldLabels,
   findAccountInfo,
   findDDSDirectoryInfo,
@@ -89,6 +102,7 @@ export default function TransactionLogMobileCards({
   findTaxRateInfo,
   findContractorInfo,
   renderEditableCell,
+  onOpenRecord,
   handleAddNewField,
   handleIgnorePeriodOpuChange,
   handleAddSubmit,
@@ -333,7 +347,7 @@ export default function TransactionLogMobileCards({
 
       {rows.map((row) => {
         const isSelectedRow = row.original.isSelected;
-        const isEditingRow = editingId === row.original.id;
+        const isEditingRow = activeRecordId === row.original.id;
         const paymentDate = new Date(
           row.original.paymentDate,
         ).toLocaleDateString("ru-RU");
@@ -354,7 +368,15 @@ export default function TransactionLogMobileCards({
                 : isEditingRow
                   ? "border-amber-200 bg-amber-50/80"
                   : "border-slate-200/80 bg-white/90",
+              "cursor-pointer",
             ].join(" ")}
+            onClick={(event) => {
+              if (shouldIgnoreRecordOpen(event.target)) {
+                return;
+              }
+
+              onOpenRecord(row.original.id);
+            }}
           >
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3">
               <label className="flex items-center gap-3">

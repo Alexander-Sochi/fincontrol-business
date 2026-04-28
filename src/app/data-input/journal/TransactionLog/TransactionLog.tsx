@@ -26,6 +26,7 @@ import Filters from "../TransactionLog/Filters/Filters";
 import type { TransactionFiltersUI } from "../TransactionLog/Filters/Filters";
 import { Button } from "@/components/ui/button";
 import BulkEditModal from "@/components/Modals/TransactionLog/BulkEditModal";
+import TransactionEditModal from "@/components/Modals/TransactionLog/TransactionEditModal";
 import { toast } from "sonner";
 import DateRangeFilter from "@/components/DateRange/DateRangeFilter";
 import {
@@ -40,7 +41,6 @@ import {
   PopoverContent,
 } from "@/components/ui/popover";
 import { formatCurrency } from "@/lib/utils";
-import type { FieldNames } from "@/components/Forms/TransactionLog/TransactionLogForms";
 
 export enum statusData {
   unchanged = "unchanged",
@@ -96,7 +96,7 @@ const UI = {
   actionsTitle:
     "\u0411\u044b\u0441\u0442\u0440\u044b\u0435 \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u044f",
   operationsHint:
-    "\u0414\u0432\u043e\u0439\u043d\u043e\u0439 \u043a\u043b\u0438\u043a \u0438\u043b\u0438 \u043d\u0430\u0436\u0430\u0442\u0438\u0435 \u043f\u043e \u044f\u0447\u0435\u0439\u043a\u0435 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u0431\u044b\u0441\u0442\u0440\u043e\u0435 \u0440\u0435\u0434\u0430\u043a\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u0435.",
+    "\u0414\u0432\u043e\u0439\u043d\u043e\u0439 \u043a\u043b\u0438\u043a \u043f\u043e \u0441\u0442\u0440\u043e\u043a\u0435 \u0438\u043b\u0438 \u0442\u0430\u043f \u043f\u043e \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0435 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u043c\u043e\u0434\u0430\u043b\u044c\u043d\u043e\u0435 \u0440\u0435\u0434\u0430\u043a\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u0435.",
   filtersTitle: "\u0424\u0438\u043b\u044c\u0442\u0440\u044b",
   filtersPrefix: "\u0410\u043a\u0442\u0438\u0432\u043d\u043e: ",
   tableSurface:
@@ -159,8 +159,9 @@ export default function TransactionLog() {
   const [isChanged, setChanged] = useState(false);
   const [isAddingNew, setIsAddingNew] = useState(false);
   const [isBulkEditOpen, setIsBulkEditOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editingField, setEditingField] = useState<FieldNames | null>(null);
+  const [editingTransactionId, setEditingTransactionId] = useState<string | null>(
+    null,
+  );
   const selectedIds = data.filter((d) => d.isSelected).map((d) => d.id);
   const selectedCount = selectedIds.length;
 
@@ -407,6 +408,22 @@ export default function TransactionLog() {
     [data],
   );
 
+  const editingTransaction = useMemo(
+    () =>
+      editingTransactionId
+        ? data.find(
+            (item) => item.id === editingTransactionId && !item.isDeleted,
+          ) ?? null
+        : null,
+    [data, editingTransactionId],
+  );
+
+  useEffect(() => {
+    if (editingTransactionId && !editingTransaction) {
+      setEditingTransactionId(null);
+    }
+  }, [editingTransaction, editingTransactionId]);
+
   const summary = useMemo(() => {
     return filteredData.reduce(
       (acc, item) => {
@@ -559,14 +576,25 @@ export default function TransactionLog() {
     }
   };
 
-  const handleAcceptChange = useCallback(
-    (id: string, key: string, value: string | number | null) => {
+  const handleOpenEditModal = useCallback(
+    (id: string) => {
+      if (isLoading) {
+        return;
+      }
+
+      setEditingTransactionId(id);
+    },
+    [isLoading],
+  );
+
+  const handleSaveEditedTransaction = useCallback(
+    (id: string, editedFields: Record<string, string | number | null>) => {
       setData((prev) =>
         prev.map((item) =>
           item.id === id
             ? {
                 ...item,
-                [key]: value,
+                ...editedFields,
                 status:
                   item.status === statusData.unchanged
                     ? statusData.edited
@@ -575,22 +603,13 @@ export default function TransactionLog() {
             : item,
         ),
       );
-      setEditingId(null);
-      setEditingField(null);
+
       setChanged(true);
+      setEditingTransactionId(null);
+      toast.success("\u0418\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u044f \u0437\u0430\u043f\u0438\u0441\u0438 \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u044b \u0432 \u0447\u0435\u0440\u043d\u043e\u0432\u0438\u043a");
     },
     [],
   );
-
-  const handleCancelChange = useCallback(() => {
-    setEditingId(null);
-    setEditingField(null);
-  }, []);
-
-  const handleEditRow = useCallback((id: string, field: FieldNames) => {
-    setEditingId(id);
-    setEditingField(field);
-  }, []);
 
   const handleBulkEditSave = useCallback(
     (editedFields: Record<string, string | number | null>) => {
@@ -894,11 +913,8 @@ export default function TransactionLog() {
                 data={filteredData}
                 additionalData={additionalData}
                 isLoading={isLoading}
-                editingId={editingId}
-                editingField={editingField}
-                onEdit={handleEditRow}
-                onAcceptChange={handleAcceptChange}
-                onCancelChange={handleCancelChange}
+                activeRecordId={editingTransactionId}
+                onOpenRecord={handleOpenEditModal}
                 isAddingNew={isAddingNew}
                 onAddNew={handleAddNew}
                 onCancelAdd={() => setIsAddingNew(false)}
@@ -921,6 +937,16 @@ export default function TransactionLog() {
           onClose={() => setIsBulkEditOpen(false)}
           onSave={handleBulkEditSave}
           additionalData={additionalData}
+        />
+      ) : null}
+      {editingTransaction ? (
+        <TransactionEditModal
+          key={editingTransaction.id}
+          isOpen={Boolean(editingTransaction)}
+          transaction={editingTransaction}
+          additionalData={additionalData}
+          onClose={() => setEditingTransactionId(null)}
+          onSave={handleSaveEditedTransaction}
         />
       ) : null}
       {/* Hidden file inputs for imports */}

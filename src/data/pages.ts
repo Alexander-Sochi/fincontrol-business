@@ -10,6 +10,7 @@ export enum PagesPaths {
   "personal-settings" = "profile",
   "users" = "users",
   "journal" = "journal",
+  "cost" = "cost",
   "self-purchase" = "self-purchase",
   "WB-financial-reports" = "WB-financial-reports",
   "dds" = "cash-flow",
@@ -104,6 +105,11 @@ export const PAGES_DATA_INPUT = [
     path: PagesPaths["journal"],
   },
 ];
+
+PAGES_DATA_INPUT.push({
+  name: "Себестоимость",
+  path: PagesPaths["cost"],
+});
 
 export const PAGES_REPORTS = [
   {
