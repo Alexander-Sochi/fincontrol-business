@@ -23,6 +23,11 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { SelectSearch } from "@/components/ui/select-search";
+import {
+  findNoDirectionId,
+  NO_DIRECTION_LABEL,
+  NO_DIRECTION_SENTINEL,
+} from "@/lib/transaction";
 import { cn, formatCurrency } from "@/lib/utils";
 import type {
   AdditionalDataTransaction,
@@ -34,12 +39,15 @@ interface TransactionEditModalProps {
   mode?: "edit" | "create";
   transaction?: TransactionLogDataModifyState | null;
   additionalData: Partial<AdditionalDataTransaction>;
+  isSaving?: boolean;
   onClose: () => void;
   onSave?: (
     id: string,
     editedFields: Record<string, string | number | null>,
-  ) => void;
-  onCreate?: (createdFields: Record<string, string | number | null>) => void;
+  ) => Promise<void> | void;
+  onCreate?: (
+    createdFields: Record<string, string | number | null>,
+  ) => Promise<void> | void;
 }
 
 type EditValues = {
@@ -61,10 +69,10 @@ type EditErrors = Partial<Record<keyof EditValues, string>>;
 const NULL_SELECT_VALUE = "NULL";
 
 const SURFACE_INPUT_CLASS =
-  "h-10 rounded-xl border-slate-200 bg-white px-3 text-[12px] font-medium text-black shadow-[0_12px_24px_-24px_rgba(15,23,42,0.35)] placeholder:text-black/35 min-[1450px]:h-11 min-[1450px]:rounded-2xl min-[1450px]:px-3.5";
+  "h-9 rounded-lg border-slate-200 bg-white px-2.5 text-[11px] font-medium text-black shadow-[0_12px_24px_-24px_rgba(15,23,42,0.35)] placeholder:text-black/35 max-[1366px]:h-8 max-[1366px]:rounded-[10px] max-[1366px]:px-2 min-[1920px]:h-11 min-[1920px]:rounded-2xl min-[1920px]:px-3.5";
 
 const TEXTAREA_CLASS =
-  "min-h-[88px] w-full resize-none rounded-[18px] border border-slate-200 bg-white px-3 py-2.5 text-[12px] leading-5 text-black shadow-[0_12px_24px_-24px_rgba(15,23,42,0.35)] outline-none transition-colors placeholder:text-black/35 focus:border-blue-300 min-[1450px]:min-h-[112px] min-[1450px]:rounded-[20px] min-[1450px]:px-3.5 min-[1450px]:py-3";
+  "min-h-[72px] w-full resize-none rounded-[16px] border border-slate-200 bg-white px-2.5 py-2 text-[11px] leading-4 text-black shadow-[0_12px_24px_-24px_rgba(15,23,42,0.35)] outline-none transition-colors placeholder:text-black/35 focus:border-blue-300 max-[1366px]:min-h-[60px] max-[1366px]:rounded-[14px] max-[1366px]:px-2 max-[1366px]:py-1.5 min-[1920px]:min-h-[104px] min-[1920px]:rounded-[20px] min-[1920px]:px-3.5 min-[1920px]:py-3";
 
 function createDefaultInitialValues(): EditValues {
   const now = new Date();
@@ -127,26 +135,26 @@ function SectionCard({
   return (
     <section
       className={cn(
-        "rounded-[22px] border p-3 shadow-[0_20px_54px_-42px_rgba(15,23,42,0.32)] min-[1450px]:rounded-[24px] min-[1450px]:p-4",
+        "rounded-[20px] border p-2.5 shadow-[0_20px_54px_-42px_rgba(15,23,42,0.32)] max-[1366px]:rounded-[18px] max-[1366px]:p-2 min-[1920px]:rounded-[24px] min-[1920px]:p-4",
         palette.wrap,
       )}
     >
-      <div className="mb-3 flex items-start gap-2.5 min-[1450px]:mb-4 min-[1450px]:gap-3">
+      <div className="mb-2.5 flex items-start gap-2 max-[1366px]:mb-2 max-[1366px]:gap-1.5 min-[1920px]:mb-4 min-[1920px]:gap-3">
         <div
           className={cn(
-            "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl min-[1450px]:h-10 min-[1450px]:w-10 min-[1450px]:rounded-2xl",
+            "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg max-[1366px]:h-7 max-[1366px]:w-7 max-[1366px]:rounded-[10px] min-[1920px]:h-10 min-[1920px]:w-10 min-[1920px]:rounded-2xl",
             palette.icon,
           )}
         >
           {icon}
         </div>
         <div>
-          <h3 className="text-[14px] font-bold tracking-tight text-black">
+          <h3 className="text-[13px] font-bold tracking-tight text-black max-[1366px]:text-[12px] min-[1920px]:text-[14px]">
             {title}
           </h3>
           <p
             className={cn(
-              "mt-0.5 text-[11px] leading-4 min-[1450px]:mt-1 min-[1450px]:text-[12px] min-[1450px]:leading-5",
+              "mt-0.5 text-[10px] leading-4 max-[1366px]:leading-3.5 min-[1920px]:mt-1 min-[1920px]:text-[12px] min-[1920px]:leading-5",
               palette.text,
             )}
           >
@@ -171,10 +179,10 @@ function FieldSurface({
   children: ReactNode;
 }) {
   return (
-    <div className="rounded-[18px] border border-slate-200/90 bg-white/88 p-2.5 shadow-[0_12px_28px_-28px_rgba(15,23,42,0.28)] min-[1450px]:rounded-[20px] min-[1450px]:p-3">
-      <div className="mb-2 min-h-[34px] min-[1450px]:mb-2.5 min-[1450px]:min-h-[40px]">
+    <div className="rounded-[16px] border border-slate-200/90 bg-white/88 p-2 shadow-[0_12px_28px_-28px_rgba(15,23,42,0.28)] max-[1366px]:rounded-[14px] max-[1366px]:p-1.5 min-[1920px]:rounded-[20px] min-[1920px]:p-3">
+      <div className="mb-1.5 min-h-[30px] max-[1366px]:mb-1 max-[1366px]:min-h-[26px] min-[1920px]:mb-2.5 min-[1920px]:min-h-[40px]">
         <div className="flex items-start justify-between gap-2">
-          <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-black/70">
+          <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-black/70 max-[1366px]:text-[9px] min-[1920px]:text-[11px]">
             {label}
           </div>
           {error ? (
@@ -184,7 +192,9 @@ function FieldSurface({
           ) : null}
         </div>
         {hint ? (
-          <div className="mt-1 text-[11px] leading-4 text-black/55">{hint}</div>
+          <div className="mt-1 text-[10px] leading-4 text-black/55 max-[1366px]:mt-0.5 max-[1366px]:text-[9px]">
+            {hint}
+          </div>
         ) : null}
       </div>
       {children}
@@ -240,6 +250,7 @@ export default function TransactionEditModal({
   mode,
   transaction,
   additionalData,
+  isSaving = false,
   onClose,
   onSave,
   onCreate,
@@ -268,14 +279,17 @@ export default function TransactionEditModal({
     [additionalData.ddsDirectory],
   );
 
-  const directionOptions = useMemo(
-    () =>
+  const directionOptions = useMemo(() => {
+    const options =
       additionalData.directions?.map((direction) => ({
         value: direction.id,
         label: direction.name,
-      })) ?? [],
-    [additionalData.directions],
-  );
+      })) ?? [];
+
+    return findNoDirectionId(additionalData.directions)
+      ? options
+      : [{ value: NO_DIRECTION_SENTINEL, label: NO_DIRECTION_LABEL }, ...options];
+  }, [additionalData.directions]);
 
   const taxRateOptions = useMemo(
     () => [
@@ -331,7 +345,6 @@ export default function TransactionEditModal({
       return Boolean(
         values.accountId.trim() ||
           values.ddsDirectoryId.trim() ||
-          values.directionsId.trim() ||
           values.paymentAmount.trim() ||
           values.whatPayingFor.trim() ||
           values.comment.trim(),
@@ -358,7 +371,7 @@ export default function TransactionEditModal({
 
   const amountPreview = useMemo(() => {
     const amount = Number(values.paymentAmount);
-    return Number.isFinite(amount) ? formatCurrency(amount) : "—";
+    return Number.isFinite(amount) ? formatCurrency(amount) : "0";
   }, [values.paymentAmount]);
 
   const handleValueChange = <K extends keyof EditValues>(
@@ -392,10 +405,6 @@ export default function TransactionEditModal({
       nextErrors.ddsDirectoryId = "Выберите статью";
     }
 
-    if (!values.directionsId.trim()) {
-      nextErrors.directionsId = "Выберите направление";
-    }
-
     if (values.usePeriodOpu && !values.periodOpu) {
       nextErrors.periodOpu = "Укажите период";
     }
@@ -421,13 +430,13 @@ export default function TransactionEditModal({
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSubmit = () => {
-    if (!validate()) {
+  const handleSubmit = async () => {
+    if (isSaving || !validate()) {
       return;
     }
 
     if (resolvedMode === "create") {
-      onCreate?.({
+      await onCreate?.({
         paymentDate: normalizedDraft.paymentDate,
         accountId: normalizedDraft.accountId,
         ddsDirectoryId: normalizedDraft.ddsDirectoryId,
@@ -493,7 +502,7 @@ export default function TransactionEditModal({
       return;
     }
 
-    onSave(transaction.id, editedFields);
+    await onSave(transaction.id, editedFields);
   };
 
   if (resolvedMode === "edit" && !transaction) {
@@ -503,47 +512,51 @@ export default function TransactionEditModal({
   const isCreateMode = resolvedMode === "create";
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="flex w-[min(96vw,920px)] max-h-[calc(100vh-0.75rem)] max-w-none flex-col gap-0 overflow-hidden rounded-[26px] border border-slate-200/80 bg-[#f5f7fb] p-0 shadow-[0_42px_120px_-42px_rgba(15,23,42,0.4)] min-[1450px]:w-[min(94vw,1060px)] min-[1450px]:max-h-[calc(100vh-1.5rem)] min-[1450px]:rounded-[30px]">
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[26px] min-[1450px]:rounded-[30px]">
-          <div className="relative shrink-0 border-b border-slate-200/80 bg-[radial-gradient(circle_at_top_right,rgba(6,182,212,0.13),transparent_30%),radial-gradient(circle_at_left,rgba(59,130,246,0.12),transparent_34%),linear-gradient(180deg,#ffffff_0%,#f7fbff_100%)] px-4 py-3 sm:px-4 sm:py-4 min-[1450px]:px-6 min-[1450px]:py-6">
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => !open && !isSaving && onClose()}
+    >
+      <DialogContent className="flex w-[min(96vw,1040px)] max-h-[90vh] max-w-none flex-col gap-0 overflow-hidden rounded-[24px] border border-slate-200/80 bg-[#f5f7fb] p-0 shadow-[0_42px_120px_-42px_rgba(15,23,42,0.4)] max-[1440px]:max-h-[88vh] max-[1366px]:w-[min(96vw,960px)] max-[1366px]:max-h-[86vh] max-[1366px]:rounded-[20px] min-[1920px]:w-[min(92vw,1120px)] min-[1920px]:rounded-[30px]">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] max-[1366px]:rounded-[20px] min-[1920px]:rounded-[30px]">
+          <div className="relative shrink-0 border-b border-slate-200/80 bg-[radial-gradient(circle_at_top_right,rgba(6,182,212,0.13),transparent_30%),radial-gradient(circle_at_left,rgba(59,130,246,0.12),transparent_34%),linear-gradient(180deg,#ffffff_0%,#f7fbff_100%)] px-4 py-3 sm:px-4 sm:py-3 max-[1440px]:px-3 max-[1440px]:py-2.5 max-[1366px]:px-3 max-[1366px]:py-2 min-[1920px]:px-6 min-[1920px]:py-5">
             <div className="pointer-events-none absolute inset-0">
               <div className="absolute -left-8 top-0 h-36 w-36 rounded-full bg-blue-100/60 blur-3xl" />
               <div className="absolute right-0 top-0 h-40 w-40 rounded-full bg-cyan-100/70 blur-3xl" />
             </div>
 
-            <DialogHeader className="relative gap-3 text-left min-[1450px]:gap-4">
-              <div className="inline-flex w-fit items-center gap-2 rounded-full border border-slate-200 bg-white/90 px-3 py-1.5 text-[11px] font-semibold text-black shadow-sm">
-                <FilePenLine className="h-4 w-4 text-blue-700" />
+            <DialogHeader className="relative gap-2 text-left max-[1366px]:gap-1.5 min-[1920px]:gap-4">
+              <div className="inline-flex w-fit items-center gap-2 rounded-full border border-slate-200 bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-black shadow-sm max-[1366px]:gap-1.5 max-[1366px]:px-2 max-[1366px]:py-0.5 max-[1366px]:text-[9px] min-[1920px]:px-3 min-[1920px]:py-1.5 min-[1920px]:text-[11px]">
+                <FilePenLine className="h-3.5 w-3.5 text-blue-700 min-[1920px]:h-4 min-[1920px]:w-4" />
                 {isCreateMode ? "Новая запись журнала" : "Операция журнала"}
               </div>
 
-              <div className="flex flex-col gap-3 min-[1180px]:flex-row min-[1180px]:items-end min-[1180px]:justify-between min-[1450px]:gap-4">
+              <div className="flex flex-col gap-2.5 min-[1080px]:flex-row min-[1080px]:items-end min-[1080px]:justify-between max-[1366px]:gap-2 min-[1920px]:gap-4">
                 <div className="max-w-3xl">
-                  <DialogTitle className="text-[clamp(1.2rem,1.8vw,1.8rem)] font-bold tracking-tight text-black min-[1450px]:text-[clamp(1.4rem,2vw,1.95rem)]">
+                  <DialogTitle className="text-[1.25rem] font-bold tracking-tight text-black max-[1440px]:text-xl max-[1366px]:text-lg min-[1920px]:text-[clamp(1.4rem,2vw,1.95rem)]">
                     {isCreateMode ? "Новая операция" : "Редактирование операции"}
                   </DialogTitle>
-                  <DialogDescription className="mt-1.5 max-w-2xl text-[12px] leading-5 text-black/65 min-[1450px]:mt-2 min-[1450px]:text-[13px] min-[1450px]:leading-6">
+                  <DialogDescription className="mt-1 max-w-2xl text-[11px] leading-4 text-black/65 max-[1366px]:text-[10px] max-[1366px]:leading-4 min-[1920px]:mt-2 min-[1920px]:text-[13px] min-[1920px]:leading-6">
                     {isCreateMode
-                      ? "Запись добавится в черновик журнала. После проверки подтвердите ее общей кнопкой сохранения."
-                      : "Изменения сохранятся в черновике журнала и применятся после общей кнопки сохранения."}
+                      ? "Запись сразу сохранится в журнал после нажатия кнопки."
+                      : "Изменения применятся сразу и обновят журнал в один шаг."}
                   </DialogDescription>
                 </div>
 
-                <div className="grid gap-2 sm:grid-cols-2 min-[1180px]:min-w-[360px] min-[1450px]:min-w-[420px]">
-                  <div className="rounded-[20px] border border-slate-200/90 bg-white px-3.5 py-2.5 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.28)] min-[1450px]:rounded-[22px] min-[1450px]:px-4 min-[1450px]:py-3">
-                    <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-black/45">
+                <div className="grid gap-2 sm:grid-cols-2 min-[1080px]:min-w-[300px] max-[1366px]:gap-1.5 min-[1920px]:min-w-[420px]">
+                  <div className="rounded-[18px] border border-slate-200/90 bg-white px-3 py-2 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.28)] max-[1366px]:rounded-[16px] max-[1366px]:px-2.5 max-[1366px]:py-1.5 min-[1920px]:rounded-[22px] min-[1920px]:px-4 min-[1920px]:py-3">
+                    <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-black/45 max-[1366px]:text-[8px] min-[1920px]:text-[10px]">
                       {isCreateMode ? "Статус" : "ID записи"}
                     </div>
-                    <div className="mt-1.5 break-words text-[14px] font-semibold text-black">
+                    <div className="mt-1 break-words text-[13px] font-semibold text-black max-[1366px]:text-[12px] min-[1920px]:mt-1.5 min-[1920px]:text-[14px]">
                       {isCreateMode ? "Новая запись" : transaction?.id}
                     </div>
                   </div>
-                  <div className="rounded-[20px] border border-slate-200/90 bg-white px-3.5 py-2.5 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.28)] min-[1450px]:rounded-[22px] min-[1450px]:px-4 min-[1450px]:py-3">
-                    <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-black/45">
+
+                  <div className="rounded-[18px] border border-slate-200/90 bg-white px-3 py-2 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.28)] max-[1366px]:rounded-[16px] max-[1366px]:px-2.5 max-[1366px]:py-1.5 min-[1920px]:rounded-[22px] min-[1920px]:px-4 min-[1920px]:py-3">
+                    <div className="text-[9px] font-bold uppercase tracking-[0.14em] text-black/45 max-[1366px]:text-[8px] min-[1920px]:text-[10px]">
                       Сумма операции
                     </div>
-                    <div className="mt-1.5 text-[16px] font-bold tracking-tight text-black min-[1450px]:text-[18px]">
+                    <div className="mt-1 text-[15px] font-bold tracking-tight text-black max-[1366px]:text-[14px] min-[1920px]:mt-1.5 min-[1920px]:text-[18px]">
                       {amountPreview}
                     </div>
                   </div>
@@ -552,20 +565,17 @@ export default function TransactionEditModal({
             </DialogHeader>
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-[linear-gradient(180deg,rgba(248,250,252,0.72),rgba(255,255,255,1))] px-4 py-3 sm:px-4 sm:py-4 min-[1450px]:px-6 min-[1450px]:py-6">
-            <div className="grid gap-3 min-[1180px]:grid-cols-[minmax(0,1.45fr)_minmax(280px,0.95fr)] min-[1450px]:gap-4 min-[1450px]:grid-cols-[minmax(0,1.45fr)_minmax(300px,0.95fr)]">
-              <div className="space-y-3 min-[1450px]:space-y-4">
+          <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden bg-[linear-gradient(180deg,rgba(248,250,252,0.72),rgba(255,255,255,1))] px-4 py-3 sm:px-4 sm:py-3 max-[1440px]:px-3 max-[1440px]:py-2.5 max-[1366px]:px-2.5 max-[1366px]:py-2 min-[1920px]:px-6 min-[1920px]:py-6">
+            <div className="grid gap-2.5 min-[1024px]:grid-cols-[minmax(0,1.55fr)_minmax(250px,0.9fr)] max-[1366px]:gap-2 min-[1920px]:gap-4 min-[1920px]:grid-cols-[minmax(0,1.45fr)_minmax(300px,0.95fr)]">
+              <div className="space-y-2.5 max-[1366px]:space-y-2 min-[1920px]:space-y-4">
                 <SectionCard
                   icon={<CalendarDays className="h-5 w-5" />}
                   title="Платеж и счет"
-                  description="Дата операции, период ОПиУ и банковский счет."
+                  description="Дата, период ОПиУ и банковский счет."
                   accent="blue"
                 >
-                  <div className="grid gap-2.5 sm:grid-cols-2 min-[1180px]:grid-cols-3 min-[1450px]:gap-3">
-                    <FieldSurface
-                      label="Дата платежа ДДС"
-                      error={errors.paymentDate}
-                    >
+                  <div className="grid gap-2 sm:grid-cols-2 min-[1180px]:grid-cols-3 max-[1366px]:gap-1.5 min-[1920px]:gap-3">
+                    <FieldSurface label="Дата платежа ДДС" error={errors.paymentDate}>
                       <DatePicker
                         field={{
                           value: values.paymentDate,
@@ -579,7 +589,7 @@ export default function TransactionEditModal({
                       label="Период ОПиУ"
                       error={errors.periodOpu}
                       hint={
-                        <label className="inline-flex items-center gap-2 text-[11px] font-medium text-black/65">
+                        <label className="inline-flex items-center gap-1.5 text-[10px] font-medium text-black/65 max-[1366px]:text-[9px] min-[1920px]:gap-2 min-[1920px]:text-[11px]">
                           <Checkbox
                             checked={values.usePeriodOpu}
                             onCheckedChange={(checked) => {
@@ -606,7 +616,7 @@ export default function TransactionEditModal({
                           buttonClassName={cn(SURFACE_INPUT_CLASS, "w-full")}
                         />
                       ) : (
-                        <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-3.5 py-3 text-[12px] italic text-black/50">
+                        <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-3 py-2 text-[11px] italic text-black/50 max-[1366px]:rounded-[14px] max-[1366px]:px-2 max-[1366px]:py-1.5 max-[1366px]:text-[10px]">
                           Дата не используется для ОПиУ
                         </div>
                       )}
@@ -628,14 +638,11 @@ export default function TransactionEditModal({
                 <SectionCard
                   icon={<FolderTree className="h-5 w-5" />}
                   title="Классификация операции"
-                  description="Статья ДДС, направление и сумма операции."
+                  description="Статья ДДС, направление и сумма."
                   accent="emerald"
                 >
-                  <div className="grid gap-2.5 sm:grid-cols-2 min-[1180px]:grid-cols-3 min-[1450px]:gap-3">
-                    <FieldSurface
-                      label="Статья ДДС"
-                      error={errors.ddsDirectoryId}
-                    >
+                  <div className="grid gap-2 sm:grid-cols-2 min-[1180px]:grid-cols-3 max-[1366px]:gap-1.5 min-[1920px]:gap-3">
+                    <FieldSurface label="Статья ДДС" error={errors.ddsDirectoryId}>
                       <SelectSearch
                         options={ddsOptions}
                         value={values.ddsDirectoryId}
@@ -650,7 +657,7 @@ export default function TransactionEditModal({
 
                     <FieldSurface
                       label="Направление"
-                      error={errors.directionsId}
+                      hint="Если не выбрано, сохраним как «Без направления»."
                     >
                       <SelectSearch
                         options={directionOptions}
@@ -658,7 +665,7 @@ export default function TransactionEditModal({
                         onValueChange={(value) =>
                           handleValueChange("directionsId", value)
                         }
-                        placeholder="Выберите направление"
+                        placeholder="Можно не выбирать"
                         className={SURFACE_INPUT_CLASS}
                         contentClassName="min-w-[16rem] max-w-[calc(100vw-1.5rem)]"
                       />
@@ -682,14 +689,11 @@ export default function TransactionEditModal({
                 <SectionCard
                   icon={<Scale className="h-5 w-5" />}
                   title="Налог и контрагент"
-                  description="Дополнительные реквизиты для налогового и контрагентского учета."
+                  description="Дополнительные реквизиты учета."
                   accent="amber"
                 >
-                  <div className="grid gap-2.5 sm:grid-cols-2 min-[1450px]:gap-3">
-                    <FieldSurface
-                      label="Налоговая ставка"
-                      hint="Поле можно очистить"
-                    >
+                  <div className="grid gap-2 sm:grid-cols-2 max-[1366px]:gap-1.5 min-[1920px]:gap-3">
+                    <FieldSurface label="Налоговая ставка" hint="Поле можно очистить">
                       <SelectSearch
                         options={taxRateOptions}
                         value={values.taxRateId}
@@ -719,14 +723,14 @@ export default function TransactionEditModal({
                 </SectionCard>
               </div>
 
-              <div className="space-y-3 min-[1450px]:space-y-4">
+              <div className="space-y-2.5 max-[1366px]:space-y-2 min-[1920px]:space-y-4">
                 <SectionCard
                   icon={<Landmark className="h-5 w-5" />}
                   title="Назначение платежа"
                   description="Краткое описание назначения операции."
                   accent="slate"
                 >
-                  <div className="rounded-[18px] border border-slate-200/90 bg-white/88 p-2.5 shadow-[0_12px_28px_-28px_rgba(15,23,42,0.28)] min-[1450px]:rounded-[20px] min-[1450px]:p-3">
+                  <div className="rounded-[16px] border border-slate-200/90 bg-white/88 p-2 shadow-[0_12px_28px_-28px_rgba(15,23,42,0.28)] max-[1366px]:rounded-[14px] max-[1366px]:p-1.5 min-[1920px]:rounded-[20px] min-[1920px]:p-3">
                     <textarea
                       value={values.whatPayingFor}
                       onChange={(event) =>
@@ -736,7 +740,7 @@ export default function TransactionEditModal({
                       placeholder="Например: аренда, налоги, услуги подрядчика"
                       maxLength={255}
                     />
-                    <div className="mt-2 flex items-center justify-between gap-3 text-[11px] text-black/45">
+                    <div className="mt-1.5 flex items-center justify-between gap-3 text-[10px] text-black/45 max-[1366px]:text-[9px] min-[1920px]:mt-2 min-[1920px]:text-[11px]">
                       <span>
                         {errors.whatPayingFor
                           ? errors.whatPayingFor
@@ -750,10 +754,10 @@ export default function TransactionEditModal({
                 <SectionCard
                   icon={<MessageSquareText className="h-5 w-5" />}
                   title="Комментарий"
-                  description="Внутреннее пояснение для команды и последующей проверки."
+                  description="Внутренний комментарий для команды."
                   accent="blue"
                 >
-                  <div className="rounded-[18px] border border-slate-200/90 bg-white/88 p-2.5 shadow-[0_12px_28px_-28px_rgba(15,23,42,0.28)] min-[1450px]:rounded-[20px] min-[1450px]:p-3">
+                  <div className="rounded-[16px] border border-slate-200/90 bg-white/88 p-2 shadow-[0_12px_28px_-28px_rgba(15,23,42,0.28)] max-[1366px]:rounded-[14px] max-[1366px]:p-1.5 min-[1920px]:rounded-[20px] min-[1920px]:p-3">
                     <textarea
                       value={values.comment}
                       onChange={(event) =>
@@ -763,7 +767,7 @@ export default function TransactionEditModal({
                       placeholder="Например: импорт из выписки или ручная корректировка"
                       maxLength={500}
                     />
-                    <div className="mt-2 flex items-center justify-between gap-3 text-[11px] text-black/45">
+                    <div className="mt-1.5 flex items-center justify-between gap-3 text-[10px] text-black/45 max-[1366px]:text-[9px] min-[1920px]:mt-2 min-[1920px]:text-[11px]">
                       <span>
                         {errors.comment ? errors.comment : "До 500 символов"}
                       </span>
@@ -775,27 +779,26 @@ export default function TransactionEditModal({
             </div>
           </div>
 
-          <DialogFooter className="shrink-0 items-center justify-between border-t border-slate-200/80 bg-white px-4 py-3 sm:px-4 min-[1450px]:px-6 min-[1450px]:py-4">
-            <div className="hidden text-[12px] text-black/50 min-[1450px]:block">
-              {isCreateMode
-                ? "После добавления запись появится в черновике журнала."
-                : "Изменения сохранятся в черновике журнала до общей отправки."}
+          <DialogFooter className="shrink-0 items-center justify-between border-t border-slate-200/80 bg-white px-4 py-3 sm:px-4 max-[1440px]:px-3 max-[1440px]:py-2.5 max-[1366px]:px-2.5 max-[1366px]:py-2 min-[1920px]:px-6 min-[1920px]:py-4">
+            <div className="hidden text-[12px] text-black/50 min-[1920px]:block">
+              Сохранение выполняется сразу после нажатия кнопки.
             </div>
 
             <div className="flex w-full justify-end gap-2 md:w-auto">
               <Button
                 variant="outline"
                 onClick={onClose}
-                className="h-10 rounded-xl border-slate-200 px-4 text-[12px] font-semibold text-black min-[1450px]:h-11 min-[1450px]:rounded-2xl min-[1450px]:px-5"
+                disabled={isSaving}
+                className="h-9 rounded-lg border-slate-200 px-3 text-[11px] font-semibold text-black max-[1366px]:h-8 max-[1366px]:rounded-[10px] max-[1366px]:px-2.5 max-[1366px]:text-[10px] min-[1920px]:h-11 min-[1920px]:rounded-2xl min-[1920px]:px-5 min-[1920px]:text-[12px]"
               >
                 Отмена
               </Button>
               <Button
-                onClick={handleSubmit}
-                disabled={!hasChanges}
-                className="h-10 rounded-xl px-4 text-[12px] font-semibold shadow-[0_16px_34px_-24px_rgba(37,99,235,0.55)] min-[1450px]:h-11 min-[1450px]:rounded-2xl min-[1450px]:px-5"
+                onClick={() => void handleSubmit()}
+                disabled={!hasChanges || isSaving}
+                className="h-9 rounded-lg px-3 text-[11px] font-semibold shadow-[0_16px_34px_-24px_rgba(37,99,235,0.55)] max-[1366px]:h-8 max-[1366px]:rounded-[10px] max-[1366px]:px-2.5 max-[1366px]:text-[10px] min-[1920px]:h-11 min-[1920px]:rounded-2xl min-[1920px]:px-5 min-[1920px]:text-[12px]"
               >
-                {isCreateMode ? "Добавить в журнал" : "Сохранить в журнал"}
+                {isSaving ? "Сохранение..." : "Сохранить"}
               </Button>
             </div>
           </DialogFooter>

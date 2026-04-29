@@ -15,12 +15,20 @@ import { SelectSearch } from "@/components/ui/select-search";
 import { Checkbox } from "@/components/ui/checkbox";
 import DatePicker from "@/components/DatePicker/DatePicker";
 import { AdditionalDataTransaction } from "@/types/types";
+import {
+  findNoDirectionId,
+  NO_DIRECTION_LABEL,
+  NO_DIRECTION_SENTINEL,
+} from "@/lib/transaction";
 
 interface BulkEditModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (editedFields: Record<string, string | number | null>) => void;
+  onSave: (
+    editedFields: Record<string, string | number | null>,
+  ) => Promise<void> | void;
   additionalData: Partial<AdditionalDataTransaction>;
+  isSaving?: boolean;
 }
 
 type BulkFieldKey =
@@ -113,6 +121,7 @@ export default function BulkEditModal({
   onClose,
   onSave,
   additionalData,
+  isSaving = false,
 }: BulkEditModalProps) {
   const [selectedFields, setSelectedFields] = useState(INITIAL_SELECTED_FIELDS);
   const [values, setValues] = useState(INITIAL_VALUES);
@@ -145,11 +154,20 @@ export default function BulkEditModal({
       label: dds.name,
     })) || [];
 
-  const directionOptions =
-    additionalData.directions?.map((direction) => ({
-      value: direction.id,
-      label: direction.name,
-    })) || [];
+  const directionOptions = findNoDirectionId(additionalData.directions)
+    ? additionalData.directions?.map((direction) => ({
+        value: direction.id,
+        label: direction.name,
+      })) || []
+    : [
+        { value: NO_DIRECTION_SENTINEL, label: NO_DIRECTION_LABEL },
+        ...(
+          additionalData.directions?.map((direction) => ({
+            value: direction.id,
+            label: direction.name,
+          })) || []
+        ),
+      ];
 
   const taxRateOptions = [
     { value: "NULL", label: "Без ставки" },
@@ -167,7 +185,11 @@ export default function BulkEditModal({
     })) || []),
   ];
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    if (isSaving) {
+      return;
+    }
+
     const editedFields: Record<string, string | number | null> = {};
 
     if (selectedFields.paymentDate && values.paymentDate) {
@@ -190,7 +212,7 @@ export default function BulkEditModal({
       editedFields.ddsDirectoryId = values.ddsDirectoryId;
     }
 
-    if (selectedFields.directionsId && values.directionsId) {
+    if (selectedFields.directionsId) {
       editedFields.directionsId = values.directionsId;
     }
 
@@ -223,12 +245,14 @@ export default function BulkEditModal({
       return;
     }
 
-    onSave(editedFields);
-    onClose();
+    await onSave(editedFields);
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => !open && !isSaving && onClose()}
+    >
       <DialogContent className="w-[min(96vw,860px)] max-h-[calc(100vh-1rem)] max-w-none overflow-y-auto rounded-[28px] p-4 sm:max-h-[calc(100vh-1.5rem)] sm:p-5 min-[1366px]:p-6">
         <DialogHeader>
           <DialogTitle className="text-xl font-semibold sm:text-2xl">
@@ -330,7 +354,7 @@ export default function BulkEditModal({
               onValueChange={(value) =>
                 handleValueChange("directionsId", value)
               }
-              placeholder="Выберите направление"
+              placeholder="Можно не выбирать"
             />
           </BulkFieldCard>
 
@@ -429,17 +453,18 @@ export default function BulkEditModal({
             type="button"
             variant="outline"
             onClick={onClose}
+            disabled={isSaving}
             className="h-10 rounded-2xl px-5"
           >
             Отмена
           </Button>
           <Button
             type="button"
-            onClick={handleSubmit}
+            onClick={() => void handleSubmit()}
             className="h-10 rounded-2xl px-5"
-            disabled={!hasChanges}
+            disabled={!hasChanges || isSaving}
           >
-            Применить изменения
+            {isSaving ? "Сохранение..." : "Применить изменения"}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -31,7 +31,7 @@ interface TransactionLogMobileCardsProps {
   fieldLabels: Record<FieldNames, string>;
   findAccountInfo: (accountId: string) => string;
   findDDSDirectoryInfo: (ddsDirectoryId: string) => string;
-  findDirectionInfo: (directionsId: string) => string;
+  findDirectionInfo: (directionsId: string | null | undefined) => string;
   findTaxRateInfo: (taxRateId: string | null) => string | number;
   findContractorInfo: (contractorId: string) => string;
   renderEditableCell: (

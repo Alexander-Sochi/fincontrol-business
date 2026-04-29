@@ -9,6 +9,11 @@ import { SelectSearch } from "@/components/ui/select-search";
 import { Form, FormField, FormItem } from "@/components/ui/form";
 import DatePicker from "@/components/DatePicker/DatePicker";
 import { AdditionalDataTransaction } from "@/types/types";
+import {
+  findNoDirectionId,
+  NO_DIRECTION_LABEL,
+  NO_DIRECTION_SENTINEL,
+} from "@/lib/transaction";
 import { cn } from "@/lib/utils";
 
 export type FieldNames =
@@ -100,12 +105,20 @@ const buildSelectOptions = (
         })) || []
       );
     case "directionsId":
-      return (
-        additionalData?.directions?.map((direction) => ({
-          value: direction.id,
-          label: direction.name,
-        })) || []
-      );
+      return findNoDirectionId(additionalData?.directions)
+        ? additionalData?.directions?.map((direction) => ({
+            value: direction.id,
+            label: direction.name,
+          })) || []
+        : [
+            { value: NO_DIRECTION_SENTINEL, label: NO_DIRECTION_LABEL },
+            ...(
+              additionalData?.directions?.map((direction) => ({
+                value: direction.id,
+                label: direction.name,
+              })) || []
+            ),
+          ];
     case "taxRateId":
       return [
         { value: "NULL", label: NULL_OPTION_LABEL },

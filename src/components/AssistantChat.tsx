@@ -367,10 +367,10 @@ export default function AssistantChat() {
       : getViewModeLabel(context.viewMode);
 
   return (
-    <div className="grid gap-4 min-[1366px]:grid-cols-[320px_minmax(0,1fr)] min-[1600px]:grid-cols-[340px_minmax(0,1fr)]">
+    <div className="grid items-start gap-4 xl:gap-5 min-[1450px]:grid-cols-[320px_minmax(0,1fr)] min-[1800px]:grid-cols-[360px_minmax(0,1fr)]">
       <Card className="rounded-[24px] border border-slate-200/80 bg-white/90 shadow-[0_24px_70px_-38px_rgba(15,23,42,0.3)]">
         <CardHeader className="space-y-4 p-5">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge className="rounded-full bg-blue-100 px-2.5 py-1 text-blue-700 hover:bg-blue-100">
               MVP
             </Badge>
@@ -393,56 +393,58 @@ export default function AssistantChat() {
         </CardHeader>
 
         <CardContent className="space-y-5 p-5 pt-0">
-          <div className="space-y-2">
-            <div className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
-              Отчет
-            </div>
-            <Select value={context.type} onValueChange={handleReportChange}>
-              <SelectTrigger className="h-11 rounded-2xl border-slate-200 bg-white">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="profit-and-loss">ОПиУ</SelectItem>
-                <SelectItem value="cash-flow">ДДС</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-2">
-            <div className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
-              {context.type === "profit-and-loss" ? "Метод" : "Формат"}
-            </div>
-            {context.type === "profit-and-loss" ? (
-              <Select
-                value={context.reportMethod}
-                onValueChange={handleProfitAndLossMethodChange}
-              >
+          <div className="grid gap-4 md:grid-cols-2 min-[1450px]:grid-cols-1">
+            <div className="space-y-2">
+              <div className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
+                Отчет
+              </div>
+              <Select value={context.type} onValueChange={handleReportChange}>
                 <SelectTrigger className="h-11 rounded-2xl border-slate-200 bg-white">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="cash">Кассовый метод</SelectItem>
-                  <SelectItem value="accrual">Метод начисления</SelectItem>
-                  <SelectItem value="wildberries">Wildberries</SelectItem>
+                  <SelectItem value="profit-and-loss">ОПиУ</SelectItem>
+                  <SelectItem value="cash-flow">ДДС</SelectItem>
                 </SelectContent>
               </Select>
-            ) : (
-              <Select
-                value={context.viewMode}
-                onValueChange={handleCashFlowViewModeChange}
-              >
-                <SelectTrigger className="h-11 rounded-2xl border-slate-200 bg-white">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="monthly">Месячный режим</SelectItem>
-                  <SelectItem value="quarterly">Квартальный режим</SelectItem>
-                </SelectContent>
-              </Select>
-            )}
+            </div>
+
+            <div className="space-y-2">
+              <div className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
+                {context.type === "profit-and-loss" ? "Метод" : "Формат"}
+              </div>
+              {context.type === "profit-and-loss" ? (
+                <Select
+                  value={context.reportMethod}
+                  onValueChange={handleProfitAndLossMethodChange}
+                >
+                  <SelectTrigger className="h-11 rounded-2xl border-slate-200 bg-white">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="cash">Кассовый метод</SelectItem>
+                    <SelectItem value="accrual">Метод начисления</SelectItem>
+                    <SelectItem value="wildberries">Wildberries</SelectItem>
+                  </SelectContent>
+                </Select>
+              ) : (
+                <Select
+                  value={context.viewMode}
+                  onValueChange={handleCashFlowViewModeChange}
+                >
+                  <SelectTrigger className="h-11 rounded-2xl border-slate-200 bg-white">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="monthly">Месячный режим</SelectItem>
+                    <SelectItem value="quarterly">Квартальный режим</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
+          <div className="grid gap-4 sm:grid-cols-2 min-[1450px]:grid-cols-1">
             <div className="space-y-2">
               <div className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
                 Дата от
@@ -470,8 +472,8 @@ export default function AssistantChat() {
 
           <div className="rounded-[22px] border border-blue-100 bg-blue-50/80 p-4 text-sm text-blue-900">
             <div className="flex items-center gap-2 font-semibold">
-              <CalendarRange className="h-4 w-4" />
-              {getPeriodLabel(context)}
+              <CalendarRange className="h-4 w-4 shrink-0" />
+              <span className="min-w-0 break-words">{getPeriodLabel(context)}</span>
             </div>
             <p className="mt-2 text-sm leading-6 text-blue-800/90">
               {getContextAccentText(context)}
@@ -482,12 +484,12 @@ export default function AssistantChat() {
             <div className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
               Быстрые вопросы
             </div>
-            <div className="flex flex-col gap-2">
+            <div className="grid gap-2 md:grid-cols-2 min-[1450px]:grid-cols-1">
               {quickPrompts.map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
-                  className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-left text-sm text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-900"
+                  className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-left text-sm leading-6 text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-900"
                   onClick={() => setDraft(prompt)}
                 >
                   <span className="flex items-start gap-2">
@@ -511,9 +513,9 @@ export default function AssistantChat() {
         </CardContent>
       </Card>
 
-      <Card className="overflow-hidden rounded-[24px] border border-slate-200/80 bg-white/90 shadow-[0_24px_70px_-38px_rgba(15,23,42,0.3)]">
-        <div className="border-b border-slate-200/70 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.12),transparent_42%),linear-gradient(180deg,rgba(248,250,252,1),rgba(255,255,255,1))] px-5 py-4">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+      <Card className="min-w-0 overflow-hidden rounded-[24px] border border-slate-200/80 bg-white/90 shadow-[0_24px_70px_-38px_rgba(15,23,42,0.3)]">
+        <div className="border-b border-slate-200/70 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.12),transparent_42%),linear-gradient(180deg,rgba(248,250,252,1),rgba(255,255,255,1))] px-4 py-4 sm:px-5">
+          <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between min-[1450px]:items-end">
             <div className="space-y-2">
               <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold text-blue-700">
                 <Sparkles className="h-3.5 w-3.5" />
@@ -529,14 +531,14 @@ export default function AssistantChat() {
               </div>
             </div>
 
-            <div className="rounded-full border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 shadow-sm">
+            <div className="max-w-full rounded-full border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 shadow-sm">
               {secondaryContextValue}
             </div>
           </div>
         </div>
 
-        <ScrollArea className="h-[560px] bg-gradient-to-b from-slate-50 to-white xl:h-[640px] 2xl:h-[700px]">
-          <div className="space-y-4 p-4 md:p-5">
+        <ScrollArea className="h-[50svh] min-h-[360px] bg-gradient-to-b from-slate-50 to-white sm:h-[56svh] sm:min-h-[420px] min-[1450px]:h-[640px] 2xl:h-[700px]">
+          <div className="space-y-4 p-3 sm:p-4 lg:p-5">
             {messages.map((message) => (
               <ChatMessage
                 key={message.id}
@@ -562,17 +564,17 @@ export default function AssistantChat() {
               onChange={(event) => setDraft(event.target.value)}
               onKeyDown={handleDraftKeyDown}
               placeholder={getQuestionPlaceholder(context)}
-              className="min-h-[96px] w-full resize-none rounded-[22px] border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-700 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-blue-300 focus:bg-white focus:ring-2 focus:ring-blue-100"
+              className="min-h-[112px] w-full resize-none rounded-[22px] border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-700 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-blue-300 focus:bg-white focus:ring-2 focus:ring-blue-100 sm:min-h-[104px]"
             />
 
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs leading-5 text-slate-500">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <p className="max-w-2xl text-xs leading-5 text-slate-500">
                 Сейчас AI не видит документы и базу знаний. Это следующий шаг после MVP.
               </p>
 
               <Button
                 type="submit"
-                className="h-11 rounded-2xl bg-slate-900 px-5 text-white hover:bg-slate-800"
+                className="h-11 w-full rounded-2xl bg-slate-900 px-5 text-white hover:bg-slate-800 sm:w-auto"
                 disabled={loading || !draft.trim()}
               >
                 <SendHorizontal className="mr-2 h-4 w-4" />
@@ -585,4 +587,3 @@ export default function AssistantChat() {
     </div>
   );
 }
-

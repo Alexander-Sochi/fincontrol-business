@@ -102,7 +102,7 @@ export default function CostPriceFiltersForm({
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(handleSubmit)}
-        className="grid gap-3 md:grid-cols-2 min-[1366px]:grid-cols-3 min-[1700px]:grid-cols-[repeat(5,minmax(0,1fr))_auto]"
+        className="grid gap-3 md:grid-cols-2 min-[1280px]:grid-cols-3 min-[1700px]:grid-cols-[repeat(5,minmax(0,1fr))_auto]"
       >
         {FIELDS.map((fieldConfig) => (
           <FormField
@@ -126,17 +126,17 @@ export default function CostPriceFiltersForm({
           />
         ))}
 
-        <div className="flex flex-col gap-2 md:flex-row min-[1700px]:w-[154px] min-[1700px]:flex-col min-[1700px]:justify-end">
+        <div className="flex flex-col gap-2 md:col-span-2 md:flex-row min-[1280px]:col-span-3 min-[1700px]:col-span-1 min-[1700px]:w-[154px] min-[1700px]:flex-col min-[1700px]:justify-end">
           <Button
             type="submit"
-            className="h-11 rounded-2xl px-4 text-sm font-medium"
+            className="h-11 rounded-2xl px-4 text-sm font-medium md:flex-1 min-[1700px]:flex-none"
           >
             Применить
           </Button>
           <Button
             type="button"
             variant="outline"
-            className="h-11 rounded-2xl px-4 text-sm font-medium"
+            className="h-11 rounded-2xl px-4 text-sm font-medium md:flex-1 min-[1700px]:flex-none"
             onClick={handleReset}
           >
             Сбросить

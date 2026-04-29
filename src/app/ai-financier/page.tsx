@@ -5,7 +5,7 @@ import { ReportHero, ReportPill } from "@/components/Reports/FintechReportChrome
 
 export default function AIFinancierPage() {
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       <ReportHero
         eyebrow="AI-финансист"
         title="Чат-ассистент для анализа отчетов"

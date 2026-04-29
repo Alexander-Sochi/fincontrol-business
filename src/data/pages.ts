@@ -111,6 +111,11 @@ PAGES_DATA_INPUT.push({
   path: PagesPaths["cost"],
 });
 
+PAGES_DATA_INPUT.push({
+  name: "Самовыкупы",
+  path: PagesPaths["self-purchase"],
+});
+
 export const PAGES_REPORTS = [
   {
     name: "ДДС",

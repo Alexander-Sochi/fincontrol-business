@@ -539,7 +539,7 @@ export default function CostPriceScreen() {
       <div className="space-y-4">
         <section className="overflow-hidden rounded-[24px] border border-slate-200/70 bg-white shadow-[0_30px_90px_-40px_rgba(15,23,42,0.35)]">
           <div className="bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.14),transparent_42%),linear-gradient(180deg,rgba(248,250,252,1),rgba(255,255,255,1))] px-5 py-5 md:px-6">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
               <div className="max-w-3xl">
                 <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold text-blue-700">
                   <Sheet className="h-4 w-4" />
@@ -578,7 +578,7 @@ export default function CostPriceScreen() {
             </div>
           </div>
 
-          <div className="grid gap-3 border-t border-slate-200 bg-slate-50/80 p-3 md:grid-cols-2 min-[1366px]:grid-cols-4">
+          <div className="grid gap-3 border-t border-slate-200 bg-slate-50/80 p-3 md:grid-cols-2 min-[1450px]:grid-cols-4">
             <SummaryCard
               icon={<PackageSearch className="h-5 w-5" />}
               title="В выборке"
@@ -651,7 +651,7 @@ export default function CostPriceScreen() {
           </div>
 
           <div className="border-b border-slate-200/70 bg-[radial-gradient(circle_at_top_right,rgba(59,130,246,0.08),transparent_42%),linear-gradient(180deg,rgba(248,250,252,1),rgba(255,255,255,1))] px-4 py-4">
-            <div className="flex flex-col gap-4 min-[1366px]:flex-row min-[1366px]:items-end min-[1366px]:justify-between">
+            <div className="flex flex-col gap-4 min-[1450px]:flex-row min-[1450px]:items-end min-[1450px]:justify-between">
               <div className="space-y-2">
                 <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-slate-700 shadow-sm">
                   <Sheet className="h-4 w-4 text-blue-600" />
@@ -681,10 +681,10 @@ export default function CostPriceScreen() {
                 ) : null}
               </div>
 
-              <div className="flex flex-wrap gap-2">
+              <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap min-[1450px]:w-auto min-[1450px]:justify-end">
                 <Button
                   variant="secondary"
-                  className="h-10 rounded-2xl px-4 text-sm font-medium shadow-sm"
+                  className="h-10 w-full rounded-2xl px-4 text-sm font-medium shadow-sm sm:w-auto"
                   onClick={() => setIsBulkDialogOpen(true)}
                   disabled={selectedCount === 0}
                 >
@@ -694,7 +694,7 @@ export default function CostPriceScreen() {
 
                 <Button
                   variant="outline"
-                  className="h-10 rounded-2xl px-4 text-sm font-medium shadow-sm"
+                  className="h-10 w-full rounded-2xl px-4 text-sm font-medium shadow-sm sm:w-auto"
                   onClick={handleImportClick}
                   disabled={isImporting}
                 >
@@ -704,7 +704,7 @@ export default function CostPriceScreen() {
 
                 <Button
                   variant="outline"
-                  className="h-10 rounded-2xl px-4 text-sm font-medium shadow-sm"
+                  className="h-10 w-full rounded-2xl px-4 text-sm font-medium shadow-sm sm:w-auto"
                   onClick={handleExportClick}
                 >
                   <Download className="mr-2 h-4 w-4" />
@@ -714,7 +714,7 @@ export default function CostPriceScreen() {
                 {selectedCount > 0 ? (
                   <Button
                     variant="destructive"
-                    className="h-10 rounded-2xl px-4 text-sm font-medium shadow-sm"
+                    className="h-10 w-full rounded-2xl px-4 text-sm font-medium shadow-sm sm:w-auto"
                     onClick={() => {
                       void handleBulkDelete();
                     }}

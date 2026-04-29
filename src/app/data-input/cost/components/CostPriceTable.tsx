@@ -156,6 +156,158 @@ function InlineCostPriceEditor({
   );
 }
 
+function CostPriceField({
+  label,
+  children,
+  wide = false,
+}: {
+  label: string;
+  children: React.ReactNode;
+  wide?: boolean;
+}) {
+  return (
+    <div
+      className={`rounded-[18px] border border-slate-200/80 bg-white/85 p-3 shadow-[0_12px_30px_-24px_rgba(15,23,42,0.35)] ${
+        wide ? "md:col-span-2" : ""
+      }`}
+    >
+      <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+        {label}
+      </div>
+      <div className="min-h-[32px] text-sm font-medium text-slate-800">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function CostPriceMobileCards({
+  data,
+  editingGuid,
+  savingGuid,
+  onSelectionChange,
+  onStartEdit,
+  onCancelEdit,
+  onCommitEdit,
+  onDelete,
+}: {
+  data: CostPriceRow[];
+  editingGuid: string | null;
+  savingGuid: string | null;
+  onSelectionChange: (guid: string, selected: boolean) => void;
+  onStartEdit: (guid: string) => void;
+  onCancelEdit: () => void;
+  onCommitEdit: (guid: string, value: number) => Promise<boolean>;
+  onDelete?: (guid: string) => void;
+}) {
+  return (
+    <div className="space-y-3">
+      {data.map((row) => {
+        const isEditing = editingGuid === row.guid;
+
+        return (
+          <section
+            key={row.guid}
+            className={`rounded-[22px] border p-3.5 shadow-[0_24px_60px_-36px_rgba(15,23,42,0.35)] transition-all ${
+              row.isSelected
+                ? "border-blue-200 bg-blue-50/85"
+                : "border-slate-200/80 bg-white/90"
+            }`}
+          >
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3">
+              <label className="flex items-center gap-3">
+                <Checkbox
+                  checked={row.isSelected}
+                  onCheckedChange={(checked) =>
+                    onSelectionChange(row.guid, Boolean(checked))
+                  }
+                />
+                <span className="text-sm font-semibold text-slate-800">
+                  {row.subjectName || row.wbArticle || "Поставка"}
+                </span>
+              </label>
+
+              {onDelete ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => onDelete(row.guid)}
+                >
+                  <Trash className="h-4 w-4" />
+                </Button>
+              ) : null}
+            </div>
+
+            <div className="grid gap-3 md:grid-cols-2">
+              <CostPriceField label="Дата поставки">
+                {row.deliveryDate
+                  ? formatCostPriceDisplayDate(row.deliveryDate)
+                  : "—"}
+              </CostPriceField>
+
+              <CostPriceField label="Баркод">
+                {row.barcode || "—"}
+              </CostPriceField>
+
+              <CostPriceField label="Артикул WB">
+                {row.wbArticle || "—"}
+              </CostPriceField>
+
+              <CostPriceField label="Бренд">
+                {row.brandName || "—"}
+              </CostPriceField>
+
+              <CostPriceField label="Артикул продавца">
+                {row.sellersArticle || "—"}
+              </CostPriceField>
+
+              <CostPriceField label="Размер">
+                {row.size || "—"}
+              </CostPriceField>
+
+              <CostPriceField label="Номер поставки">
+                {row.deliveryNumber == null ? "—" : String(row.deliveryNumber)}
+              </CostPriceField>
+
+              <CostPriceField label="Наименование товара" wide>
+                {row.subjectName || "—"}
+              </CostPriceField>
+
+              <CostPriceField label="Себестоимость" wide>
+                {isEditing ? (
+                  <InlineCostPriceEditor
+                    initialValue={row.costPriceAmount}
+                    isSaving={savingGuid === row.guid}
+                    onCancel={onCancelEdit}
+                    onCommit={(value) => onCommitEdit(row.guid, value)}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    className="w-full rounded-xl border border-transparent bg-slate-50 px-3 py-3 text-left transition hover:border-blue-200 hover:bg-blue-50"
+                    onClick={() => onStartEdit(row.guid)}
+                  >
+                    {row.costPriceAmount == null ? (
+                      <span className="text-rose-500">
+                        Введите себестоимость
+                      </span>
+                    ) : (
+                      <span className="font-medium text-slate-900">
+                        {formatCurrency(row.costPriceAmount)}
+                      </span>
+                    )}
+                  </button>
+                )}
+              </CostPriceField>
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function CostPriceTable({
   data,
   isLoading,
@@ -260,7 +412,7 @@ export default function CostPriceTable({
       },
       {
         accessorKey: "deliveryNumber",
-        header: "№ Поставки",
+        header: "№ поставки",
         cell: ({ row }) =>
           row.original.deliveryNumber == null
             ? "—"
@@ -366,89 +518,115 @@ export default function CostPriceTable({
   }
 
   return (
-    <Table className="table-fill-height table-natural-width">
-      <TableHeader>
-        {table.getHeaderGroups().map((headerGroup) => (
-          <TableRow key={headerGroup.id} className="border-b border-slate-200">
-            {headerGroup.headers.map((header) => {
-              const isSorted = header.column.getIsSorted();
-              const canSort = header.column.getCanSort();
-
-              return (
-                <TableHead
-                  key={header.id}
-                  onClick={
-                    canSort ? header.column.getToggleSortingHandler() : undefined
-                  }
-                  className={`bg-slate-50 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-500 ${
-                    canSort ? "cursor-pointer select-none" : ""
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <span>
-                      {flexRender(
-                        header.column.columnDef.header,
-                        header.getContext(),
-                      )}
-                    </span>
-                    {canSort ? (
-                      isSorted === "asc" ? (
-                        <ArrowUp className="h-4 w-4 text-blue-600" />
-                      ) : isSorted === "desc" ? (
-                        <ArrowDown className="h-4 w-4 text-blue-600" />
-                      ) : (
-                        <ArrowUpDown className="h-4 w-4 text-slate-400" />
-                      )
-                    ) : null}
-                  </div>
-                </TableHead>
-              );
-            })}
-          </TableRow>
-        ))}
-      </TableHeader>
-
-      <TableBody>
+    <>
+      <div className="min-[1450px]:hidden">
         {isLoading ? (
-          <TableRow>
-            <TableCell
-              colSpan={columns.length}
-              className="h-[320px] bg-white text-center"
-            >
-              <div className="flex items-center justify-center gap-3 text-slate-500">
-                <LoaderCircle className="h-5 w-5 animate-spin" />
-                <span>Загружаем данные...</span>
-              </div>
-            </TableCell>
-          </TableRow>
+          <div className="rounded-[24px] border border-slate-200/80 bg-white/90 p-6 shadow-[0_24px_60px_-36px_rgba(15,23,42,0.35)]">
+            <div className="flex items-center justify-center gap-3 text-slate-500">
+              <LoaderCircle className="h-5 w-5 animate-spin" />
+              <span>Загружаем данные...</span>
+            </div>
+          </div>
         ) : (
-          table.getRowModel().rows.map((row, index) => (
-            <TableRow
-              key={row.id}
-              className={`border-y border-white ${
-                row.original.isSelected
-                  ? "bg-blue-50"
-                  : index % 2 === 0
-                    ? "bg-white"
-                    : "bg-slate-50/80"
-              }`}
-            >
-              {row.getVisibleCells().map((cell, cellIndex) => (
+          <CostPriceMobileCards
+            data={data}
+            editingGuid={editingGuid}
+            savingGuid={savingGuid}
+            onSelectionChange={onSelectionChange}
+            onStartEdit={onStartEdit}
+            onCancelEdit={onCancelEdit}
+            onCommitEdit={onCommitEdit}
+            onDelete={onDelete}
+          />
+        )}
+      </div>
+
+      <div className="hidden min-[1450px]:block">
+        <Table className="table-fill-height table-natural-width w-max min-w-[1120px] text-sm min-[1700px]:min-w-[1260px]">
+          <TableHeader>
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow key={headerGroup.id} className="border-b border-slate-200">
+                {headerGroup.headers.map((header) => {
+                  const isSorted = header.column.getIsSorted();
+                  const canSort = header.column.getCanSort();
+
+                  return (
+                    <TableHead
+                      key={header.id}
+                      onClick={
+                        canSort ? header.column.getToggleSortingHandler() : undefined
+                      }
+                      className={`bg-slate-50 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 min-[1700px]:text-[11px] ${
+                        canSort ? "cursor-pointer select-none" : ""
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <span>
+                          {flexRender(
+                            header.column.columnDef.header,
+                            header.getContext(),
+                          )}
+                        </span>
+                        {canSort ? (
+                          isSorted === "asc" ? (
+                            <ArrowUp className="h-4 w-4 text-blue-600" />
+                          ) : isSorted === "desc" ? (
+                            <ArrowDown className="h-4 w-4 text-blue-600" />
+                          ) : (
+                            <ArrowUpDown className="h-4 w-4 text-slate-400" />
+                          )
+                        ) : null}
+                      </div>
+                    </TableHead>
+                  );
+                })}
+              </TableRow>
+            ))}
+          </TableHeader>
+
+          <TableBody>
+            {isLoading ? (
+              <TableRow>
                 <TableCell
-                  key={cell.id}
-                  className={`${cellIndex === 0 ? "rounded-l-[18px]" : ""} ${
-                    cellIndex === row.getVisibleCells().length - 1
-                      ? "rounded-r-[18px]"
-                      : ""
+                  colSpan={columns.length}
+                  className="h-[320px] bg-white text-center"
+                >
+                  <div className="flex items-center justify-center gap-3 text-slate-500">
+                    <LoaderCircle className="h-5 w-5 animate-spin" />
+                    <span>Загружаем данные...</span>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : (
+              table.getRowModel().rows.map((row, index) => (
+                <TableRow
+                  key={row.id}
+                  className={`border-y border-white ${
+                    row.original.isSelected
+                      ? "bg-blue-50"
+                      : index % 2 === 0
+                        ? "bg-white"
+                        : "bg-slate-50/80"
                   }`}
                 >
-                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                </TableCell>
-              ))}
-            </TableRow>
-          ))
-        )}
-      </TableBody>
-    </Table>
+                  {row.getVisibleCells().map((cell, cellIndex) => (
+                    <TableCell
+                      key={cell.id}
+                      className={`${cellIndex === 0 ? "rounded-l-[18px]" : ""} ${
+                        cellIndex === row.getVisibleCells().length - 1
+                          ? "rounded-r-[18px]"
+                          : ""
+                      }`}
+                    >
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+    </>
   );
 }

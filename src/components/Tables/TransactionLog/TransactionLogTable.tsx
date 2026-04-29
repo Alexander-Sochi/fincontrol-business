@@ -23,6 +23,7 @@ import {
 import Loader from "@/components/LoaderForTables/Loader";
 import { Button } from "@/components/ui/button";
 import { Check, X, ArrowUpDown } from "lucide-react";
+import { getDirectionDisplayName } from "@/lib/transaction";
 import { formatCurrency } from "@/lib/utils";
 import {
   TransactionLogDataModifyState,
@@ -149,13 +150,8 @@ export default function TransactionLogTable({
     );
   };
 
-  const findDirectionInfo = (directionsId: string) => {
-    return (
-      additionalData.directions?.find(
-        (direction) => direction.id === directionsId,
-      )?.name ?? noDataMessage
-    );
-  };
+  const findDirectionInfo = (directionsId: string | null | undefined) =>
+    getDirectionDisplayName(additionalData.directions, directionsId);
 
   const findTaxRateInfo = (taxRateId: string | null) => {
     if (taxRateId === null) return noDataMessage;
@@ -662,7 +658,7 @@ export default function TransactionLogTable({
   }
   return (
     <>
-      <div className="min-[1200px]:hidden">
+      <div className="min-[1450px]:hidden">
         <TransactionLogMobileCards
           rows={rows}
           isLoading={isLoading}
@@ -689,7 +685,7 @@ export default function TransactionLogTable({
         />
       </div>
 
-      <div className="hidden min-[1200px]:block">
+      <div className="hidden min-[1450px]:block">
         <div className="pb-2">
           <Table className="table-fill-height min-w-[1358px] w-max table-auto border-separate text-[11px] [border-spacing:0_8px] min-[1680px]:min-w-[1480px] min-[1680px]:text-sm min-[1680px]:[border-spacing:0_10px]">
           <TableHeader>

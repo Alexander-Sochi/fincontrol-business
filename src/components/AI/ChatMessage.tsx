@@ -168,16 +168,18 @@ export default function ChatMessage({
   const isAssistant = role === "assistant";
 
   return (
-    <div className={cn("flex", isAssistant ? "justify-start" : "justify-end")}>
+    <div className={cn("flex w-full", isAssistant ? "justify-start" : "justify-end")}>
       <div
         className={cn(
-          "flex max-w-3xl items-start gap-3",
-          isAssistant ? "" : "flex-row-reverse",
+          "flex w-full max-w-3xl items-start gap-2.5 sm:gap-3",
+          isAssistant
+            ? "pr-5 sm:pr-10 md:pr-16"
+            : "flex-row-reverse pl-5 sm:pl-10 md:pl-16",
         )}
       >
         <div
           className={cn(
-            "mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl border shadow-sm",
+            "mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border shadow-sm sm:h-9 sm:w-9 sm:rounded-2xl",
             isAssistant
               ? "border-blue-100 bg-blue-50 text-blue-700"
               : "border-slate-800 bg-slate-900 text-white",
@@ -188,7 +190,7 @@ export default function ChatMessage({
 
         <div
           className={cn(
-            "rounded-[22px] border px-4 py-3 text-sm leading-6 shadow-sm",
+            "min-w-0 max-w-full break-words rounded-[20px] border px-3.5 py-3 text-[13px] leading-6 shadow-sm sm:rounded-[22px] sm:px-4 sm:text-sm",
             isAssistant ? "space-y-3" : "whitespace-pre-wrap",
             isAssistant
               ? "border-slate-200 bg-white text-slate-700"

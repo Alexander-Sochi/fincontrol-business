@@ -1,11 +1,14 @@
 import React from "react";
 import {
+  ColumnDef,
   flexRender,
   getCoreRowModel,
-  getSortedRowModel,
   useReactTable,
-  ColumnDef,
 } from "@tanstack/react-table";
+import { Loader2, Trash2 } from "lucide-react";
+
+import Loader from "@/components/LoaderForTables/Loader";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -14,19 +17,28 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import Loader from "@/components/LoaderForTables/Loader";
-import { SelfPurchase } from "@/types/types";
-import { Trash2 } from "lucide-react"; 
-import { Button } from "@/components/ui/button"; 
+import {
+  formatSelfPurchaseDate,
+  formatSelfPurchaseNumber,
+} from "@/lib/selfPurchase";
+import type { SelfPurchase } from "@/types/selfPurchase";
+
 interface SelfBuyoutsTableProps {
   data: SelfPurchase[];
   isLoading: boolean;
-  handleDelete: (srId: string) => void; 
+  handleDelete: (srId: string) => void;
+  deletingSrIds?: ReadonlySet<string>;
 }
+
+type SelfBuyoutsTableMeta = {
+  deletingSrIds: ReadonlySet<string>;
+  handleDelete: (srId: string) => void;
+};
+
 const columns: ColumnDef<SelfPurchase>[] = [
   {
     accessorKey: "srId",
-    header: "SrId",
+    header: "ID заказа",
   },
   {
     accessorKey: "barcode",
@@ -51,100 +63,107 @@ const columns: ColumnDef<SelfPurchase>[] = [
   {
     accessorKey: "saleDt",
     header: "Дата продажи",
-    cell: ({ getValue }) => {
-      const val = getValue<string>();
-      return val ? new Date(val).toLocaleDateString("ru-RU") : "—";
-    },
+    cell: ({ row }) => formatSelfPurchaseDate(row.original.saleDt),
   },
   {
     accessorKey: "reportDate",
-    header: "Дата отчёта",
-    cell: ({ getValue }) => {
-      const val = getValue<string>();
-      return val ? new Date(val).toLocaleDateString("ru-RU") : "—";
-    },
+    header: "Дата отчета",
+    cell: ({ row }) => formatSelfPurchaseDate(row.original.reportDate),
   },
   {
     accessorKey: "priceWithSPP",
     header: "Цена с СПП",
+    cell: ({ row }) => formatSelfPurchaseNumber(row.original.priceWithSPP),
   },
   {
     accessorKey: "priceBeforeSPP",
     header: "Цена до СПП",
+    cell: ({ row }) => formatSelfPurchaseNumber(row.original.priceBeforeSPP),
   },
   {
     accessorKey: "toTransfer",
     header: "К перечислению",
+    cell: ({ row }) => formatSelfPurchaseNumber(row.original.toTransfer),
   },
   {
     accessorKey: "costPrice",
     header: "Себестоимость",
+    cell: ({ row }) => formatSelfPurchaseNumber(row.original.costPrice),
   },
   {
     accessorKey: "acquiring",
     header: "Эквайринг",
+    cell: ({ row }) => formatSelfPurchaseNumber(row.original.acquiring),
   },
-   {
+  {
     accessorKey: "commissionWb",
     header: "Комиссия WB",
-     cell: ({ getValue }) => {
-    const val = getValue<number | string>();
-    const num = typeof val === "string" ? parseFloat(val) : val;
-    return num ? num.toFixed(2) : "—";
-  },
+    cell: ({ row }) =>
+      formatSelfPurchaseNumber(row.original.commissionWb, { fixedTwo: true }),
   },
   {
     accessorKey: "logisticWb",
     header: "Логистика WB",
+    cell: ({ row }) => formatSelfPurchaseNumber(row.original.logisticWb),
   },
-{
-  id: "actions",
-  header: "",
-  cell: ({ row, table }) => {
-    const { handleDelete } = table.options.meta as {
-      handleDelete: (srId: string) => void;
-    };
-    const srId = row.original.srId;
-    return (
-      <Button
-        variant="ghost"
-        size="icon"
-        disabled={!srId}
-        onClick={() => {
-          if (srId) {
-            handleDelete(srId);
-          }
-        }}
-         className="text-gray-900 hover:text-gray-700 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <Trash2 className="h-5 w-5" />
-      </Button>
-    );
+  {
+    id: "actions",
+    header: "",
+    cell: ({ row, table }) => {
+      const meta = table.options.meta as SelfBuyoutsTableMeta;
+      const srId = row.original.srId;
+      const isDeleting = srId ? meta.deletingSrIds.has(srId) : false;
+
+      return (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          disabled={!srId || isDeleting}
+          onClick={() => {
+            if (srId) {
+              meta.handleDelete(srId);
+            }
+          }}
+          className="text-slate-700 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {isDeleting ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Trash2 className="h-4 w-4" />
+          )}
+        </Button>
+      );
+    },
   },
-},
 ];
+
 export const SelfBuyoutsTable: React.FC<SelfBuyoutsTableProps> = ({
   data,
   isLoading,
   handleDelete,
+  deletingSrIds = new Set<string>(),
 }) => {
   const table = useReactTable({
     data,
     columns,
     getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
     meta: {
+      deletingSrIds,
       handleDelete,
     },
   });
 
   return (
-    <Table className="table-fill-height text-sm sm:text-base">
+    <Table className="table-fill-height table-natural-width text-sm">
       <TableHeader>
-        {table.getHeaderGroups().map(headerGroup => (
+        {table.getHeaderGroups().map((headerGroup) => (
           <TableRow key={headerGroup.id}>
-            {headerGroup.headers.map(header => (
-              <TableHead key={header.id}>
+            {headerGroup.headers.map((header) => (
+              <TableHead
+                key={header.id}
+                className={header.id === "actions" ? "min-w-[72px] text-right" : ""}
+              >
                 {header.isPlaceholder
                   ? null
                   : flexRender(
@@ -165,14 +184,17 @@ export const SelfBuyoutsTable: React.FC<SelfBuyoutsTableProps> = ({
             </TableCell>
           </TableRow>
         ) : table.getRowModel().rows?.length ? (
-          table.getRowModel().rows.map((row, i) => (
+          table.getRowModel().rows.map((row, index) => (
             <TableRow
               key={row.id}
               data-state={row.getIsSelected() && "selected"}
-              className={`${i % 2 === 0 ? "bg-slate-50" : "bg-slate-100"} h-[50px]`}
+              className={`h-[52px] ${index % 2 === 0 ? "bg-white" : "bg-slate-50/70"}`}
             >
-              {row.getVisibleCells().map(cell => (
-                <TableCell key={cell.id}>
+              {row.getVisibleCells().map((cell) => (
+                <TableCell
+                  key={cell.id}
+                  className={cell.column.id === "actions" ? "text-right" : ""}
+                >
                   {flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </TableCell>
               ))}

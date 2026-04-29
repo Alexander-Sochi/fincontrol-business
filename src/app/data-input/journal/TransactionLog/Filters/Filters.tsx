@@ -93,13 +93,13 @@ export default function Filters({
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(onSubmit)}
-          className="flex flex-col gap-2 min-[1200px]:flex-row min-[1200px]:flex-wrap min-[1200px]:items-end"
+          className="grid gap-2 sm:grid-cols-2 min-[1450px]:grid-cols-4"
         >
           <FormField
             control={form.control}
             name="searchQuery"
             render={({ field }) => (
-              <FormItem className="w-full min-[1200px]:min-w-[260px] min-[1200px]:flex-[1.2]">
+              <FormItem className="w-full sm:col-span-2 min-[1450px]:col-span-2">
                 <FormLabel className="text-[11px] font-medium text-gray-500">
                   Поиск
                 </FormLabel>
@@ -122,7 +122,7 @@ export default function Filters({
             control={form.control}
             name="accountId"
             render={({ field }) => (
-              <FormItem className="w-full sm:w-[190px]">
+              <FormItem className="w-full">
                 <FormLabel className="text-[11px] font-medium text-gray-500">
                   Счет
                 </FormLabel>
@@ -152,7 +152,7 @@ export default function Filters({
             control={form.control}
             name="ddsDirectoryId"
             render={({ field }) => (
-              <FormItem className="w-full sm:w-[190px]">
+              <FormItem className="w-full">
                 <FormLabel className="text-[11px] font-medium text-gray-500">
                   DDS
                 </FormLabel>
@@ -182,7 +182,7 @@ export default function Filters({
             control={form.control}
             name="typeOfPayment"
             render={({ field }) => (
-              <FormItem className="w-full sm:w-[190px]">
+              <FormItem className="w-full">
                 <FormLabel className="text-[11px] font-medium text-gray-500">
                   Тип
                 </FormLabel>
@@ -207,7 +207,7 @@ export default function Filters({
             )}
           />
 
-          <div className="flex flex-col gap-2 sm:flex-row min-[1200px]:self-end">
+          <div className="flex flex-col gap-2 sm:col-span-2 sm:flex-row min-[1450px]:col-span-4 min-[1450px]:justify-end">
             <Button
               type="submit"
               className="h-[36px] w-full rounded-xl px-4 text-[12px] sm:w-auto"

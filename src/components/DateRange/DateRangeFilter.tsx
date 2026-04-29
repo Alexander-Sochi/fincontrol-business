@@ -139,17 +139,17 @@ export default function DateRangeFilter({
           onSubmit={form.handleSubmit(onSubmit)}
           className="flex flex-col gap-2.5"
         >
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
+          <div className="grid gap-2 sm:grid-cols-2 xl:flex xl:flex-wrap xl:items-end">
             <FormField
               control={form.control}
               name="dateFrom"
               render={({ field }) => (
-                <FormItem className="flex w-full flex-col sm:w-auto">
+                <FormItem className="flex w-full flex-col">
                   <FormLabel className="text-[11px] font-medium text-gray-500">
                     С
                   </FormLabel>
                   <DatePicker
-                    buttonClassName="h-[36px] rounded-xl px-3 text-[12px] sm:w-[152px]"
+                    buttonClassName="h-[36px] w-full rounded-xl px-3 text-[12px] min-[1450px]:w-[152px]"
                     field={{
                       ...field,
                       onChange: (date) => {
@@ -166,12 +166,12 @@ export default function DateRangeFilter({
               control={form.control}
               name="dateTo"
               render={({ field }) => (
-                <FormItem className="flex w-full flex-col sm:w-auto">
+                <FormItem className="flex w-full flex-col">
                   <FormLabel className="text-[11px] font-medium text-gray-500">
                     По
                   </FormLabel>
                   <DatePicker
-                    buttonClassName="h-[36px] rounded-xl px-3 text-[12px] sm:w-[152px]"
+                    buttonClassName="h-[36px] w-full rounded-xl px-3 text-[12px] min-[1450px]:w-[152px]"
                     field={{
                       ...field,
                       onChange: (date) => {
@@ -186,7 +186,7 @@ export default function DateRangeFilter({
 
             <Button
               type="submit"
-              className="h-[36px] w-full rounded-xl px-4 text-[12px] sm:w-auto"
+              className="h-[36px] w-full rounded-xl px-4 text-[12px] xl:w-auto"
               disabled={hasError}
             >
               Применить
@@ -195,7 +195,7 @@ export default function DateRangeFilter({
             <Button
               type="button"
               variant="outline"
-              className="h-[36px] w-full rounded-xl px-4 text-[12px] sm:w-auto"
+              className="h-[36px] w-full rounded-xl px-4 text-[12px] xl:w-auto"
               onClick={handleClear}
             >
               Сбросить

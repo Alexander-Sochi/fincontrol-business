@@ -14,12 +14,17 @@ import {
   AdditionalDataTransaction,
 } from "@/types/types";
 import {
+  createTransactions,
+  deleteTransactions,
   fetchTransactionData,
   fetchAdditionalDataTransactions,
-  sendTransactionData,
   fetchTransactionDataWithDate,
+  getDirectionDisplayName,
   importTransactionExcel,
   importTransactionTxt,
+  prepareTransactionPayload,
+  resolveDirectionIdForSave,
+  updateTransactions,
 } from "@/lib/transaction";
 import { Card } from "@/components/ui/card";
 import Filters from "../TransactionLog/Filters/Filters";
@@ -59,7 +64,6 @@ import {
   FileSpreadsheet,
   FileText,
   Trash2,
-  Save,
   Layers,
   Paperclip,
   ArrowDownRight,
@@ -88,15 +92,12 @@ const UI = {
   incoming:
     "\u041f\u043e\u0441\u0442\u0443\u043f\u043b\u0435\u043d\u0438\u044f",
   outgoing: "\u0421\u043f\u0438\u0441\u0430\u043d\u0438\u044f",
-  unsaved: "\u041d\u0435\u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u043e",
-  draftChanges:
-    "\u041d\u0435\u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u043d\u044b\u0445 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u0439",
   operationsSection:
     "\u041e\u043f\u0435\u0440\u0430\u0446\u0438\u0438 \u0438 \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u044f",
   actionsTitle:
     "\u0411\u044b\u0441\u0442\u0440\u044b\u0435 \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u044f",
   operationsHint:
-    "\u0414\u0432\u043e\u0439\u043d\u043e\u0439 \u043a\u043b\u0438\u043a \u043f\u043e \u0441\u0442\u0440\u043e\u043a\u0435 \u0438\u043b\u0438 \u0442\u0430\u043f \u043f\u043e \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0435 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u043c\u043e\u0434\u0430\u043b\u044c\u043d\u043e\u0435 \u0440\u0435\u0434\u0430\u043a\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u0435.",
+    "\u0414\u0432\u043e\u0439\u043d\u043e\u0439 \u043a\u043b\u0438\u043a \u043f\u043e \u0441\u0442\u0440\u043e\u043a\u0435 \u0438\u043b\u0438 \u0442\u0430\u043f \u043f\u043e \u043a\u0430\u0440\u0442\u043e\u0447\u043a\u0435 \u043e\u0442\u043a\u0440\u044b\u0432\u0430\u0435\u0442 \u043c\u043e\u0434\u0430\u043b\u043a\u0443, \u0430 \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u0438\u0435 \u043f\u0440\u0438\u043c\u0435\u043d\u044f\u0435\u0442\u0441\u044f \u0441\u0440\u0430\u0437\u0443.",
   filtersTitle: "\u0424\u0438\u043b\u044c\u0442\u0440\u044b",
   filtersPrefix: "\u0410\u043a\u0442\u0438\u0432\u043d\u043e: ",
   tableSurface:
@@ -138,6 +139,16 @@ const escapeCsvValue = (value: string | number | null | undefined) => {
   return /[",;\n]/.test(normalized) ? `"${escaped}"` : escaped;
 };
 
+const mapTransactionRows = (
+  rows: TransactionLogData[],
+): TransactionLogDataModifyState[] =>
+  rows.map((transaction) => ({
+    ...transaction,
+    isEditing: false,
+    isSelected: false,
+    status: statusData.unchanged,
+  }));
+
 export default function TransactionLog() {
   const [data, setData] = useState<TransactionLogDataModifyState[]>([]);
   const [additionalData, setAdditionalData] = useState<
@@ -156,7 +167,7 @@ export default function TransactionLog() {
     searchQuery: null,
   });
   const [isLoading, setLoading] = useState(true);
-  const [isChanged, setChanged] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isBulkEditOpen, setIsBulkEditOpen] = useState(false);
   const [editingTransactionId, setEditingTransactionId] = useState<string | null>(
@@ -164,42 +175,44 @@ export default function TransactionLog() {
   );
   const selectedIds = data.filter((d) => d.isSelected).map((d) => d.id);
   const selectedCount = selectedIds.length;
+  const selectedTransactions = data.filter(
+    (item) => item.isSelected && !item.isDeleted,
+  );
+  const isBusy = isLoading || isSaving;
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const txtFileInputRef = useRef<HTMLInputElement>(null);
 
+  const loadJournalData = useCallback(async () => {
+    try {
+      setLoading(true);
+
+      const resultData =
+        dateRange.dateFrom && dateRange.dateTo
+          ? await fetchTransactionDataWithDate(
+              dateRange.dateFrom,
+              dateRange.dateTo,
+            )
+          : await fetchTransactionData();
+
+      setData(mapTransactionRows(resultData));
+      setAdditionalData(await fetchAdditionalDataTransactions());
+    } catch (error) {
+      console.error("TransactionLog fetchData error:", error);
+    } finally {
+      setLoading(false);
+    }
+  }, [dateRange.dateFrom, dateRange.dateTo]);
+
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setLoading(true);
+    void loadJournalData();
+  }, [loadJournalData]);
 
-        const resultData =
-          dateRange.dateFrom && dateRange.dateTo
-            ? await fetchTransactionDataWithDate(
-                dateRange.dateFrom,
-                dateRange.dateTo,
-              )
-            : await fetchTransactionData();
-
-        setData(
-          resultData.map((t: TransactionLogData) => ({
-            ...t,
-            isEditing: false,
-            isSelected: false,
-            status: statusData.unchanged,
-          })),
-        );
-
-        setAdditionalData(await fetchAdditionalDataTransactions());
-      } catch (error) {
-        console.error("TransactionLog fetchData error:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchData();
-  }, [dateRange]);
+  const resolveDirectionId = useCallback(
+    (directionId: string | null | undefined) =>
+      resolveDirectionIdForSave(directionId, additionalData.directions),
+    [additionalData.directions],
+  );
   const handleImportClick = () => fileInputRef.current?.click();
 
   const handleTxtImportClick = () => txtFileInputRef.current?.click();
@@ -210,18 +223,7 @@ export default function TransactionLog() {
 
     try {
       await importTransactionExcel(file);
-      const refreshed = await fetchTransactionData();
-
-      setData(
-        refreshed.map((t: TransactionLogData) => ({
-          ...t,
-          isEditing: false,
-          isSelected: false,
-          status: statusData.unchanged,
-        })),
-      );
-
-      setChanged(false);
+      await loadJournalData();
     } catch {
       toast.error("\u041e\u0448\u0438\u0431\u043a\u0430 \u0438\u043c\u043f\u043e\u0440\u0442\u0430 Excel");
     } finally {
@@ -244,18 +246,7 @@ export default function TransactionLog() {
         return;
       }
 
-      const refreshed = await fetchTransactionData();
-
-      setData(
-        refreshed.map((t: TransactionLogData) => ({
-          ...t,
-          isEditing: false,
-          isSelected: false,
-          status: statusData.unchanged,
-        })),
-      );
-
-      setChanged(false);
+      await loadJournalData();
     } catch (error) {
       console.error("handleTxtFileChange error:", error);
     } finally {
@@ -302,10 +293,10 @@ export default function TransactionLog() {
 
           const ddsName = matchedDds?.name ?? NO_DATA_LABEL;
 
-          const directionName =
-            additionalData.directions?.find(
-              (direction) => direction.id === item.directionsId,
-            )?.name ?? NO_DATA_LABEL;
+          const directionName = getDirectionDisplayName(
+            additionalData.directions,
+            item.directionsId,
+          );
 
           const taxRateValue =
             additionalData.taxRate?.find((tax) => tax.id === item.taxRateId)
@@ -403,11 +394,6 @@ export default function TransactionLog() {
     [dateRange.dateFrom, dateRange.dateTo],
   );
 
-  const dirtyCount = useMemo(
-    () => data.filter((item) => item.status !== statusData.unchanged).length,
-    [data],
-  );
-
   const editingTransaction = useMemo(
     () =>
       editingTransactionId
@@ -463,9 +449,7 @@ export default function TransactionLog() {
         additionalData.ddsDirectory?.find((dds) => dds.id === item.ddsDirectoryId)
           ?.name ?? "",
       "\u041d\u0430\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u0438\u0435":
-        additionalData.directions?.find(
-          (direction) => direction.id === item.directionsId,
-        )?.name ?? "",
+        getDirectionDisplayName(additionalData.directions, item.directionsId),
       "\u041f\u0435\u0440\u0438\u043e\u0434 \u041e\u041f\u0438\u0423": formatExportDate(item.periodOpu),
       "\u0421\u0443\u043c\u043c\u0430": item.paymentAmount ?? "",
       "\u041d\u0430\u043b\u043e\u0433\u043e\u0432\u0430\u044f \u0441\u0442\u0430\u0432\u043a\u0430":
@@ -514,147 +498,210 @@ export default function TransactionLog() {
     URL.revokeObjectURL(url);
   };
 
-  const handleSubmit = async () => {
-    try {
-      setLoading(true);
-      const result = await sendTransactionData(data, setData);
+  const handleAddNew = useCallback(() => undefined, []);
 
-      if (result === "error") {
-        setChanged(true);
+  const handleCreateTransaction = useCallback(
+    async (createdFields: Record<string, string | number | null>) => {
+      const paymentDate =
+        typeof createdFields.paymentDate === "string"
+          ? createdFields.paymentDate
+          : null;
+      const accountId =
+        typeof createdFields.accountId === "string"
+          ? createdFields.accountId
+          : "";
+      const ddsDirectoryId =
+        typeof createdFields.ddsDirectoryId === "string"
+          ? createdFields.ddsDirectoryId
+          : "";
+
+      if (!paymentDate || !accountId || !ddsDirectoryId) {
         return;
       }
 
-      setChanged(false);
-    } finally {
-      setLoading(false);
-    }
-  };
-  const handleAddNew = useCallback(
-    (newItem: Partial<TransactionLogDataModifyState>) => {
-      const tempId = crypto.randomUUID();
+      try {
+        setIsSaving(true);
 
-      setData((prev) => [
-        {
-          id: tempId,
-          ...newItem,
-          isDeleted: false,
-          isEditing: false,
-          isSelected: false,
-          status: statusData.added,
-        } as TransactionLogDataModifyState,
-        ...prev,
-      ]);
+        const directionsId = await resolveDirectionId(
+          typeof createdFields.directionsId === "string"
+            ? createdFields.directionsId
+            : null,
+        );
 
-      setChanged(true);
+        const payload = prepareTransactionPayload(
+          {
+            paymentDate,
+            accountId,
+            ddsDirectoryId,
+            directionsId,
+            periodOpu:
+              typeof createdFields.periodOpu === "string"
+                ? createdFields.periodOpu
+                : null,
+            paymentAmount: Number(createdFields.paymentAmount ?? 0),
+            taxRateId:
+              typeof createdFields.taxRateId === "string"
+                ? createdFields.taxRateId
+                : null,
+            contractorsId:
+              typeof createdFields.contractorsId === "string"
+                ? createdFields.contractorsId
+                : null,
+            whatPayingFor:
+              typeof createdFields.whatPayingFor === "string"
+                ? createdFields.whatPayingFor
+                : null,
+            comment:
+              typeof createdFields.comment === "string"
+                ? createdFields.comment
+                : null,
+            isDeleted: false,
+          },
+          { forceNewId: true },
+        );
+
+        await createTransactions([payload]);
+        await loadJournalData();
+        setIsCreateModalOpen(false);
+      } catch (error) {
+        console.error("handleCreateTransaction error:", error);
+      } finally {
+        setIsSaving(false);
+      }
     },
-    [],
-  );
-
-  const handleCreateTransaction = useCallback(
-    (createdFields: Record<string, string | number | null>) => {
-      handleAddNew(createdFields as Partial<TransactionLogDataModifyState>);
-      setIsCreateModalOpen(false);
-      toast.success("Новая запись добавлена в черновик журнала");
-    },
-    [handleAddNew],
+    [loadJournalData, resolveDirectionId],
   );
 
   const handleOpenCreateModal = useCallback(() => {
-    if (isLoading) {
+    if (isBusy) {
       return;
     }
 
     setIsCreateModalOpen(true);
-  }, [isLoading]);
+  }, [isBusy]);
 
   const handleBulkDelete = async () => {
     if (!selectedIds.length) return;
 
     try {
-      setLoading(true);
-
-      const res = await fetch("/api/transaction", {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(selectedIds),
-      });
-
-      if (!res.ok) {
-        throw new Error("\u041e\u0448\u0438\u0431\u043a\u0430 \u0443\u0434\u0430\u043b\u0435\u043d\u0438\u044f");
-      }
-
-      // Remove deleted rows from state
-      setData((prev) => prev.filter((item) => !item.isSelected));
-
-      toast.success(`\u0423\u0434\u0430\u043b\u0435\u043d\u043e \u0437\u0430\u043f\u0438\u0441\u0435\u0439: ${selectedIds.length}`);
-    } catch {
-      toast.error("\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0443\u0434\u0430\u043b\u0438\u0442\u044c \u0437\u0430\u043f\u0438\u0441\u0438");
+      setIsSaving(true);
+      await deleteTransactions(selectedIds);
+      await loadJournalData();
+    } catch (error) {
+      console.error("handleBulkDelete error:", error);
     } finally {
-      setLoading(false);
+      setIsSaving(false);
     }
   };
 
   const handleOpenEditModal = useCallback(
     (id: string) => {
-      if (isLoading) {
+      if (isBusy) {
         return;
       }
 
       setEditingTransactionId(id);
     },
-    [isLoading],
+    [isBusy],
   );
 
   const handleSaveEditedTransaction = useCallback(
-    (id: string, editedFields: Record<string, string | number | null>) => {
-      setData((prev) =>
-        prev.map((item) =>
-          item.id === id
-            ? {
-                ...item,
-                ...editedFields,
-                status:
-                  item.status === statusData.unchanged
-                    ? statusData.edited
-                    : item.status,
-              }
-            : item,
-        ),
-      );
+    async (id: string, editedFields: Record<string, string | number | null>) => {
+      const currentTransaction = data.find((item) => item.id === id);
 
-      setChanged(true);
-      setEditingTransactionId(null);
-      toast.success("\u0418\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u044f \u0437\u0430\u043f\u0438\u0441\u0438 \u0441\u043e\u0445\u0440\u0430\u043d\u0435\u043d\u044b \u0432 \u0447\u0435\u0440\u043d\u043e\u0432\u0438\u043a");
+      if (!currentTransaction) {
+        return;
+      }
+
+      try {
+        setIsSaving(true);
+
+        const nextDirectionValue = Object.prototype.hasOwnProperty.call(
+          editedFields,
+          "directionsId",
+        )
+          ? typeof editedFields.directionsId === "string"
+            ? editedFields.directionsId
+            : null
+          : currentTransaction.directionsId;
+        const directionsId =
+          nextDirectionValue?.trim().length
+            ? nextDirectionValue
+            : await resolveDirectionId(nextDirectionValue);
+
+        const payload = prepareTransactionPayload({
+          ...currentTransaction,
+          ...editedFields,
+          directionsId,
+          paymentAmount: Number(
+            editedFields.paymentAmount ?? currentTransaction.paymentAmount,
+          ),
+        });
+
+        await updateTransactions([payload]);
+        await loadJournalData();
+        setEditingTransactionId(null);
+      } catch (error) {
+        console.error("handleSaveEditedTransaction error:", error);
+      } finally {
+        setIsSaving(false);
+      }
     },
-    [],
+    [data, loadJournalData, resolveDirectionId],
   );
 
   const handleBulkEditSave = useCallback(
-    (editedFields: Record<string, string | number | null>) => {
-      setData((prev) =>
-        prev.map((item) => {
-          if (!item.isSelected || item.isDeleted) {
-            return item;
-          }
+    async (editedFields: Record<string, string | number | null>) => {
+      if (!selectedTransactions.length) {
+        return;
+      }
 
-          return {
+      try {
+        setIsSaving(true);
+
+        const hasExplicitDirectionChange = Object.prototype.hasOwnProperty.call(
+          editedFields,
+          "directionsId",
+        );
+        const sharedResolvedDirectionId = hasExplicitDirectionChange
+          ? await resolveDirectionId(
+              typeof editedFields.directionsId === "string"
+                ? editedFields.directionsId
+                : null,
+            )
+          : null;
+        const needsFallbackDirection =
+          !hasExplicitDirectionChange &&
+          selectedTransactions.some((item) => !item.directionsId?.trim());
+        const fallbackDirectionId = needsFallbackDirection
+          ? await resolveDirectionId(null)
+          : null;
+
+        const payload = selectedTransactions.map((item) =>
+          prepareTransactionPayload({
             ...item,
             ...editedFields,
-            status:
-              item.status === statusData.unchanged
-                ? statusData.edited
-                : item.status,
-          };
-        }),
-      );
+            directionsId:
+              sharedResolvedDirectionId ??
+              (item.directionsId?.trim()
+                ? item.directionsId
+                : fallbackDirectionId ?? ""),
+            paymentAmount: Number(
+              editedFields.paymentAmount ?? item.paymentAmount,
+            ),
+          }),
+        );
 
-      setChanged(true);
-      setIsBulkEditOpen(false);
-      toast.success(`\u0418\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u044f \u043f\u0440\u0438\u043c\u0435\u043d\u0435\u043d\u044b: ${selectedIds.length}`);
+        await updateTransactions(payload);
+        await loadJournalData();
+        setIsBulkEditOpen(false);
+      } catch (error) {
+        console.error("handleBulkEditSave error:", error);
+      } finally {
+        setIsSaving(false);
+      }
     },
-    [selectedIds.length],
+    [loadJournalData, resolveDirectionId, selectedTransactions],
   );
 
   return (
@@ -668,7 +715,7 @@ export default function TransactionLog() {
               <div className="absolute bottom-0 left-1/3 h-44 w-44 rounded-full bg-blue-400/10 blur-3xl" />
             </div>
 
-            <div className="relative flex flex-col gap-2.5 min-[1366px]:flex-row min-[1366px]:items-end min-[1366px]:justify-between min-[1450px]:gap-3">
+            <div className="relative flex flex-col gap-2.5 min-[1450px]:flex-row min-[1450px]:items-end min-[1450px]:justify-between min-[1450px]:gap-3">
               <div className="max-w-3xl">
                 <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/20 bg-slate-900/10 px-2 py-1 text-[10px] font-medium text-white/95 backdrop-blur">
                   <Layers className="h-4 w-4" />
@@ -698,18 +745,11 @@ export default function TransactionLog() {
                   }
                   accent={hasActiveFilters ? "blue" : "white"}
                 />
-                {dirtyCount > 0 && (
-                  <JournalPill
-                    icon={<CircleAlert className="h-4 w-4" />}
-                    label={`${dirtyCount} ${UI.draftChanges}`}
-                    accent="amber"
-                  />
-                )}
               </div>
             </div>
           </div>
 
-          <div className="grid gap-2 border-t border-slate-200/70 bg-slate-50/80 p-1.5 md:grid-cols-2 min-[1366px]:grid-cols-4 min-[1450px]:p-2.5">
+          <div className="grid gap-2 border-t border-slate-200/70 bg-slate-50/80 p-1.5 md:grid-cols-2 min-[1450px]:grid-cols-4 min-[1450px]:p-2.5">
             <JournalMetricCard
               label={UI.filteredOperations}
               value={String(filteredData.length)}
@@ -720,11 +760,7 @@ export default function TransactionLog() {
             <JournalMetricCard
               label={UI.selectedOperations}
               value={String(selectedCount)}
-              description={
-                dirtyCount
-                  ? `${dirtyCount} ${UI.unsaved.toLowerCase()}`
-                  : UI.tableSurface
-              }
+              description={UI.tableSurface}
               icon={<CircleAlert className="h-5 w-5" />}
               tone={selectedCount > 0 ? "blue" : "slate"}
             />
@@ -791,7 +827,7 @@ export default function TransactionLog() {
           </div>
 
           <div className="border-b border-slate-200/70 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.1),transparent_42%),linear-gradient(180deg,rgba(248,250,252,1),rgba(255,255,255,1))] px-2 py-2.5 md:px-2.5 min-[1450px]:px-4">
-            <div className="mb-2.5 flex flex-col gap-2 min-[1366px]:flex-row min-[1366px]:items-end min-[1366px]:justify-between min-[1450px]:mb-3 min-[1450px]:gap-2.5">
+            <div className="mb-2.5 flex flex-col gap-2 min-[1450px]:flex-row min-[1450px]:items-end min-[1450px]:justify-between min-[1450px]:mb-3 min-[1450px]:gap-2.5">
               <div className="space-y-3">
                 <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700">
                   <Layers className="h-4 w-4" />
@@ -819,13 +855,14 @@ export default function TransactionLog() {
                 )}
               </div>
 
-              <div className="flex flex-wrap justify-between gap-1.5">
+              <div className="flex w-full flex-col gap-2 min-[1450px]:w-auto min-[1450px]:items-end">
                 {/* Left group */}
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap">
                   {/* Add entry */}
                   <Button
-                    className="h-[36px] rounded-xl px-3 text-[12px] font-medium shadow-sm"
+                    className="h-[36px] w-full rounded-xl px-3 text-[12px] font-medium shadow-sm sm:w-auto"
                     onClick={handleOpenCreateModal}
+                    disabled={isBusy}
                   >
                     <Plus className="mr-2 h-4 w-4" />
                     {"\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0437\u0430\u043f\u0438\u0441\u044c"}
@@ -834,9 +871,9 @@ export default function TransactionLog() {
                   {/* Bulk edit */}
                   <Button
                     variant="secondary"
-                    className="h-[36px] rounded-xl px-3 text-[12px] font-medium shadow-sm"
+                    className="h-[36px] w-full rounded-xl px-3 text-[12px] font-medium shadow-sm sm:w-auto"
                     onClick={() => setIsBulkEditOpen(true)}
-                    disabled={!data.some((item) => item.isSelected)}
+                    disabled={!data.some((item) => item.isSelected) || isBusy}
                   >
                     <Layers className="mr-2 h-4 w-4" />
                     {"\u0413\u0440\u0443\u043f\u043f\u043e\u0432\u043e\u0435 \u0440\u0435\u0434\u0430\u043a\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u0435"}
@@ -847,7 +884,8 @@ export default function TransactionLog() {
                     <PopoverTrigger asChild>
                       <Button
                         variant="outline"
-                        className="h-[36px] rounded-xl px-3 text-[12px] font-medium shadow-sm"
+                        className="h-[36px] w-full rounded-xl px-3 text-[12px] font-medium shadow-sm sm:w-auto"
+                        disabled={isBusy}
                       >
                         <Paperclip className="mr-2 h-4 w-4" />
                         {"\u0418\u043c\u043f\u043e\u0440\u0442 / \u042d\u043a\u0441\u043f\u043e\u0440\u0442"}
@@ -860,6 +898,7 @@ export default function TransactionLog() {
                         variant="outline"
                         className="h-[38px] w-full justify-start gap-3 rounded-xl border-dashed text-[12px]"
                         onClick={handleTxtImportClick}
+                        disabled={isBusy}
                       >
                         <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-100">
                           <FileText className="h-4 w-4 text-blue-600" />
@@ -880,6 +919,7 @@ export default function TransactionLog() {
                         variant="outline"
                         className="h-[36px] w-full justify-start gap-3 rounded-xl text-[12px]"
                         onClick={handleImportClick}
+                        disabled={isBusy}
                       >
                         <FileSpreadsheet className="h-4 w-4 text-green-600" />
                         {"\u0418\u043c\u043f\u043e\u0440\u0442 Excel"}
@@ -900,28 +940,19 @@ export default function TransactionLog() {
                 </div>
 
                 {/* Right group */}
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap min-[1450px]:justify-end">
                   {/* Delete */}
                   {selectedCount > 0 && (
                     <Button
                       variant="destructive"
-                      className="h-[36px] rounded-xl px-3 text-[12px] font-medium shadow-sm"
+                      className="h-[36px] w-full rounded-xl px-3 text-[12px] font-medium shadow-sm sm:w-auto"
                       onClick={handleBulkDelete}
+                      disabled={isBusy}
                     >
                       <Trash2 className="mr-2 h-4 w-4" />
                       {"\u0423\u0434\u0430\u043b\u0438\u0442\u044c"} ({selectedCount})
                     </Button>
                   )}
-
-                  {/* Save */}
-                  <Button
-                    disabled={!isChanged}
-                    onClick={handleSubmit}
-                    className="h-[36px] rounded-xl px-3 text-[12px] font-semibold shadow-md"
-                  >
-                    <Save className="mr-2 h-4 w-4" />
-                    {"\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u044f"}
-                  </Button>
                 </div>
               </div>
             </div>
@@ -957,6 +988,7 @@ export default function TransactionLog() {
           onClose={() => setIsBulkEditOpen(false)}
           onSave={handleBulkEditSave}
           additionalData={additionalData}
+          isSaving={isSaving}
         />
       ) : null}
       {isCreateModalOpen ? (
@@ -965,6 +997,7 @@ export default function TransactionLog() {
           mode="create"
           transaction={null}
           additionalData={additionalData}
+          isSaving={isSaving}
           onClose={() => setIsCreateModalOpen(false)}
           onCreate={handleCreateTransaction}
         />
@@ -975,6 +1008,7 @@ export default function TransactionLog() {
           isOpen={Boolean(editingTransaction)}
           transaction={editingTransaction}
           additionalData={additionalData}
+          isSaving={isSaving}
           onClose={() => setEditingTransactionId(null)}
           onSave={handleSaveEditedTransaction}
         />

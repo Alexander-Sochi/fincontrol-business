@@ -8,15 +8,22 @@ import {
 import { toast } from "sonner";
 import { Guid } from "guid-typescript";
 import { statusData } from "@/app/data-input/journal/TransactionLog/TransactionLog";
+import { fetchDirections, saveDirections } from "./directions";
 
 const TOAST_IDS = {
   fetchTransactionData: "fetch-transaction-data",
   fetchTransactionDataWithDate: "fetch-transaction-data-with-date",
   fetchAdditionalDataTransactions: "fetch-additional-data-transactions",
   sendTransactionData: "send-transaction-data",
+  createTransactions: "create-transactions",
+  updateTransactions: "update-transactions",
+  deleteTransactions: "delete-transactions",
   importTransactionExcel: "transaction-import-excel",
   importTransactionTxt: "transaction-import-txt",
 } as const;
+
+export const NO_DIRECTION_LABEL = "Без направления";
+export const NO_DIRECTION_SENTINEL = "__NO_DIRECTION__";
 
 const flattenDDSDirectory = (arr: TreeItemData[]): TreeItemData[] => {
   const result: TreeItemData[] = [];
@@ -62,45 +69,125 @@ const flattenDirections = (arr: DirectionItemData[]): DirectionItemData[] => {
   return result;
 };
 
+const normalizeDirectionName = (value: string) =>
+  value.trim().toLocaleLowerCase("ru-RU");
+
+export const findNoDirectionId = (
+  directions: DirectionItemData[] = [],
+): string | null =>
+  directions.find(
+    (direction) =>
+      !direction.isDeleted &&
+      normalizeDirectionName(direction.name) ===
+        normalizeDirectionName(NO_DIRECTION_LABEL),
+  )?.id ?? null;
+
+export const getDirectionDisplayName = (
+  directions: DirectionItemData[] | undefined,
+  directionsId: string | null | undefined,
+) => {
+  if (!directionsId?.trim()) {
+    return NO_DIRECTION_LABEL;
+  }
+
+  return (
+    directions?.find((direction) => direction.id === directionsId)?.name ??
+    NO_DIRECTION_LABEL
+  );
+};
+
+const createNoDirectionItem = (): DirectionItemData => ({
+  id: Guid.create().toString(),
+  name: NO_DIRECTION_LABEL,
+  isGroup: true,
+  isDeleted: false,
+  children: [],
+});
+
+export const ensureNoDirectionId = async (): Promise<string | null> => {
+  const directionsTree = await fetchDirections();
+
+  if (!directionsTree) {
+    return null;
+  }
+
+  const existingId = findNoDirectionId(flattenDirections(directionsTree));
+
+  if (existingId) {
+    return existingId;
+  }
+
+  const nextDirections = [...directionsTree, createNoDirectionItem()];
+  const isSaved = await saveDirections(nextDirections, directionsTree.length === 0);
+
+  if (!isSaved) {
+    return null;
+  }
+
+  return findNoDirectionId(flattenDirections(nextDirections));
+};
+
+export const resolveDirectionIdForSave = async (
+  directionsId: string | null | undefined,
+  directions: DirectionItemData[] | undefined,
+): Promise<string> => {
+  const normalizedValue = directionsId?.trim() ?? "";
+
+  if (
+    normalizedValue.length > 0 &&
+    normalizedValue !== NO_DIRECTION_SENTINEL
+  ) {
+    return normalizedValue;
+  }
+
+  return (
+    findNoDirectionId(directions) ??
+    (await ensureNoDirectionId()) ??
+    ""
+  );
+};
+
+type TransactionPayloadInput = Partial<TransactionLogDataModifyState> & {
+  paymentDate: string;
+  accountId: string;
+  ddsDirectoryId: string;
+  paymentAmount: number | string;
+};
+
+export const prepareTransactionPayload = (
+  transaction: TransactionPayloadInput,
+  options?: { forceNewId?: boolean },
+): TransactionLogData => {
+  const forceNewId = options?.forceNewId ?? false;
+  const nextId =
+    forceNewId || !transaction.id
+      ? Guid.create().toString()
+      : transaction.id;
+
+  return {
+    id: nextId,
+    paymentDate: transaction.paymentDate,
+    accountId: transaction.accountId,
+    periodOpu: transaction.periodOpu ?? null,
+    ddsDirectoryId: transaction.ddsDirectoryId,
+    paymentAmount: Number(transaction.paymentAmount ?? 0),
+    directionsId: transaction.directionsId ?? "",
+    taxRateId: transaction.taxRateId ?? null,
+    contractorsId: transaction.contractorsId ?? null,
+    whatPayingFor: transaction.whatPayingFor?.trim()
+      ? transaction.whatPayingFor.trim()
+      : null,
+    comment: transaction.comment?.trim() ? transaction.comment : null,
+    isDeleted: transaction.isDeleted ?? false,
+  };
+};
+
 const callbackDeleteKeys = (
   transaction: TransactionLogDataModifyState
 ): TransactionLogData => {
-  const {
-    id,
-    paymentDate,
-    accountId,
-    periodOpu,
-    ddsDirectoryId,
-    paymentAmount,
-    directionsId,
-    taxRateId,
-    contractorsId,
-    whatPayingFor,
-    comment,
-    isDeleted,
-    status,
-  } = transaction;
-
-  let sendId = id;
-
-  if (status === statusData.added) {
-    sendId = Guid.create().toString();
-  }
-
-  return {
-    id: sendId,
-    paymentDate,
-    accountId,
-    periodOpu,
-    ddsDirectoryId,
-    paymentAmount,
-    directionsId,
-    taxRateId,
-    contractorsId,
-    whatPayingFor,
-    comment,
-    isDeleted,
-  };
+  return prepareTransactionPayload(transaction, {
+    forceNewId: transaction.status === statusData.added,
+  });
 };
 
 const getErrorMessage = (error: unknown, fallback: string) => {
@@ -142,6 +229,116 @@ const formatDateOnly = (date: Date) => {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
+};
+
+type TransactionMutationOptions = {
+  method: "POST" | "PUT";
+  transactions: TransactionLogData[];
+  successTitle: string;
+  successDescription: string;
+  errorTitle: string;
+  fallbackError: string;
+  toastId: string;
+};
+
+const mutateTransactions = async ({
+  method,
+  transactions,
+  successTitle,
+  successDescription,
+  errorTitle,
+  fallbackError,
+  toastId,
+}: TransactionMutationOptions) => {
+  try {
+    const res = await fetch("/api/transaction", {
+      method,
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(transactions),
+    });
+
+    if (!res.ok) {
+      const errorPayload = (await res.json().catch(() => null)) as
+        | { error?: string }
+        | null;
+
+      throw new Error(errorPayload?.error ?? fallbackError);
+    }
+
+    showSuccessToast(successTitle, successDescription, toastId);
+  } catch (error) {
+    console.error(`Transaction ${method} error:`, error);
+
+    showErrorToast(
+      errorTitle,
+      getErrorMessage(error, fallbackError),
+      toastId,
+    );
+
+    throw error;
+  }
+};
+
+export const createTransactions = async (transactions: TransactionLogData[]) =>
+  mutateTransactions({
+    method: "POST",
+    transactions,
+    successTitle: "Операция сохранена",
+    successDescription: "Запись сразу добавлена в журнал операций.",
+    errorTitle: "Не удалось сохранить операцию",
+    fallbackError: "Не удалось добавить новую операцию в журнал.",
+    toastId: TOAST_IDS.createTransactions,
+  });
+
+export const updateTransactions = async (transactions: TransactionLogData[]) =>
+  mutateTransactions({
+    method: "PUT",
+    transactions,
+    successTitle: "Операция сохранена",
+    successDescription: "Изменения сразу применены в журнале операций.",
+    errorTitle: "Не удалось сохранить изменения",
+    fallbackError: "Не удалось обновить запись журнала операций.",
+    toastId: TOAST_IDS.updateTransactions,
+  });
+
+export const deleteTransactions = async (ids: string[]) => {
+  try {
+    const res = await fetch("/api/transaction", {
+      method: "DELETE",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(ids),
+    });
+
+    if (!res.ok) {
+      const errorPayload = (await res.json().catch(() => null)) as
+        | { error?: string }
+        | null;
+
+      throw new Error(
+        errorPayload?.error ?? "Не удалось удалить записи журнала операций.",
+      );
+    }
+
+    showSuccessToast(
+      "Удаление выполнено",
+      `Удалено записей: ${ids.length}.`,
+      TOAST_IDS.deleteTransactions,
+    );
+  } catch (error) {
+    console.error("Transaction DELETE error:", error);
+
+    showErrorToast(
+      "Не удалось удалить записи",
+      getErrorMessage(error, "Не удалось удалить записи журнала операций."),
+      TOAST_IDS.deleteTransactions,
+    );
+
+    throw error;
+  }
 };
 
 export const fetchTransactionData = async () => {

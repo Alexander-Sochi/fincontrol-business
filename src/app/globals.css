@@ -49,8 +49,8 @@ html {
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
     --radius: 0.5rem;
-    --sidebar-width: 14.75rem;
-    --sidebar-width-collapsed: 4.5rem;
+    --sidebar-width: 11.5rem;
+    --sidebar-width-collapsed: 4rem;
     --app-shell-max-width: 118rem;
   }
   .dark {
@@ -87,16 +87,16 @@ html {
   }
 
   :root {
-    --sidebar-width: 13.75rem;
-    --sidebar-width-collapsed: 4.15rem;
+    --sidebar-width: 11rem;
+    --sidebar-width-collapsed: 3.85rem;
     --app-shell-max-width: 108rem;
   }
 }
 
 @media (min-width: 1200px) and (max-width: 1279px) {
   :root {
-    --sidebar-width: 13.25rem;
-    --sidebar-width-collapsed: 4rem;
+    --sidebar-width: 10.75rem;
+    --sidebar-width-collapsed: 3.75rem;
   }
 }
 
@@ -108,12 +108,16 @@ html {
 
 @media (min-width: 1920px) and (max-width: 2559px) {
   :root {
+    --sidebar-width: 12rem;
+    --sidebar-width-collapsed: 4.2rem;
     --app-shell-max-width: 120rem;
   }
 }
 
 @media (min-width: 2560px) {
   :root {
+    --sidebar-width: 12.5rem;
+    --sidebar-width-collapsed: 4.35rem;
     --app-shell-max-width: 128rem;
   }
 }
