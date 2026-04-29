@@ -405,9 +405,9 @@ export default function TransactionLogTable({
       <Button
         variant="ghost"
         onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        className="h-auto w-full items-start justify-start gap-1 rounded-xl px-0 py-0.5 text-[10px] font-semibold tracking-[0.02em] text-slate-500 hover:bg-transparent hover:text-slate-700"
+        className="h-auto w-full items-start justify-start gap-1 rounded-xl px-0 py-0 text-[9px] font-semibold tracking-[0.02em] text-slate-500 hover:bg-transparent hover:text-slate-700 min-[1680px]:py-0.5 min-[1680px]:text-[10px]"
       >
-        <span className="min-w-0 whitespace-normal break-words text-left leading-[1.1rem]">
+        <span className="min-w-0 whitespace-normal break-words text-left leading-4 min-[1680px]:leading-[1.1rem]">
           {title}
         </span>
         <ArrowUpDown className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
@@ -429,26 +429,26 @@ export default function TransactionLogTable({
   const getDesktopColumnWidthClassName = (columnId: string) => {
     switch (columnId) {
       case "isSelected":
-        return "w-[56px] min-w-[56px]";
+        return "w-[44px] min-w-[44px] min-[1680px]:w-[56px] min-[1680px]:min-w-[56px]";
       case "paymentDate":
       case "periodOpu":
-        return "w-[122px] min-w-[122px]";
+        return "w-[96px] min-w-[96px] min-[1680px]:w-[122px] min-[1680px]:min-w-[122px]";
       case "paymentAmount":
-        return "w-[116px] min-w-[116px]";
+        return "w-[104px] min-w-[104px] min-[1680px]:w-[116px] min-[1680px]:min-w-[116px]";
       case "accountId":
-        return "w-[160px] min-w-[160px]";
+        return "w-[130px] min-w-[130px] min-[1680px]:w-[160px] min-[1680px]:min-w-[160px]";
       case "ddsDirectoryId":
-        return "w-[210px] min-w-[210px]";
+        return "w-[165px] min-w-[165px] min-[1680px]:w-[210px] min-[1680px]:min-w-[210px]";
       case "directionsId":
-        return "w-[150px] min-w-[150px]";
+        return "w-[125px] min-w-[125px] min-[1680px]:w-[150px] min-[1680px]:min-w-[150px]";
       case "taxRateId":
-        return "w-[132px] min-w-[132px]";
+        return "w-[108px] min-w-[108px] min-[1680px]:w-[132px] min-[1680px]:min-w-[132px]";
       case "contractorsId":
-        return "w-[190px] min-w-[190px]";
+        return "w-[150px] min-w-[150px] min-[1680px]:w-[190px] min-[1680px]:min-w-[190px]";
       case "whatPayingFor":
-        return "w-[210px] min-w-[210px]";
+        return "w-[170px] min-w-[170px] min-[1680px]:w-[210px] min-[1680px]:min-w-[210px]";
       case "comment":
-        return "w-[210px] min-w-[210px]";
+        return "w-[170px] min-w-[170px] min-[1680px]:w-[210px] min-[1680px]:min-w-[210px]";
       default:
         return "";
     }
@@ -470,12 +470,18 @@ export default function TransactionLogTable({
         : "border-slate-200/95 bg-white group-hover/row:border-slate-300 group-hover/row:bg-slate-50/70";
 
     return [
-      cellIndex === 0 ? "w-[56px] min-w-[56px]" : "min-w-0",
-      "min-h-[76px] border-y px-2.5 py-2.5 align-top text-[12px] leading-5 text-slate-800 shadow-[0_10px_24px_-24px_rgba(15,23,42,0.18)] transition-all duration-200",
+      cellIndex === 0
+        ? "w-[44px] min-w-[44px] min-[1680px]:w-[56px] min-[1680px]:min-w-[56px]"
+        : "min-w-0",
+      "min-h-[64px] border-y px-2 py-2 align-top text-[11px] leading-[1.15rem] text-slate-800 shadow-[0_10px_24px_-24px_rgba(15,23,42,0.18)] transition-all duration-200 min-[1680px]:min-h-[76px] min-[1680px]:px-2.5 min-[1680px]:py-2.5 min-[1680px]:text-[12px] min-[1680px]:leading-5",
       tone,
-      firstCell ? "rounded-l-[16px] border-l pl-3" : "",
+      firstCell
+        ? "rounded-l-[14px] border-l pl-2.5 min-[1680px]:rounded-l-[16px] min-[1680px]:pl-3"
+        : "",
       !firstCell ? "border-l-0" : "",
-      lastCell ? "rounded-r-[16px] border-r pr-3" : "",
+      lastCell
+        ? "rounded-r-[14px] border-r pr-2.5 min-[1680px]:rounded-r-[16px] min-[1680px]:pr-3"
+        : "",
     ].join(" ");
   };
 
@@ -484,11 +490,17 @@ export default function TransactionLogTable({
     const lastCell = cellIndex === totalCells - 1;
 
     return [
-      cellIndex === 0 ? "w-[56px] min-w-[56px]" : "min-w-0",
-      "min-h-[76px] border-y border-amber-200/90 bg-amber-50/45 px-2.5 py-2.5 align-middle text-[12px] leading-5 text-slate-800 shadow-[0_10px_24px_-24px_rgba(245,158,11,0.24)]",
-      firstCell ? "rounded-l-[16px] border-l pl-3" : "",
+      cellIndex === 0
+        ? "w-[44px] min-w-[44px] min-[1680px]:w-[56px] min-[1680px]:min-w-[56px]"
+        : "min-w-0",
+      "min-h-[64px] border-y border-amber-200/90 bg-amber-50/45 px-2 py-2 align-middle text-[11px] leading-[1.15rem] text-slate-800 shadow-[0_10px_24px_-24px_rgba(245,158,11,0.24)] min-[1680px]:min-h-[76px] min-[1680px]:px-2.5 min-[1680px]:py-2.5 min-[1680px]:text-[12px] min-[1680px]:leading-5",
+      firstCell
+        ? "rounded-l-[14px] border-l pl-2.5 min-[1680px]:rounded-l-[16px] min-[1680px]:pl-3"
+        : "",
       !firstCell ? "border-l-0" : "",
-      lastCell ? "rounded-r-[16px] border-r pr-3" : "",
+      lastCell
+        ? "rounded-r-[14px] border-r pr-2.5 min-[1680px]:rounded-r-[16px] min-[1680px]:pr-3"
+        : "",
     ].join(" ");
   };
 
@@ -650,7 +662,7 @@ export default function TransactionLogTable({
   }
   return (
     <>
-      <div className="min-[1680px]:hidden">
+      <div className="min-[1200px]:hidden">
         <TransactionLogMobileCards
           rows={rows}
           isLoading={isLoading}
@@ -677,9 +689,9 @@ export default function TransactionLogTable({
         />
       </div>
 
-      <div className="hidden min-[1680px]:block">
+      <div className="hidden min-[1200px]:block">
         <div className="pb-2">
-          <Table className="table-fill-height min-w-[1480px] w-max table-auto border-separate text-sm [border-spacing:0_10px]">
+          <Table className="table-fill-height min-w-[1358px] w-max table-auto border-separate text-[11px] [border-spacing:0_8px] min-[1680px]:min-w-[1480px] min-[1680px]:text-sm min-[1680px]:[border-spacing:0_10px]">
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow
@@ -689,7 +701,7 @@ export default function TransactionLogTable({
                 {headerGroup.headers.map((header) => (
                   <TableHead
                     key={header.id}
-                    className={`min-w-0 whitespace-normal break-words bg-transparent px-2.5 pb-1.5 pt-1 text-[9px] font-semibold leading-4 tracking-[0.02em] text-slate-500 first:pl-2.5 last:pr-2.5 ${getDesktopColumnWidthClassName(header.column.id)}`}
+                    className={`min-w-0 whitespace-normal break-words bg-transparent px-2 pb-1 pt-0.5 text-[8px] font-semibold leading-4 tracking-[0.02em] text-slate-500 first:pl-2 last:pr-2 min-[1680px]:px-2.5 min-[1680px]:pb-1.5 min-[1680px]:pt-1 min-[1680px]:text-[9px] min-[1680px]:first:pl-2.5 min-[1680px]:last:pr-2.5 ${getDesktopColumnWidthClassName(header.column.id)}`}
                   >
                     {header.isPlaceholder
                       ? null
@@ -713,7 +725,7 @@ export default function TransactionLogTable({
           ) : (
             <TableBody>
               {isAddingNew && (
-                <TableRow className="group/new h-[76px] border-0 bg-transparent hover:bg-transparent">
+                <TableRow className="group/new h-[64px] border-0 bg-transparent hover:bg-transparent min-[1680px]:h-[76px]">
                   <TableCell
                     className={`${addRowCellClassName(
                       0,
@@ -961,9 +973,9 @@ export default function TransactionLogTable({
                     className={`${addRowCellClassName(
                       11,
                       columns.length,
-                    )} w-[96px] min-w-[96px]`}
+                    )} w-[84px] min-w-[84px] min-[1680px]:w-[96px] min-[1680px]:min-w-[96px]`}
                   >
-                    <div className="flex min-h-10 items-center justify-end gap-2">
+                    <div className="flex min-h-9 items-center justify-end gap-1.5 min-[1680px]:min-h-10 min-[1680px]:gap-2">
                       <Button
                         variant="ghost"
                         size="icon"
@@ -993,7 +1005,7 @@ export default function TransactionLogTable({
                     return (
                       <TableRow
                         key={row.id}
-                        className="group/row h-[76px] border-0 bg-transparent hover:bg-transparent"
+                        className="group/row h-[64px] border-0 bg-transparent hover:bg-transparent min-[1680px]:h-[76px]"
                         onDoubleClick={(event) => {
                           if (shouldIgnoreRecordOpen(event.target)) {
                             return;

@@ -187,14 +187,14 @@ export default function Header() {
   }
 
   return (
-    <header className="sticky top-2 z-50 flex w-full justify-center px-0 min-[1200px]:justify-end">
-      <div className="flex w-full max-w-full flex-wrap items-center gap-2 rounded-[20px] border border-white/20 bg-white/40 px-3 py-2 shadow-lg shadow-black/5 backdrop-blur-xl sm:gap-3 sm:px-3.5 min-[1200px]:w-auto min-[1200px]:flex-nowrap min-[1366px]:gap-3.5 min-[1366px]:px-4">
+    <header className="sticky top-1.5 z-50 flex w-full justify-center px-0 min-[1200px]:justify-end min-[1450px]:top-2">
+      <div className="flex w-full max-w-full flex-wrap items-center gap-1.5 rounded-[18px] border border-white/20 bg-white/40 px-2.5 py-1.5 shadow-lg shadow-black/5 backdrop-blur-xl sm:gap-2 sm:px-3 min-[1200px]:w-auto min-[1200px]:flex-nowrap min-[1366px]:gap-2.5 min-[1366px]:px-3.5 min-[1450px]:gap-3.5 min-[1450px]:rounded-[20px] min-[1450px]:px-4 min-[1450px]:py-2">
         <Button
           type="button"
           variant="ghost"
           size="icon"
           onClick={toggleSideBar}
-          className="h-9 w-9 shrink-0 rounded-xl min-[1200px]:hidden"
+          className="h-[34px] w-[34px] shrink-0 rounded-xl min-[1200px]:hidden min-[1450px]:h-9 min-[1450px]:w-9"
           aria-label={isOpen ? "Закрыть меню" : "Открыть меню"}
         >
           <Menu size={18} />
@@ -208,7 +208,7 @@ export default function Header() {
               </p>
 
               {currentBalance !== null ? (
-                <p className="text-left text-base font-black text-slate-900 sm:text-right sm:text-[1.05rem] min-[1366px]:text-[1.15rem] min-[1920px]:text-xl">
+                <p className="text-left text-[0.95rem] font-black text-slate-900 sm:text-right sm:text-[1rem] min-[1366px]:text-[1.08rem] min-[1450px]:text-[1.15rem] min-[1920px]:text-xl">
                   {currentBalance.toLocaleString("ru-RU")} ₽
                 </p>
               ) : (

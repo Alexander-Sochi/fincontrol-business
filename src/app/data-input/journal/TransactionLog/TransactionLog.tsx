@@ -659,27 +659,27 @@ export default function TransactionLog() {
 
   return (
     <>
-      <div className="space-y-3">
-        <section className="overflow-hidden rounded-[22px] border border-slate-200/70 bg-white shadow-[0_28px_80px_-36px_rgba(15,23,42,0.35)] xl:rounded-[24px]">
-          <div className="app-hero-surface relative overflow-hidden px-4 py-4 md:px-[18px] md:py-5 xl:px-5 xl:py-5">
+      <div className="space-y-2.5 min-[1450px]:space-y-3">
+        <section className="overflow-hidden rounded-[20px] border border-slate-200/70 bg-white shadow-[0_28px_80px_-36px_rgba(15,23,42,0.35)] min-[1450px]:rounded-[24px]">
+          <div className="app-hero-surface relative overflow-hidden px-3.5 py-3.5 md:px-4 md:py-4 min-[1366px]:px-[18px] min-[1366px]:py-[18px] min-[1450px]:px-5 min-[1450px]:py-5">
             <div className="pointer-events-none absolute inset-0">
               <div className="absolute -left-16 top-0 h-40 w-40 rounded-full bg-white/10 blur-3xl" />
               <div className="absolute right-0 top-0 h-56 w-56 rounded-full bg-cyan-300/10 blur-3xl" />
               <div className="absolute bottom-0 left-1/3 h-44 w-44 rounded-full bg-blue-400/10 blur-3xl" />
             </div>
 
-            <div className="relative flex flex-col gap-3 min-[1366px]:flex-row min-[1366px]:items-end min-[1366px]:justify-between">
+            <div className="relative flex flex-col gap-2.5 min-[1366px]:flex-row min-[1366px]:items-end min-[1366px]:justify-between min-[1450px]:gap-3">
               <div className="max-w-3xl">
                 <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/20 bg-slate-900/10 px-2 py-1 text-[10px] font-medium text-white/95 backdrop-blur">
                   <Layers className="h-4 w-4" />
                   {UI.heroEyebrow}
                 </div>
 
-                <h2 className="text-lg font-semibold tracking-tight text-white md:text-xl xl:text-[1.75rem]">
+                <h2 className="text-[1.05rem] font-semibold tracking-tight text-white md:text-[1.2rem] min-[1366px]:text-[1.45rem] min-[1450px]:text-[1.75rem]">
                   {UI.heroTitle}
                 </h2>
 
-                <p className="mt-2 max-w-2xl text-[12px] leading-5 text-blue-100/90 xl:text-[13px]">
+                <p className="mt-1.5 max-w-2xl text-[11px] leading-5 text-blue-100/90 min-[1450px]:mt-2 min-[1450px]:text-[13px]">
                   {UI.heroDescription}
                 </p>
               </div>
@@ -709,7 +709,7 @@ export default function TransactionLog() {
             </div>
           </div>
 
-          <div className="grid gap-2 border-t border-slate-200/70 bg-slate-50/80 p-2 md:grid-cols-2 min-[1366px]:grid-cols-4 xl:p-2.5">
+          <div className="grid gap-2 border-t border-slate-200/70 bg-slate-50/80 p-1.5 md:grid-cols-2 min-[1366px]:grid-cols-4 min-[1450px]:p-2.5">
             <JournalMetricCard
               label={UI.filteredOperations}
               value={String(filteredData.length)}
@@ -745,8 +745,8 @@ export default function TransactionLog() {
           </div>
         </section>
 
-        <Card className="overflow-hidden rounded-[22px] border border-slate-200/70 bg-white/90 shadow-[0_28px_80px_-36px_rgba(15,23,42,0.3)] xl:rounded-[24px]">
-          <div className="border-b border-slate-200/70 bg-white/80 px-2 py-1.5 md:px-2.5">
+        <Card className="overflow-hidden rounded-[20px] border border-slate-200/70 bg-white/90 shadow-[0_28px_80px_-36px_rgba(15,23,42,0.3)] min-[1450px]:rounded-[24px]">
+          <div className="border-b border-slate-200/70 bg-white/80 px-1.5 py-1 md:px-2">
             <Accordion
               type="single"
               collapsible
@@ -754,7 +754,7 @@ export default function TransactionLog() {
               className="w-full"
             >
               <AccordionItem value="filters" className="border-none">
-                <AccordionTrigger className="rounded-xl px-2 py-2 text-left hover:no-underline">
+                <AccordionTrigger className="rounded-xl px-1.5 py-1.5 text-left hover:no-underline min-[1450px]:px-2 min-[1450px]:py-2">
                   <div className="flex items-center gap-3">
                     <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50">
                       <Filter className="h-3.5 w-3.5 text-blue-600" />
@@ -772,7 +772,7 @@ export default function TransactionLog() {
                   </div>
                 </AccordionTrigger>
                 <AccordionContent className="px-1 pb-2">
-                  <div className="rounded-[18px] bg-slate-50/80 p-2 xl:rounded-[20px] xl:p-2.5">
+                  <div className="rounded-[16px] bg-slate-50/80 p-1.5 min-[1450px]:rounded-[20px] min-[1450px]:p-2.5">
                     <DateRangeFilter
                       onDateRangeChange={(dateFrom, dateTo) =>
                         setDateRange({ dateFrom, dateTo })
@@ -790,8 +790,8 @@ export default function TransactionLog() {
             </Accordion>
           </div>
 
-          <div className="border-b border-slate-200/70 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.1),transparent_42%),linear-gradient(180deg,rgba(248,250,252,1),rgba(255,255,255,1))] px-2.5 py-3 md:px-3 xl:px-4">
-            <div className="mb-3 flex flex-col gap-2.5 min-[1366px]:flex-row min-[1366px]:items-end min-[1366px]:justify-between">
+          <div className="border-b border-slate-200/70 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.1),transparent_42%),linear-gradient(180deg,rgba(248,250,252,1),rgba(255,255,255,1))] px-2 py-2.5 md:px-2.5 min-[1450px]:px-4">
+            <div className="mb-2.5 flex flex-col gap-2 min-[1366px]:flex-row min-[1366px]:items-end min-[1366px]:justify-between min-[1450px]:mb-3 min-[1450px]:gap-2.5">
               <div className="space-y-3">
                 <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700">
                   <Layers className="h-4 w-4" />
@@ -927,8 +927,8 @@ export default function TransactionLog() {
             </div>
           </div>
 
-          <div className="bg-gradient-to-b from-slate-50 to-white p-1.5 md:p-2 xl:p-2.5">
-            <div className="rounded-[20px] border border-slate-200/80 bg-white/85 p-1 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.3)] xl:rounded-[22px]">
+          <div className="bg-gradient-to-b from-slate-50 to-white p-1 md:p-1.5 min-[1450px]:p-2.5">
+            <div className="rounded-[18px] border border-slate-200/80 bg-white/85 p-0.5 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.3)] min-[1450px]:rounded-[22px] min-[1450px]:p-1">
               <TransactionLogTable
                 data={filteredData}
                 additionalData={additionalData}
@@ -1015,7 +1015,7 @@ function JournalPill({
 
   return (
     <div
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[10px] font-medium xl:px-2.5 xl:py-1 xl:text-[10px] ${tone}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-1.5 py-0.5 text-[10px] font-medium min-[1450px]:px-2 min-[1450px]:py-1 xl:px-2.5 xl:text-[10px] ${tone}`}
     >
       {icon}
       <span>{label}</span>
@@ -1061,19 +1061,19 @@ function JournalMetricCard({
 
   return (
     <div
-      className={`rounded-[16px] border p-3 shadow-[0_18px_40px_-30px_rgba(15,23,42,0.3)] xl:rounded-[18px] xl:p-3.5 ${palette.wrap}`}
+      className={`rounded-[15px] border p-2.5 shadow-[0_18px_40px_-30px_rgba(15,23,42,0.3)] min-[1450px]:rounded-[16px] min-[1450px]:p-3 xl:rounded-[18px] xl:p-3.5 ${palette.wrap}`}
     >
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-start justify-between gap-3 min-[1450px]:gap-4">
         <div>
           <div className={`text-[10px] font-medium xl:text-[11px] ${palette.label}`}>{label}</div>
-          <div className="mt-1 text-base font-semibold tracking-tight xl:text-lg">
+          <div className="mt-1 text-[0.95rem] font-semibold tracking-tight min-[1450px]:text-base xl:text-lg">
             {value}
           </div>
           <div className="mt-1 text-[10px] text-slate-500">{description}</div>
         </div>
 
         <div
-          className={`flex h-8 w-8 items-center justify-center rounded-xl xl:h-9 xl:w-9 ${palette.icon}`}
+          className={`flex h-7 w-7 items-center justify-center rounded-xl min-[1450px]:h-8 min-[1450px]:w-8 xl:h-9 xl:w-9 ${palette.icon}`}
         >
           {icon}
         </div>
