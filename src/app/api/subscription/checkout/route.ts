@@ -3,64 +3,15 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { COOKIE_NAMES } from "@/lib/cookieNames";
 import {
+  getSubscriptionApiErrorMessage,
+  isSubscriptionCheckoutPayload,
+  normalizeSubscriptionCheckoutPayload,
+  normalizeSubscriptionErrorPayload,
+} from "@/lib/subscriptionApi";
+import {
   fetchSubscriptionBackend,
   getSubscriptionCheckoutBackendPaths,
 } from "@/lib/subscriptionBackend";
-
-const isHtmlLike = (value: string) => {
-  const trimmedValue = value.trim().toLowerCase();
-
-  return (
-    trimmedValue.startsWith("<!doctype html") ||
-    trimmedValue.startsWith("<html") ||
-    trimmedValue.includes("<head") ||
-    trimmedValue.includes("<body")
-  );
-};
-
-const getResponseMessage = (payload: unknown, fallback: string) => {
-  if (typeof payload === "string" && payload.trim()) {
-    if (isHtmlLike(payload)) {
-      return fallback;
-    }
-
-    return payload;
-  }
-
-  if (payload && typeof payload === "object") {
-    const typedPayload = payload as {
-      message?: unknown;
-      error?: unknown;
-      details?: unknown;
-    };
-
-    if (
-      typeof typedPayload.message === "string" &&
-      typedPayload.message.trim() &&
-      !isHtmlLike(typedPayload.message)
-    ) {
-      return typedPayload.message;
-    }
-
-    if (
-      typeof typedPayload.error === "string" &&
-      typedPayload.error.trim() &&
-      !isHtmlLike(typedPayload.error)
-    ) {
-      return typedPayload.error;
-    }
-
-    if (
-      typeof typedPayload.details === "string" &&
-      typedPayload.details.trim() &&
-      !isHtmlLike(typedPayload.details)
-    ) {
-      return typedPayload.details;
-    }
-  }
-
-  return fallback;
-};
 
 export async function POST(req: NextRequest) {
   try {
@@ -68,26 +19,37 @@ export async function POST(req: NextRequest) {
 
     if (!token) {
       return NextResponse.json(
-        { success: false, message: "Не авторизован" },
+        {
+          error: "unauthorized",
+          message: "Не авторизован",
+          success: false,
+        },
         { status: 401 },
       );
     }
 
-    const idempotencyKey = req.headers.get("Idempotency-Key");
     const body = await req.json();
 
+    if (!isSubscriptionCheckoutPayload(body)) {
+      return NextResponse.json(
+        {
+          error: "invalid_payload",
+          message: "Некорректные параметры оплаты подписки.",
+          success: false,
+        },
+        { status: 400 },
+      );
+    }
+
+    const idempotencyKey = req.headers.get("Idempotency-Key");
     const { attempts, payload, response, resolvedUrl } =
       await fetchSubscriptionBackend({
         method: "POST",
         headers: {
+          Accept: "application/json",
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
-          Accept: "application/json",
-          ...(idempotencyKey
-            ? {
-                "Idempotency-Key": idempotencyKey,
-              }
-            : {}),
+          ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
         },
         body: JSON.stringify(body),
         pathCandidates: getSubscriptionCheckoutBackendPaths(),
@@ -100,14 +62,42 @@ export async function POST(req: NextRequest) {
       });
 
       return NextResponse.json(
-        {
-          success: false,
-          message: getResponseMessage(
+        normalizeSubscriptionErrorPayload(
+          payload,
+          "Не удалось создать оплату подписки.",
+        ),
+        { status: response.status },
+      );
+    }
+
+    if (
+      payload &&
+      typeof payload === "object" &&
+      "success" in payload &&
+      payload.success === false
+    ) {
+      return NextResponse.json(
+        normalizeSubscriptionErrorPayload(
+          payload,
+          getSubscriptionApiErrorMessage(
             payload,
             "Не удалось создать оплату подписки.",
           ),
+        ),
+        { status: 502 },
+      );
+    }
+
+    const result = normalizeSubscriptionCheckoutPayload(payload);
+
+    if (!result?.checkoutUrl) {
+      return NextResponse.json(
+        {
+          error: "invalid_backend_response",
+          message: "Сервис оплаты вернул неполный ответ.",
+          success: false,
         },
-        { status: response.status },
+        { status: 502 },
       );
     }
 
@@ -116,7 +106,7 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json(
-      { success: true, data: payload },
+      { success: true, data: result },
       { status: response.status },
     );
   } catch (error) {
@@ -124,8 +114,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(
       {
-        success: false,
+        error: "internal_error",
         message: "Внутренняя ошибка при создании оплаты подписки.",
+        success: false,
       },
       { status: 500 },
     );

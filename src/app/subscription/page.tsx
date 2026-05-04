@@ -300,12 +300,19 @@ const syncSelectedMonths = (
   return nextSelection;
 };
 
-const getPaymentStatusFeedback = (paymentStatus: string | null) => {
+const resolvePaymentStatus = (searchParams: URLSearchParams) =>
+  searchParams.get("paymentStatus") || searchParams.get("payment");
+
+const getPaymentStatusFeedback = (
+  paymentStatus: string | null,
+  orderId: string | null,
+) => {
   if (paymentStatus === "fail") {
     return {
       title: "Оплата не завершена",
-      description:
-        "Платеж не подтвердился. Можно выбрать другой срок и попробовать еще раз.",
+      description: orderId
+        ? `Платеж ${orderId} не подтвердился. Можно выбрать другой срок и попробовать еще раз.`
+        : "Платеж не подтвердился. Можно выбрать другой срок и попробовать еще раз.",
       type: "error" as const,
     };
   }
@@ -313,7 +320,9 @@ const getPaymentStatusFeedback = (paymentStatus: string | null) => {
   if (paymentStatus === "canceled") {
     return {
       title: "Оплата отменена",
-      description: "Вы вернулись на страницу тарифов без изменений подписки.",
+      description: orderId
+        ? `Вы вернулись к тарифам без изменений по подписке. Номер заказа: ${orderId}.`
+        : "Вы вернулись на страницу тарифов без изменений по подписке.",
       type: "error" as const,
     };
   }
@@ -321,7 +330,9 @@ const getPaymentStatusFeedback = (paymentStatus: string | null) => {
   if (paymentStatus === "success") {
     return {
       title: "Оплата подтверждена",
-      description: "Подписка обновлена. Возвращаем вас в профиль компании.",
+      description: orderId
+        ? `Подписка обновлена. Заказ ${orderId} подтвержден.`
+        : "Подписка обновлена. Возвращаем вас в профиль компании.",
       type: "success" as const,
     };
   }
@@ -795,8 +806,9 @@ export default function SubscriptionPage() {
   }, []);
 
   useEffect(() => {
-    const paymentStatus = searchParams.get("payment");
-    const feedback = getPaymentStatusFeedback(paymentStatus);
+    const paymentStatus = resolvePaymentStatus(searchParams);
+    const orderId = searchParams.get("orderId");
+    const feedback = getPaymentStatusFeedback(paymentStatus, orderId);
 
     if (!feedback) {
       return;
@@ -816,6 +828,8 @@ export default function SubscriptionPage() {
 
     const nextParams = new URLSearchParams(searchParams.toString());
     nextParams.delete("payment");
+    nextParams.delete("paymentStatus");
+    nextParams.delete("orderId");
 
     const nextUrl = nextParams.size
       ? `${pathname}?${nextParams.toString()}`

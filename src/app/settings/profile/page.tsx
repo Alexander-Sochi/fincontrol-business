@@ -80,6 +80,9 @@ const getDaysLeftLabel = (value?: string | null) => {
   return `Осталось ${daysLeft} дн.`;
 };
 
+const resolvePaymentStatus = (searchParams: URLSearchParams) =>
+  searchParams.get("paymentStatus") || searchParams.get("payment");
+
 export default function Profile() {
   const profileData = useStore((store) => store.profileData);
   const fetchProfileData = useStore((store) => store.fetchProfileData);
@@ -107,7 +110,8 @@ export default function Profile() {
     : "Не указано";
 
   useEffect(() => {
-    const paymentStatus = searchParams.get("payment");
+    const paymentStatus = resolvePaymentStatus(searchParams);
+    const orderId = searchParams.get("orderId");
 
     if (!paymentStatus) {
       return;
@@ -116,7 +120,9 @@ export default function Profile() {
     if (paymentStatus === "success") {
       toast.success("Оплата подтверждена", {
         id: "subscription-payment-status",
-        description: "Подтягиваем обновленные данные лицензии в профиле.",
+        description: orderId
+          ? `Подтягиваем обновленные данные лицензии по заказу ${orderId}.`
+          : "Подтягиваем обновленные данные лицензии в профиле.",
       });
 
       void fetchProfileData();
@@ -125,12 +131,16 @@ export default function Profile() {
     if (paymentStatus === "fail" || paymentStatus === "canceled") {
       toast.error("Оплата не завершена", {
         id: "subscription-payment-status",
-        description: "Можно вернуться к выбору тарифа и попробовать еще раз.",
+        description: orderId
+          ? `Заказ ${orderId} не завершен. Можно вернуться к выбору тарифа и попробовать еще раз.`
+          : "Можно вернуться к выбору тарифа и попробовать еще раз.",
       });
     }
 
     const nextParams = new URLSearchParams(searchParams.toString());
     nextParams.delete("payment");
+    nextParams.delete("paymentStatus");
+    nextParams.delete("orderId");
 
     const nextUrl = nextParams.size
       ? `${pathname}?${nextParams.toString()}`

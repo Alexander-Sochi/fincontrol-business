@@ -3,64 +3,13 @@ import { NextResponse } from "next/server";
 
 import { COOKIE_NAMES } from "@/lib/cookieNames";
 import {
+  getSubscriptionApiErrorMessage,
+  normalizeSubscriptionErrorPayload,
+} from "@/lib/subscriptionApi";
+import {
   fetchSubscriptionBackend,
   getSubscriptionPlansBackendPaths,
 } from "@/lib/subscriptionBackend";
-
-const isHtmlLike = (value: string) => {
-  const trimmedValue = value.trim().toLowerCase();
-
-  return (
-    trimmedValue.startsWith("<!doctype html") ||
-    trimmedValue.startsWith("<html") ||
-    trimmedValue.includes("<head") ||
-    trimmedValue.includes("<body")
-  );
-};
-
-const getResponseMessage = (payload: unknown, fallback: string) => {
-  if (typeof payload === "string" && payload.trim()) {
-    if (isHtmlLike(payload)) {
-      return fallback;
-    }
-
-    return payload;
-  }
-
-  if (payload && typeof payload === "object") {
-    const typedPayload = payload as {
-      message?: unknown;
-      error?: unknown;
-      details?: unknown;
-    };
-
-    if (
-      typeof typedPayload.message === "string" &&
-      typedPayload.message.trim() &&
-      !isHtmlLike(typedPayload.message)
-    ) {
-      return typedPayload.message;
-    }
-
-    if (
-      typeof typedPayload.error === "string" &&
-      typedPayload.error.trim() &&
-      !isHtmlLike(typedPayload.error)
-    ) {
-      return typedPayload.error;
-    }
-
-    if (
-      typeof typedPayload.details === "string" &&
-      typedPayload.details.trim() &&
-      !isHtmlLike(typedPayload.details)
-    ) {
-      return typedPayload.details;
-    }
-  }
-
-  return fallback;
-};
 
 export async function GET() {
   try {
@@ -68,7 +17,11 @@ export async function GET() {
 
     if (!token) {
       return NextResponse.json(
-        { success: false, message: "Не авторизован" },
+        {
+          error: "unauthorized",
+          message: "Не авторизован",
+          success: false,
+        },
         { status: 401 },
       );
     }
@@ -77,9 +30,8 @@ export async function GET() {
       await fetchSubscriptionBackend({
         method: "GET",
         headers: {
+          Accept: "application/json",
           Authorization: `Bearer ${token}`,
-          Accept: "*/*",
-          "Content-Type": "application/x-www-form-urlencoded",
         },
         cache: "no-store",
         pathCandidates: getSubscriptionPlansBackendPaths(),
@@ -92,14 +44,29 @@ export async function GET() {
       });
 
       return NextResponse.json(
-        {
-          success: false,
-          message: getResponseMessage(
+        normalizeSubscriptionErrorPayload(
+          payload,
+          "Не удалось получить тарифы подписки.",
+        ),
+        { status: response.status },
+      );
+    }
+
+    if (
+      payload &&
+      typeof payload === "object" &&
+      "success" in payload &&
+      payload.success === false
+    ) {
+      return NextResponse.json(
+        normalizeSubscriptionErrorPayload(
+          payload,
+          getSubscriptionApiErrorMessage(
             payload,
             "Не удалось получить тарифы подписки.",
           ),
-        },
-        { status: response.status },
+        ),
+        { status: 502 },
       );
     }
 
@@ -116,8 +83,9 @@ export async function GET() {
 
     return NextResponse.json(
       {
-        success: false,
+        error: "internal_error",
         message: "Внутренняя ошибка при получении тарифов подписки.",
+        success: false,
       },
       { status: 500 },
     );
