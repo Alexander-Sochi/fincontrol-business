@@ -106,8 +106,9 @@ const createBackendConfigurationError = () =>
 export const getSubscriptionPlansBackendPaths = () =>
   uniquePaths([
     process.env.SUBSCRIPTION_PLANS_BACKEND_PATH,
-    "/auth/api/subscription/plans",
+    "/api/subscription/plans",
     "/billing/subscription/plans",
+    "/auth/api/subscription/plans",
     "/billing/Subscription/GetPlans",
     "/finapi/Subscription/GetPlans",
   ]);
@@ -115,8 +116,9 @@ export const getSubscriptionPlansBackendPaths = () =>
 export const getSubscriptionCheckoutBackendPaths = () =>
   uniquePaths([
     process.env.SUBSCRIPTION_CHECKOUT_BACKEND_PATH,
-    "/auth/api/subscription/checkout",
+    "/api/subscription/checkout",
     "/billing/subscription/checkout",
+    "/auth/api/subscription/checkout",
     "/billing/Subscription/Checkout",
     "/finapi/Subscription/Checkout",
   ]);
