@@ -6,6 +6,7 @@ import {
   Boxes,
   CalendarRange,
   Columns3,
+  FileSpreadsheet,
   ScanSearch,
   TrendingUp,
 } from "lucide-react";
@@ -19,8 +20,10 @@ import {
   ReportPill,
 } from "@/components/Reports/FintechReportChrome";
 import ABCTable from "@/components/Tables/ABC/ABC";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { fetchABC, fetchABCWithDate } from "@/lib/abc";
+import { exportABCReportToExcel } from "@/lib/abcExcelExport";
 import {
   ABC_COLUMN_LABELS,
   DEFAULT_ABC_COLUMN_VISIBILITY,
@@ -183,6 +186,33 @@ export default function ABC() {
     [data],
   );
 
+  const handleExport = () => {
+    try {
+      exportABCReportToExcel({
+        items: data,
+        totals,
+        filters,
+        columnVisibility,
+        dateFrom,
+        dateTo,
+        periodLabel,
+        reportTypeLabel,
+        modeLabel,
+      });
+
+      toast.success("Excel-файл подготовлен", {
+        description: "ABC-отчет скачан с оформлением и подписью Финтандем.",
+      });
+    } catch (error) {
+      const message =
+        error instanceof Error && error.message
+          ? error.message
+          : "Не удалось подготовить Excel-файл.";
+
+      toast.error("Экспорт не выполнен", { description: message });
+    }
+  };
+
   return (
     <div className="space-y-6">
       <ReportHero
@@ -302,6 +332,17 @@ export default function ABC() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                onClick={handleExport}
+                disabled={
+                  isLoading || !data.length || visibleColumnsCount === 0
+                }
+                className="h-10 rounded-2xl bg-[linear-gradient(135deg,#0f172a_0%,#1e3a8a_100%)] px-4 text-xs font-semibold text-white shadow-[0_18px_34px_-26px_rgba(30,58,138,0.65)] hover:opacity-95"
+              >
+                <FileSpreadsheet className="mr-2 h-4 w-4" />
+                Скачать Excel
+              </Button>
               <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 shadow-sm">
                 {reportTypeLabel}
               </span>
