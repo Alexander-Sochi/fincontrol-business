@@ -1,8 +1,15 @@
 "use client";
 
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { isValidElement } from "react";
 import { useTheme } from "next-themes";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Info,
+  Loader2,
+  XCircle,
+} from "lucide-react";
 import { Toaster as Sonner, toast, type ExternalToast } from "sonner";
 
 import { useNotificationStore } from "@/store/notificationStore";
@@ -71,7 +78,11 @@ const patchErrorToasts = () => {
 
 patchErrorToasts();
 
-const Toaster = ({ ...props }: ToasterProps) => {
+const toasterStyle = {
+  "--width": "min(390px, calc(100vw - 32px))",
+} as CSSProperties;
+
+const Toaster = ({ style, ...props }: ToasterProps) => {
   const { resolvedTheme = "dark" } = useTheme();
 
   return (
@@ -80,107 +91,120 @@ const Toaster = ({ ...props }: ToasterProps) => {
       position="bottom-right"
       expand
       closeButton
-      visibleToasts={4}
-      offset={20}
-      gap={12}
+      visibleToasts={5}
+      offset={24}
+      gap={14}
       className="toaster group"
+      style={{ ...toasterStyle, ...style }}
+      icons={{
+        success: (
+          <CheckCircle2 className="h-[18px] w-[18px]" strokeWidth={2.4} />
+        ),
+        error: <XCircle className="h-[18px] w-[18px]" strokeWidth={2.4} />,
+        warning: (
+          <AlertTriangle className="h-[18px] w-[18px]" strokeWidth={2.4} />
+        ),
+        info: <Info className="h-[18px] w-[18px]" strokeWidth={2.4} />,
+        loading: <Loader2 className="h-[18px] w-[18px] animate-spin" />,
+      }}
       toastOptions={{
         classNames: {
           toast: `
             group toast
-            relative overflow-hidden
-            rounded-[20px]
-            border
-            text-white
-            backdrop-blur-2xl
-            px-4 py-4
-            gap-3
-            shadow-[0_18px_40px_rgba(3,10,25,0.42)]
+            relative
+            min-h-[72px]
+            overflow-visible
+            rounded-[18px]
+            border border-l-[5px]
+            border-slate-200/90 border-l-sky-500
+            bg-white/95
+            px-4 py-4 pr-5
+            text-slate-900
+            backdrop-blur-xl
+            gap-3.5
+            shadow-[0_18px_46px_-28px_rgba(15,23,42,0.38),0_10px_24px_-20px_rgba(37,99,235,0.35)]
+            ring-1 ring-slate-950/[0.03]
             transition-all duration-300
-
-            border-[#22365f]
-            bg-[linear-gradient(135deg,rgba(7,18,40,0.98)_0%,rgba(10,25,52,0.97)_45%,rgba(13,31,63,0.96)_100%)]
-
-            before:absolute before:inset-x-0 before:top-0 before:h-px
-            before:bg-gradient-to-r before:from-transparent before:via-[#67b7ff]/50 before:to-transparent
-
-            after:absolute after:-right-10 after:-top-10 after:h-28 after:w-28
-            after:rounded-full after:bg-[#3b82f6]/10 after:blur-3xl
           `,
           title: `
-            text-[14px] font-semibold tracking-[-0.01em]
-            text-slate-50
+            text-[14px] font-bold leading-5
+            text-slate-900
           `,
           description: `
+            mt-0.5
             text-[13px] leading-5
-            text-slate-300
+            text-slate-500
           `,
           icon: `
-            text-[#7cc7ff]
+            !m-0
+            !h-9 !w-9
+            !items-center !justify-center
+            rounded-full border
+            border-sky-100
+            bg-sky-50
+            text-sky-600
           `,
           actionButton: `
             !h-9
-            !rounded-xl
-            !border !border-[#3f6ed8]
-            !bg-[linear-gradient(135deg,#2f6fed_0%,#2563eb_100%)]
+            !rounded-[12px]
+            !border !border-blue-500
+            !bg-blue-600
             !px-4
             !text-[12px]
             !font-semibold
             !text-white
-            !shadow-[0_8px_18px_rgba(37,99,235,0.35)]
+            !shadow-[0_10px_18px_-12px_rgba(37,99,235,0.9)]
             transition-all duration-200
-            hover:!scale-[1.02]
-            hover:!shadow-[0_10px_22px_rgba(37,99,235,0.42)]
+            hover:!border-blue-600
+            hover:!bg-blue-700
             active:!scale-[0.98]
           `,
           cancelButton: `
             !h-9
-            !rounded-xl
-            !border !border-white/10
-            !bg-white/[0.05]
+            !rounded-[12px]
+            !border !border-slate-200
+            !bg-white
             !px-4
             !text-[12px]
-            !font-medium
-            !text-slate-200
+            !font-semibold
+            !text-slate-600
+            !shadow-sm
             transition-all duration-200
-            hover:!bg-white/[0.09]
-            hover:!text-white
+            hover:!border-slate-300
+            hover:!bg-slate-50
+            hover:!text-slate-900
           `,
           closeButton: `
-            !h-8
-            !w-8
+            !h-5
+            !w-5
+            !-translate-x-1/2
+            !-translate-y-1/2
             !rounded-full
-            !border !border-white/10
-            !bg-white/[0.05]
+            !border !border-slate-200
+            !bg-white
             !text-slate-400
+            !shadow-sm
             transition-all duration-200
-            hover:!bg-white/[0.10]
-            hover:!text-white
+            hover:!border-slate-300
+            hover:!bg-slate-50
+            hover:!text-slate-700
           `,
 
           success: `
-            !border-[#1f5b46]
-            !bg-[linear-gradient(135deg,rgba(6,18,36,0.98)_0%,rgba(7,32,38,0.98)_45%,rgba(10,49,39,0.98)_100%)]
-            before:!bg-gradient-to-r before:!from-transparent before:!via-emerald-400/60 before:!to-transparent
-            after:!bg-emerald-400/12
+            !border-emerald-100 !border-l-emerald-500
+            !bg-white/95
           `,
           error: `
-            !border-[#5c2632]
-            !bg-[linear-gradient(135deg,rgba(8,18,38,0.98)_0%,rgba(34,16,30,0.98)_45%,rgba(57,16,25,0.98)_100%)]
-            before:!bg-gradient-to-r before:!from-transparent before:!via-rose-400/60 before:!to-transparent
-            after:!bg-rose-400/12
+            !border-rose-100 !border-l-rose-500
+            !bg-white/95
           `,
           warning: `
-            !border-[#5f4722]
-            !bg-[linear-gradient(135deg,rgba(8,18,38,0.98)_0%,rgba(34,24,14,0.98)_45%,rgba(53,36,12,0.98)_100%)]
-            before:!bg-gradient-to-r before:!from-transparent before:!via-amber-300/60 before:!to-transparent
-            after:!bg-amber-300/12
+            !border-amber-100 !border-l-amber-500
+            !bg-white/95
           `,
           info: `
-            !border-[#244a73]
-            !bg-[linear-gradient(135deg,rgba(7,18,40,0.98)_0%,rgba(9,28,52,0.98)_45%,rgba(11,40,67,0.98)_100%)]
-            before:!bg-gradient-to-r before:!from-transparent before:!via-sky-400/60 before:!to-transparent
-            after:!bg-sky-400/12
+            !border-sky-100 !border-l-sky-500
+            !bg-white/95
           `,
         },
       }}

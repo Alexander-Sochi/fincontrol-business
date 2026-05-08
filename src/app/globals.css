@@ -205,11 +205,55 @@ input[type="number"] {
   background: rgba(226, 232, 240, 0.65);
 }
 [data-sonner-toaster] {
-  --width: 380px;
+  --width: min(390px, calc(100vw - 32px));
+  display: flex !important;
+  flex-direction: column-reverse;
+  gap: 14px;
+  font-family: var(--font-platform), "Segoe UI", Arial, sans-serif !important;
+  pointer-events: none;
+}
+
+[data-sonner-toaster][data-y-position="top"] {
+  flex-direction: column;
 }
 
 [data-sonner-toast] {
-  border-radius: 20px !important;
+  position: relative !important;
+  inset: auto !important;
+  transform: none !important;
+  width: var(--width) !important;
+  border-radius: 18px !important;
+  letter-spacing: 0 !important;
+  pointer-events: auto;
+}
+
+[data-sonner-toast][data-visible="false"] {
+  display: none !important;
+}
+
+[data-sonner-toast][data-type="success"] [data-icon] {
+  border-color: #a7f3d0 !important;
+  background: #ecfdf5 !important;
+  color: #059669 !important;
+}
+
+[data-sonner-toast][data-type="error"] [data-icon] {
+  border-color: #fecdd3 !important;
+  background: #fff1f2 !important;
+  color: #e11d48 !important;
+}
+
+[data-sonner-toast][data-type="warning"] [data-icon] {
+  border-color: #fde68a !important;
+  background: #fffbeb !important;
+  color: #d97706 !important;
+}
+
+[data-sonner-toast][data-type="info"] [data-icon],
+[data-sonner-toast][data-type="loading"] [data-icon] {
+  border-color: #bae6fd !important;
+  background: #f0f9ff !important;
+  color: #0284c7 !important;
 }
 
 [data-sonner-toast][data-mounted="true"] {
@@ -242,4 +286,14 @@ input[type="number"] {
   }
 }
 
+@media (max-width: 600px) {
+  [data-sonner-toaster] {
+    left: 16px !important;
+    right: 16px !important;
+    width: auto !important;
+  }
 
+  [data-sonner-toast] {
+    width: 100% !important;
+  }
+}
