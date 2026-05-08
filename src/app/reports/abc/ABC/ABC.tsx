@@ -200,9 +200,7 @@ export default function ABC() {
         modeLabel,
       });
 
-      toast.success("Excel-файл подготовлен", {
-        description: "ABC-отчет скачан с оформлением и подписью Финтандем.",
-      });
+      toast.success("ABC-отчет скачан в Excel");
     } catch (error) {
       const message =
         error instanceof Error && error.message

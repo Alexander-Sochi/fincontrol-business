@@ -459,7 +459,7 @@ export function exportABCReportToExcel({
       ),
     ),
     padRow([], layoutWidth),
-    padRow(["Финтандем"], layoutWidth),
+    padRow(["Разработано платформой Финтандем"], layoutWidth),
   ];
 
   const worksheet = XLSX.utils.aoa_to_sheet(rows, { sheetStubs: true });

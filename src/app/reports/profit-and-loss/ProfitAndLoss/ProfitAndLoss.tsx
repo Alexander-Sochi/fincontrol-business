@@ -8,9 +8,11 @@ import {
   ArrowUpRight,
   BarChart3,
   CirclePercent,
+  FileSpreadsheet,
   Layers,
   Sparkles,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -21,7 +23,10 @@ import {
   ReportPill,
 } from "@/components/Reports/FintechReportChrome";
 import ProfitAndLossTable from "@/components/Tables/ProfitAndLoss/ProfitAndLossTable";
-import { fetchProfitAndLossAccrual, fetchProfitAndLossCash } from "@/lib/journalPnL";
+import {
+  fetchProfitAndLossAccrual,
+  fetchProfitAndLossCash,
+} from "@/lib/journalPnL";
 import {
   emptyProfitAndLossSummary,
   fetchProfitAndLossWithDate,
@@ -32,6 +37,7 @@ import {
   type ProfitAndLossReportMethod,
   type ProfitAndLossRow,
 } from "@/lib/profitAndLoss";
+import { exportProfitAndLossReportToExcel } from "@/lib/profitAndLossExcelExport";
 import { formatCurrency } from "@/lib/utils";
 
 import { initData } from "../data/initData";
@@ -223,13 +229,21 @@ const constructDataForTable = (
 
   const otherIncomeNode = findNode("otherIncome");
   if (otherIncomeNode && totalReport.OtherIncome) {
-    mergeCategories(otherIncomeNode, totalReport.OtherIncome, TOTAL_COLUMN_FIELD);
+    mergeCategories(
+      otherIncomeNode,
+      totalReport.OtherIncome,
+      TOTAL_COLUMN_FIELD,
+    );
   }
   setTotalValue("otherIncome", totalReport.OtherIncomeSum);
 
   const otherExpenseNode = findNode("otherExpense");
   if (otherExpenseNode && totalReport.OtherExpense) {
-    mergeCategories(otherExpenseNode, totalReport.OtherExpense, TOTAL_COLUMN_FIELD);
+    mergeCategories(
+      otherExpenseNode,
+      totalReport.OtherExpense,
+      TOTAL_COLUMN_FIELD,
+    );
   }
   setTotalValue("otherExpense", totalReport.OtherExpenseSum);
 
@@ -299,7 +313,9 @@ export default function ProfitAndLoss() {
   const [columns, setColumns] = useState<ReportColumn[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [summary, setSummary] = useState<PnLReportData>(emptyProfitAndLossSummary);
+  const [summary, setSummary] = useState<PnLReportData>(
+    emptyProfitAndLossSummary,
+  );
   const [period, setPeriod] = useState<ReportPeriodState | null>(null);
 
   useEffect(() => {
@@ -355,7 +371,9 @@ export default function ProfitAndLoss() {
     () => getProfitAndLossMethodLabel(period?.reportType ?? "cash"),
     [period],
   );
-  const detailedPeriodsCount = columns.filter((column) => !column.isTotal).length;
+  const detailedPeriodsCount = columns.filter(
+    (column) => !column.isTotal,
+  ).length;
   const defaultRange = getLastSixFullMonthsRange();
   const assistantQuery = new URLSearchParams({
     context: "profit-and-loss",
@@ -363,6 +381,32 @@ export default function ProfitAndLoss() {
     dateTo: formatDateForApi(period?.dateTo ?? defaultRange.dateTo),
     reportMethod: period?.reportType ?? "cash",
   }).toString();
+  const isExportDisabled =
+    loading || Boolean(error) || !nodes.length || !columns.length;
+
+  const handleExport = () => {
+    try {
+      exportProfitAndLossReportToExcel({
+        nodes,
+        columns,
+        summary,
+        reportType: period?.reportType ?? "cash",
+        reportTypeLabel,
+        periodLabel,
+        dateFrom: period?.dateFrom ?? defaultRange.dateFrom,
+        dateTo: period?.dateTo ?? defaultRange.dateTo,
+      });
+
+      toast.success("ОПиУ скачан в Excel");
+    } catch (exportError) {
+      const message =
+        exportError instanceof Error && exportError.message
+          ? exportError.message
+          : "Не удалось подготовить Excel-файл.";
+
+      toast.error("Экспорт не выполнен", { description: message });
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -451,12 +495,22 @@ export default function ProfitAndLoss() {
                   Таблица прибыли и убытков
                 </h3>
                 <p className="mt-1 max-w-3xl text-[12px] leading-5 text-slate-500">
-                  Анализируйте динамику по периодам и раскрывайте категории, чтобы быстро увидеть, из чего складывается результат.
+                  Анализируйте динамику по периодам и раскрывайте категории,
+                  чтобы быстро увидеть, из чего складывается результат.
                 </p>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                onClick={handleExport}
+                disabled={isExportDisabled}
+                className="h-9 rounded-2xl bg-[linear-gradient(135deg,#0f172a_0%,#1e3a8a_100%)] px-3 text-[11px] font-semibold text-white shadow-[0_16px_30px_-24px_rgba(30,58,138,0.65)] hover:opacity-95"
+              >
+                <FileSpreadsheet className="mr-2 h-3.5 w-3.5" />
+                Скачать Excel
+              </Button>
               <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm">
                 {reportTypeLabel}
               </span>
