@@ -52,3 +52,28 @@ export const getDdsSelectLabel = (
 export const isSelectableDdsDirectory = (
   item: Pick<TreeItemData, "isSystem" | "isDeleted" | "isGroup">,
 ) => !item.isSystem && !item.isDeleted && !item.isGroup;
+
+type DdsDirectoryApiItem = Partial<TreeItemData> & {
+  id: string;
+  name: string;
+  children?: DdsDirectoryApiItem[] | null;
+};
+
+export const normalizeDdsDirectoryTree = (
+  items: DdsDirectoryApiItem[] | null | undefined,
+): TreeItemData[] =>
+  (Array.isArray(items) ? items : []).map((item) => ({
+    id: item.id,
+    name: item.name,
+    activityType: item.activityType,
+    typeOfPayment: item.typeOfPayment,
+    incomeStatementSection: item.incomeStatementSection,
+    isSystem: item.isSystem === true,
+    systemCode:
+      typeof item.systemCode === "string" ? item.systemCode : undefined,
+    isGroup: item.isGroup === true,
+    description: item.description,
+    isDeleted: item.isDeleted === true,
+    parentId: item.parentId,
+    children: normalizeDdsDirectoryTree(item.children),
+  }));

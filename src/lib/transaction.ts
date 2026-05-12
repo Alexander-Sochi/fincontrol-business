@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Guid } from "guid-typescript";
 import { statusData } from "@/app/data-input/journal/TransactionLog/TransactionLog";
 import { fetchDirections, saveDirections } from "./directions";
+import { normalizeDdsDirectoryTree } from "./ddsDirectorySystem";
 
 const TOAST_IDS = {
   fetchTransactionData: "fetch-transaction-data",
@@ -468,7 +469,7 @@ export const fetchAdditionalDataTransactions = async (): Promise<
     const additionalData: Partial<AdditionalDataTransaction> = {
       accounts,
       taxRate,
-      ddsDirectory: flattenDDSDirectory(ddsDirectory),
+      ddsDirectory: flattenDDSDirectory(normalizeDdsDirectoryTree(ddsDirectory)),
       directions: flattenDirections(directions),
       contractors,
     };

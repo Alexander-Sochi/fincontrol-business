@@ -1,6 +1,23 @@
 import { toast } from "sonner";
 import { TreeItemData } from "@/types/types";
 import { Guid } from "guid-typescript";
+import { normalizeDdsDirectoryTree } from "@/lib/ddsDirectorySystem";
+
+const getResponseErrorMessage = async (res: Response, fallback: string) => {
+  const payload = await res.json().catch(() => null);
+
+  if (payload && typeof payload === "object") {
+    if ("error" in payload && typeof payload.error === "string") {
+      return payload.error;
+    }
+
+    if ("message" in payload && typeof payload.message === "string") {
+      return payload.message;
+    }
+  }
+
+  return `${fallback} (${res.status})`;
+};
 
 export const fetchDDSDirectory = async () => {
   try {
@@ -12,13 +29,20 @@ export const fetchDDSDirectory = async () => {
     });
 
     if (!res.ok) {
-      throw new Error("Не удалось получить данные");
+      throw new Error(
+        await getResponseErrorMessage(res, "Не удалось получить данные"),
+      );
     }
 
     const data = await res.json();
-    return data;
+    return normalizeDdsDirectoryTree(data);
   } catch (error) {
-    toast.error("Не удалось получить данные ДДС");
+    toast.error("Не удалось получить данные ДДС", {
+      description:
+        error instanceof Error && error.message
+          ? error.message
+          : undefined,
+    });
     console.error("fetchDDS error: ", error);
     throw error;
   }
