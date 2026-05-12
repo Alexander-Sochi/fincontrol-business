@@ -240,7 +240,7 @@ const getTableCellStyle = (
   return { ...style, numFmt: MONEY_FORMAT };
 };
 
-export function exportProfitAndLossReportToExcel({
+export async function exportProfitAndLossReportToExcel({
   nodes,
   columns,
   summary,
@@ -442,5 +442,8 @@ export function exportProfitAndLossReportToExcel({
   };
 
   XLSX.utils.book_append_sheet(workbook, worksheet, "ОПиУ");
-  writeBrandedWorkbook(workbook, getFileName(reportType, dateFrom, dateTo));
+  await writeBrandedWorkbook(
+    workbook,
+    getFileName(reportType, dateFrom, dateTo),
+  );
 }

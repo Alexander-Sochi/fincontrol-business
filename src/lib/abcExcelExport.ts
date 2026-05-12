@@ -367,7 +367,7 @@ const sortByRating = (left: Abc, right: Abc) => {
   );
 };
 
-export function exportABCReportToExcel({
+export async function exportABCReportToExcel({
   items,
   totals,
   filters,
@@ -569,7 +569,7 @@ export function exportABCReportToExcel({
   };
 
   XLSX.utils.book_append_sheet(workbook, worksheet, "ABC отчет");
-  writeBrandedWorkbook(
+  await writeBrandedWorkbook(
     workbook,
     getFileName(filters.reportType, dateFrom, dateTo),
   );

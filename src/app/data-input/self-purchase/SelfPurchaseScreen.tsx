@@ -137,14 +137,14 @@ export default function SelfPurchaseScreen() {
     [deletingSrIds.length],
   );
 
-  const handleExportClick = useCallback(() => {
+  const handleExportClick = useCallback(async () => {
     if (!rows.length) {
       toast.warning("Нет данных для экспорта.");
       return;
     }
 
     try {
-      exportSelfPurchasesToExcel(rows);
+      await exportSelfPurchasesToExcel(rows);
       toast.success("Файл Excel подготовлен.");
     } catch (error) {
       toast.error(

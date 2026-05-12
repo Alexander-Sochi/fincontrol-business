@@ -294,7 +294,7 @@ export default function DataMonitoringClient() {
         },
       });
 
-      writeBrandedWorkbook(workbook, fileName);
+      await writeBrandedWorkbook(workbook, fileName);
 
       setLastDownloadedAt(new Date());
       toast.success("Файл готов", { description: fileName });

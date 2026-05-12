@@ -362,7 +362,7 @@ export async function fetchCostPriceNotFilledCount() {
   return 0;
 }
 
-export function exportCostPriceRowsToExcel(rows: CostPriceRow[]) {
+export async function exportCostPriceRowsToExcel(rows: CostPriceRow[]) {
   const exportRows = rows.map((row) => ({
     "Дата поставки": formatCostPriceDisplayDate(row.deliveryDate),
     Баркод: row.barcode ?? "",
@@ -395,5 +395,5 @@ export function exportCostPriceRowsToExcel(rows: CostPriceRow[]) {
     },
   });
 
-  writeBrandedWorkbook(workbook, "cost_price_data.xlsx");
+  await writeBrandedWorkbook(workbook, "cost_price_data.xlsx");
 }

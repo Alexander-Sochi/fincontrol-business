@@ -503,7 +503,7 @@ export default function TransactionLog() {
         },
       );
 
-      writeBrandedWorkbook(workbook, "transaction-log.xlsx");
+      await writeBrandedWorkbook(workbook, "transaction-log.xlsx");
       toast.success("Файл Excel подготовлен.");
     } catch (error) {
       const message =

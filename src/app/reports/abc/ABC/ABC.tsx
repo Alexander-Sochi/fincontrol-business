@@ -186,9 +186,9 @@ export default function ABC() {
     [data],
   );
 
-  const handleExport = () => {
+  const handleExport = async () => {
     try {
-      exportABCReportToExcel({
+      await exportABCReportToExcel({
         items: data,
         totals,
         filters,

@@ -518,14 +518,14 @@ export default function CostPriceScreen() {
     [appliedRange, loadRows],
   );
 
-  const handleExportClick = useCallback(() => {
+  const handleExportClick = useCallback(async () => {
     if (!filteredRows.length) {
       toast.warning("Нет данных для экспорта.");
       return;
     }
 
     try {
-      exportCostPriceRowsToExcel(filteredRows);
+      await exportCostPriceRowsToExcel(filteredRows);
       toast.success("Файл Excel подготовлен.");
     } catch (error) {
       toast.error(

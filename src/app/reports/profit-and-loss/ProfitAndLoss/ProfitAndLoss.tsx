@@ -384,9 +384,9 @@ export default function ProfitAndLoss() {
   const isExportDisabled =
     loading || Boolean(error) || !nodes.length || !columns.length;
 
-  const handleExport = () => {
+  const handleExport = async () => {
     try {
-      exportProfitAndLossReportToExcel({
+      await exportProfitAndLossReportToExcel({
         nodes,
         columns,
         summary,

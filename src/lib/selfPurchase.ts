@@ -333,7 +333,7 @@ export async function importSelfPurchaseExcel(file: File) {
   );
 }
 
-export function exportSelfPurchasesToExcel(rows: SelfPurchase[]) {
+export async function exportSelfPurchasesToExcel(rows: SelfPurchase[]) {
   const exportRows = rows.map((row) => ({
     srId: row.srId ?? "",
     articleWb: row.articleWb ?? "",
@@ -363,5 +363,5 @@ export function exportSelfPurchasesToExcel(rows: SelfPurchase[]) {
     },
   });
 
-  writeBrandedWorkbook(workbook, SELF_PURCHASE_EXPORT_FILE_NAME);
+  await writeBrandedWorkbook(workbook, SELF_PURCHASE_EXPORT_FILE_NAME);
 }
