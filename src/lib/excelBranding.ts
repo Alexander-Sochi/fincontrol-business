@@ -461,7 +461,11 @@ const injectStampIntoWorkbookBuffer = async (
 };
 
 const saveWorkbookBuffer = (buffer: Uint8Array, fileName: string) => {
-  const blob = new Blob([buffer], { type: EXCEL_MIME_TYPE });
+  const arrayBuffer = new ArrayBuffer(buffer.byteLength);
+
+  new Uint8Array(arrayBuffer).set(buffer);
+
+  const blob = new Blob([arrayBuffer], { type: EXCEL_MIME_TYPE });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
 
