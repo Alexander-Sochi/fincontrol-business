@@ -14,6 +14,7 @@ import {
   NO_DIRECTION_LABEL,
   NO_DIRECTION_SENTINEL,
 } from "@/lib/transaction";
+import { getDdsSelectLabel, isSystemDdsItem } from "@/lib/ddsDirectorySystem";
 import { cn } from "@/lib/utils";
 
 export type FieldNames =
@@ -101,7 +102,8 @@ const buildSelectOptions = (
       return (
         additionalData?.ddsDirectory?.map((dds) => ({
           value: dds.id,
-          label: dds.name,
+          label: getDdsSelectLabel(dds),
+          disabled: isSystemDdsItem(dds),
         })) || []
       );
     case "directionsId":

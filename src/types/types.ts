@@ -109,6 +109,8 @@ export interface TreeItemData {
   activityType?: ActivityType; // ✅ только у категорий
   typeOfPayment?: TypeOfPayment; // ✅ только у подкатегорий
   incomeStatementSection?: IncomeStatementSection;
+  isSystem: boolean;
+  systemCode?: string;
   isGroup: boolean;
   description?: string;
   isDeleted: boolean;

@@ -28,6 +28,7 @@ import {
   NO_DIRECTION_LABEL,
   NO_DIRECTION_SENTINEL,
 } from "@/lib/transaction";
+import { getDdsSelectLabel, isSystemDdsItem } from "@/lib/ddsDirectorySystem";
 import { cn, formatCurrency } from "@/lib/utils";
 import type {
   AdditionalDataTransaction,
@@ -274,7 +275,8 @@ export default function TransactionEditModal({
     () =>
       additionalData.ddsDirectory?.map((item) => ({
         value: item.id,
-        label: item.name,
+        label: getDdsSelectLabel(item),
+        disabled: isSystemDdsItem(item),
       })) ?? [],
     [additionalData.ddsDirectory],
   );

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import type { Row } from "@tanstack/react-table";
-import { Check, X } from "lucide-react";
+import { Check, CircleAlert, X } from "lucide-react";
 import Loader from "@/components/LoaderForTables/Loader";
 import {
   TransactionLogFormDate,
@@ -12,6 +12,10 @@ import {
 } from "@/components/Forms/TransactionLog/TransactionLogForms";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
+import {
+  getDdsDirectoryDisplayName,
+  isUnallocatedDdsItem,
+} from "@/lib/ddsDirectorySystem";
 import { formatCurrency } from "@/lib/utils";
 import type {
   AdditionalDataTransaction,
@@ -109,6 +113,32 @@ export default function TransactionLogMobileCards({
   handleAddCancel,
   onSelectionChange,
 }: TransactionLogMobileCardsProps) {
+  const findDDSDirectoryItem = (ddsDirectoryId: string) =>
+    additionalData.ddsDirectory?.find((item) => item.id === ddsDirectoryId);
+
+  const renderDDSDirectoryValue = (ddsDirectoryId: string) => {
+    const item = findDDSDirectoryItem(ddsDirectoryId);
+    const label = item
+      ? getDdsDirectoryDisplayName(item)
+      : findDDSDirectoryInfo(ddsDirectoryId) || "—";
+
+    if (!isUnallocatedDdsItem(item)) {
+      return label;
+    }
+
+    return (
+      <div className="flex min-w-0 flex-col gap-1">
+        <span className="break-words font-semibold text-amber-900">
+          {label}
+        </span>
+        <span className="inline-flex w-fit items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+          <CircleAlert className="h-3 w-3" />
+          Требует разнесения
+        </span>
+      </div>
+    );
+  };
+
   if (isLoading) {
     return (
       <div className="rounded-[24px] border border-slate-200/80 bg-white/90 p-6 shadow-[0_24px_60px_-36px_rgba(15,23,42,0.35)]">
@@ -357,6 +387,9 @@ export default function TransactionLogMobileCards({
         const taxRate = findTaxRateInfo(row.original.taxRateId ?? null);
         const taxRateLabel =
           typeof taxRate === "number" ? `${taxRate}%` : taxRate;
+        const isUnallocatedRow = isUnallocatedDdsItem(
+          findDDSDirectoryItem(row.original.ddsDirectoryId),
+        );
 
         return (
           <section
@@ -367,7 +400,9 @@ export default function TransactionLogMobileCards({
                 ? "border-blue-200 bg-blue-50/85"
                 : isEditingRow
                   ? "border-amber-200 bg-amber-50/80"
-                  : "border-slate-200/80 bg-white/90",
+                  : isUnallocatedRow
+                    ? "border-amber-200 bg-amber-50/85"
+                    : "border-slate-200/80 bg-white/90",
               "cursor-pointer",
             ].join(" ")}
             onClick={(event) => {
@@ -402,6 +437,12 @@ export default function TransactionLogMobileCards({
                     Редактирование
                   </span>
                 ) : null}
+                {isUnallocatedRow ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
+                    <CircleAlert className="h-3.5 w-3.5" />
+                    Требует разнесения
+                  </span>
+                ) : null}
               </div>
             </div>
 
@@ -422,7 +463,7 @@ export default function TransactionLogMobileCards({
                 {renderEditableCell(
                   row,
                   "ddsDirectoryId",
-                  findDDSDirectoryInfo(row.original.ddsDirectoryId) || "—",
+                  renderDDSDirectoryValue(row.original.ddsDirectoryId),
                 )}
               </MobileField>
 

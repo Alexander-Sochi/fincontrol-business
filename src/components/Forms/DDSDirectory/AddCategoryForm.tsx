@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { isSystemDdsItem } from "@/lib/ddsDirectorySystem";
 
 import { TreeItemData, ActivityType, TypeOfPayment,IncomeStatementLabels, IncomeStatementSection } from "@/types/types";
 
@@ -119,6 +120,8 @@ const handleSubmit = (values: FormData) => {
       ? (values.incomeStatementSection as IncomeStatementSection)
       : undefined,
 
+    isSystem: initialData?.isSystem ?? false,
+    systemCode: initialData?.systemCode,
     isGroup: !isSubcategory,
     description: values.description,
     isDeleted: false,
@@ -134,7 +137,15 @@ const handleSubmit = (values: FormData) => {
 
 
   const getAllItems = (items: TreeItemData[] = []): TreeItemData[] =>
-    items.reduce((acc: TreeItemData[], item) => [...acc, item, ...getAllItems(item.children)], []);
+    items.reduce((acc: TreeItemData[], item) => {
+      const children = getAllItems(item.children);
+
+      if (isSystemDdsItem(item) || item.isDeleted) {
+        return [...acc, ...children];
+      }
+
+      return [...acc, item, ...children];
+    }, []);
 
 const getIncomeStatementOptions = (): IncomeStatementSection[] => {
   if (paymentType === "Outcoming") {

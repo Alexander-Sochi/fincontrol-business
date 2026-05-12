@@ -24,18 +24,36 @@ export const fetchDDSDirectory = async () => {
   }
 };
 
-const generateGuidForTree = (items: TreeItemData[]): TreeItemData[] => {
-  return items.map(item => ({
-    ...item,
-    id: item.id.startsWith('TEMP_ID') ? Guid.create().toString() : item.id,
-    children: item.children.length > 0 ? generateGuidForTree(item.children) : []
-  }));
+type RuntimeTreeItemData = TreeItemData & {
+  canHaveChildren?: unknown;
+  disableSorting?: unknown;
+  collapsed?: unknown;
+};
+
+const prepareTreeForSave = (items: TreeItemData[]): TreeItemData[] => {
+  return items.map((item) => {
+    const payload = { ...(item as RuntimeTreeItemData) };
+    const children = payload.children ?? [];
+
+    delete payload.canHaveChildren;
+    delete payload.disableSorting;
+    delete payload.collapsed;
+
+    return {
+      ...payload,
+      isSystem: payload.isSystem ?? false,
+      id: payload.id.startsWith("TEMP_ID")
+        ? Guid.create().toString()
+        : payload.id,
+      children: children.length > 0 ? prepareTreeForSave(children) : [],
+    };
+  });
 };
 
 export const saveDDSDirectory = async (data: TreeItemData[], isInitialData: boolean = false) => {
   let result = "success";
   try {
-    const dataWithGuids = generateGuidForTree(data);
+    const dataWithGuids = prepareTreeForSave(data);
 
     if (isInitialData || data.every(item => item.id.startsWith('TEMP_ID'))) {
       const postRes = await fetch("/api/DDSDirectory", {

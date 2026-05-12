@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 export interface Option {
   value: string;
   label: string;
+  disabled?: boolean;
 }
 
 export interface SelectSearchProps {
@@ -127,13 +128,19 @@ export function SelectSearch({
                   key={option.value}
                   role="option"
                   aria-selected={value === option.value}
+                  aria-disabled={option.disabled}
+                  disabled={option.disabled}
                   onClick={() => {
+                    if (option.disabled) {
+                      return;
+                    }
+
                     onValueChange(option.value);
                     setOpen(false);
                     setSearch("");
                   }}
                   className={cn(
-                    "relative flex w-full cursor-pointer select-none items-center rounded-xl px-3 py-2 text-left text-[12px] leading-5 text-slate-700 outline-none transition-colors hover:bg-accent hover:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+                    "relative flex w-full cursor-pointer select-none items-center rounded-xl px-3 py-2 text-left text-[12px] leading-5 text-slate-700 outline-none transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
                     value === option.value &&
                       "bg-accent text-accent-foreground",
                   )}

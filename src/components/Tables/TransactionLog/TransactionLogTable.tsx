@@ -22,8 +22,12 @@ import {
 } from "@/components/ui/table";
 import Loader from "@/components/LoaderForTables/Loader";
 import { Button } from "@/components/ui/button";
-import { Check, X, ArrowUpDown } from "lucide-react";
+import { Check, X, ArrowUpDown, CircleAlert } from "lucide-react";
 import { getDirectionDisplayName } from "@/lib/transaction";
+import {
+  getDdsDirectoryDisplayName,
+  isUnallocatedDdsItem,
+} from "@/lib/ddsDirectorySystem";
 import { formatCurrency } from "@/lib/utils";
 import {
   TransactionLogDataModifyState,
@@ -144,9 +148,37 @@ export default function TransactionLogTable({
   };
 
   const findDDSDirectoryInfo = (ddsDirectoryId: string) => {
+    const item = additionalData.ddsDirectory?.find(
+      (item) => item.id === ddsDirectoryId,
+    );
+
+    return item ? getDdsDirectoryDisplayName(item) : noDataMessage;
+  };
+
+  const findDDSDirectoryItem = (ddsDirectoryId: string) =>
+    additionalData.ddsDirectory?.find((item) => item.id === ddsDirectoryId);
+
+  const isUnallocatedDdsDirectory = (ddsDirectoryId: string) =>
+    isUnallocatedDdsItem(findDDSDirectoryItem(ddsDirectoryId));
+
+  const renderDDSDirectoryValue = (ddsDirectoryId: string) => {
+    const item = findDDSDirectoryItem(ddsDirectoryId);
+    const label = item ? getDdsDirectoryDisplayName(item) : noDataMessage;
+
+    if (!isUnallocatedDdsItem(item)) {
+      return label;
+    }
+
     return (
-      additionalData.ddsDirectory?.find((item) => item.id === ddsDirectoryId)
-        ?.name ?? noDataMessage
+      <div className="flex min-w-0 flex-col gap-1">
+        <span className="break-words font-semibold text-amber-900">
+          {label}
+        </span>
+        <span className="inline-flex w-fit items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+          <CircleAlert className="h-3 w-3" />
+          Требует разнесения
+        </span>
+      </div>
     );
   };
 
@@ -455,6 +487,7 @@ export default function TransactionLogTable({
     totalCells: number,
     isSelectedRow: boolean,
     isEditingRow: boolean,
+    isUnallocatedRow: boolean,
   ) => {
     const firstCell = cellIndex === 0;
     const lastCell = cellIndex === totalCells - 1;
@@ -463,7 +496,9 @@ export default function TransactionLogTable({
       ? "border-blue-200 bg-blue-50/35"
       : isEditingRow
         ? "border-amber-200 bg-amber-50/35"
-        : "border-slate-200/95 bg-white group-hover/row:border-slate-300 group-hover/row:bg-slate-50/70";
+        : isUnallocatedRow
+          ? "border-amber-200 bg-amber-50/40 group-hover/row:border-amber-300 group-hover/row:bg-amber-50/70"
+          : "border-slate-200/95 bg-white group-hover/row:border-slate-300 group-hover/row:bg-slate-50/70";
 
     return [
       cellIndex === 0
@@ -554,8 +589,11 @@ export default function TransactionLogTable({
       accessorKey: "ddsDirectoryId",
       header: ({ column }) => renderSortableHeader(column, columnsHeaders[3]),
       cell: ({ row }) => {
-        const ddsInfo = findDDSDirectoryInfo(row.original.ddsDirectoryId);
-        return renderEditableCell(row, "ddsDirectoryId", ddsInfo || "—");
+        return renderEditableCell(
+          row,
+          "ddsDirectoryId",
+          renderDDSDirectoryValue(row.original.ddsDirectoryId),
+        );
       },
     },
     {
@@ -996,6 +1034,9 @@ export default function TransactionLogTable({
                 ? rows.map((row) => {
                     const isSelectedRow = row.original.isSelected;
                     const isEditingRow = activeRecordId === row.original.id;
+                    const isUnallocatedRow = isUnallocatedDdsDirectory(
+                      row.original.ddsDirectoryId,
+                    );
                     const visibleCells = row.getVisibleCells();
 
                     return (
@@ -1018,6 +1059,7 @@ export default function TransactionLogTable({
                               visibleCells.length,
                               isSelectedRow,
                               isEditingRow,
+                              isUnallocatedRow,
                             )} ${getDesktopColumnWidthClassName(cell.column.id)} ${
                               cell.column.id === "isSelected"
                                 ? "cursor-default"

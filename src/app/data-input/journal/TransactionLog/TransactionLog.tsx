@@ -26,6 +26,7 @@ import {
   resolveDirectionIdForSave,
   updateTransactions,
 } from "@/lib/transaction";
+import { getDdsDirectoryDisplayName } from "@/lib/ddsDirectorySystem";
 import { Card } from "@/components/ui/card";
 import Filters from "../TransactionLog/Filters/Filters";
 import type { TransactionFiltersUI } from "../TransactionLog/Filters/Filters";
@@ -311,7 +312,9 @@ export default function TransactionLog() {
               (account) => account.id === item.accountId,
             )?.name ?? NO_DATA_LABEL;
 
-          const ddsName = matchedDds?.name ?? NO_DATA_LABEL;
+          const ddsName = matchedDds
+            ? getDdsDirectoryDisplayName(matchedDds)
+            : NO_DATA_LABEL;
 
           const directionName = getDirectionDisplayName(
             additionalData.directions,
@@ -381,9 +384,11 @@ export default function TransactionLog() {
 
     if (filters.ddsDirectoryId) {
       const ddsName =
-        additionalData.ddsDirectory?.find(
-          (item) => item.id === filters.ddsDirectoryId,
-        )?.name ?? filters.ddsDirectoryId;
+        getDdsDirectoryDisplayName(
+          additionalData.ddsDirectory?.find(
+            (item) => item.id === filters.ddsDirectoryId,
+          ),
+        ) || filters.ddsDirectoryId;
       items.push(`DDS: ${ddsName}`);
     }
 
@@ -467,9 +472,11 @@ export default function TransactionLog() {
           (account) => account.id === item.accountId,
         )?.name ?? "",
       Статья:
-        additionalData.ddsDirectory?.find(
-          (dds) => dds.id === item.ddsDirectoryId,
-        )?.name ?? "",
+        getDdsDirectoryDisplayName(
+          additionalData.ddsDirectory?.find(
+            (dds) => dds.id === item.ddsDirectoryId,
+          ),
+        ) || "",
       Направление: getDirectionDisplayName(
         additionalData.directions,
         item.directionsId,

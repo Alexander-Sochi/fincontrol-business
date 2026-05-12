@@ -412,7 +412,7 @@ const flattenDdsTree = (
   items.flatMap((item) => {
     const nextPath = item.isGroup ? [...path, item.name] : path;
     const currentItem =
-      !item.isDeleted && !item.isGroup
+      !item.isDeleted && !item.isGroup && !item.isSystem
         ? [{ id: item.id, name: item.name, group: path.join(" / ") }]
         : [];
     const children = item.children?.length
@@ -441,7 +441,7 @@ const normalizeConstructorDdsOptions = (
   const uniqueOptions = new Map<string, DdsOption>();
 
   items.forEach((item) => {
-    if (!item.id || !item.name || uniqueOptions.has(item.id)) {
+    if (!item.id || !item.name || item.isSystem || uniqueOptions.has(item.id)) {
       return;
     }
 

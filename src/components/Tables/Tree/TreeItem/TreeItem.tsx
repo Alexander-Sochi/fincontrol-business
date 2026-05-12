@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Button } from "@/components/ui/button";
-import { X, Pencil } from "lucide-react";
+import { Lock, X, Pencil } from "lucide-react";
 import {
   SimpleTreeItemWrapper,
   TreeItemComponentProps,
@@ -12,6 +12,8 @@ import {
   ActivityTypeLabels,TypeOfPaymentLabels,
   IncomeStatementLabels,
 } from "@/types/types";
+import { cn } from "@/lib/utils";
+import { isSystemDdsItem } from "@/lib/ddsDirectorySystem";
 import "./TreeItem.css";
 
 interface ExtendedTreeItemProps
@@ -24,16 +26,31 @@ const TreeItem = React.forwardRef<HTMLDivElement, ExtendedTreeItemProps>(
   ({ onEdit, onDelete, ...props }, ref) => {
     if (props.item.isDeleted) return null;
 
+    const isSystem = isSystemDdsItem(props.item);
+
     return (
       <SimpleTreeItemWrapper
         {...props}
         ref={ref}
-        className={props.depth === 0 ? "parent" : "child"}
+        manualDrag
+        showDragHandle={!isSystem}
+        className={cn(
+          props.depth === 0 ? "parent" : "child",
+          isSystem && "system",
+        )}
       >
         <div className="flex min-h-[50px] w-full items-center gap-2">
 
           {/* Название */}
-          <div className="w-2/5 truncate">{props.item.name}</div>
+          <div className="flex w-2/5 min-w-0 items-center gap-2">
+            <span className="truncate">{props.item.name}</span>
+            {isSystem ? (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">
+                <Lock className="h-3 w-3" />
+                Системная
+              </span>
+            ) : null}
+          </div>
 
           {/* Вид деятельности */}
         <div className="w-1/6 text-center">
@@ -59,10 +76,20 @@ const TreeItem = React.forwardRef<HTMLDivElement, ExtendedTreeItemProps>(
 
           {/* Кнопки */}
           <div className="flex w-1/5 justify-end gap-2">
-            <Button variant="ghost" size="icon" onClick={() => onEdit?.(props.item)}>
+            <Button
+              variant="ghost"
+              size="icon"
+              disabled={isSystem}
+              onClick={() => onEdit?.(props.item)}
+            >
               <Pencil className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="icon" onClick={() => onDelete?.(props.item)}>
+            <Button
+              variant="ghost"
+              size="icon"
+              disabled={isSystem}
+              onClick={() => onDelete?.(props.item)}
+            >
               <X className="h-4 w-4" />
             </Button>
           </div>

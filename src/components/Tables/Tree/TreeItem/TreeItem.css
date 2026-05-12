@@ -16,3 +16,8 @@ li.parent > div {
 li.child > div {
   background-color: #bfdbfe; /*blue-200 */
 }
+
+li.system > div {
+  border-color: #fde68a;
+  background-color: #fef3c7; /* amber-100 */
+}

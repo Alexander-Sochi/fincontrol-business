@@ -20,6 +20,7 @@ import {
   NO_DIRECTION_LABEL,
   NO_DIRECTION_SENTINEL,
 } from "@/lib/transaction";
+import { getDdsSelectLabel, isSystemDdsItem } from "@/lib/ddsDirectorySystem";
 
 interface BulkEditModalProps {
   isOpen: boolean;
@@ -151,7 +152,8 @@ export default function BulkEditModal({
   const ddsOptions =
     additionalData.ddsDirectory?.map((dds) => ({
       value: dds.id,
-      label: dds.name,
+      label: getDdsSelectLabel(dds),
+      disabled: isSystemDdsItem(dds),
     })) || [];
 
   const directionOptions = findNoDirectionId(additionalData.directions)

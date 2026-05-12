@@ -74,6 +74,8 @@ export interface AutomationRuleConstructorDirectory {
   id: string;
   name: string;
   group?: string;
+  isSystem?: boolean;
+  systemCode?: string;
 }
 
 export interface AutomationRuleConstructorContractor {
@@ -86,6 +88,8 @@ export interface AutomationRuleDdsTreeItem {
   id: string;
   name: string;
   isGroup: boolean;
+  isSystem?: boolean;
+  systemCode?: string;
   isDeleted: boolean;
   parentId?: string;
   children: AutomationRuleDdsTreeItem[];

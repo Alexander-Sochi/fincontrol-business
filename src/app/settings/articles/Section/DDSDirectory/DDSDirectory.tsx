@@ -7,6 +7,7 @@ import Loader from "@/components/LoaderForTables/Loader";
 import Tree from "@/components/Tables/Tree/Tree";
 import { Button } from "@/components/ui/button";
 import { fetchDDSDirectory, saveDDSDirectory } from "@/lib/ddsDirectory";
+import { isSystemDdsItem } from "@/lib/ddsDirectorySystem";
 import { TreeItemData } from "@/types/types";
 
 import EditSubcategoryForm from "./EditSubcategoryForm";
@@ -87,6 +88,8 @@ export default function DDSDirectory() {
   };
 
   const handleEdit = (item: TreeItemData) => {
+    if (isSystemDdsItem(item)) return;
+
     setEditingItem(item);
   };
 
@@ -127,6 +130,8 @@ export default function DDSDirectory() {
   };
 
   const handleDelete = (item: TreeItemData) => {
+    if (isSystemDdsItem(item)) return;
+
     setChanged(true);
 
     const mark = (items: TreeItemData[]): TreeItemData[] =>
@@ -203,6 +208,7 @@ export default function DDSDirectory() {
             <Tree
               items={data}
               setItems={setData}
+              onChange={() => setChanged(true)}
               onEdit={handleEdit}
               onDelete={handleDelete}
             />

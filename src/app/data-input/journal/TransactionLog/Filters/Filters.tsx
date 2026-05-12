@@ -18,9 +18,14 @@ import {
   Select,
   SelectContent,
   SelectItem,
+  SelectSeparator,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  getDdsDirectoryDisplayName,
+  isUnallocatedDdsItem,
+} from "@/lib/ddsDirectorySystem";
 import { AdditionalDataTransaction } from "@/types/types";
 
 export interface TransactionFiltersUI {
@@ -50,6 +55,13 @@ export default function Filters({
   additionalData,
   onFiltersChange,
 }: FiltersProps) {
+  const unallocatedDds =
+    additionalData.ddsDirectory?.filter((dds) => isUnallocatedDdsItem(dds)) ??
+    [];
+  const regularDds =
+    additionalData.ddsDirectory?.filter((dds) => !isUnallocatedDdsItem(dds)) ??
+    [];
+
   const form = useForm<FilterFormValues>({
     resolver: zodResolver(filterSchema),
     defaultValues: {
@@ -167,9 +179,20 @@ export default function Filters({
                   </FormControl>
                   <SelectContent>
                     <SelectItem value="all">Все DDS</SelectItem>
-                    {additionalData.ddsDirectory?.map((dds) => (
+                    {unallocatedDds.length ? (
+                      <>
+                        <SelectSeparator />
+                        {unallocatedDds.map((dds) => (
+                          <SelectItem key={dds.id} value={dds.id}>
+                            {`Требуют разнесения: ${getDdsDirectoryDisplayName(dds)}`}
+                          </SelectItem>
+                        ))}
+                        <SelectSeparator />
+                      </>
+                    ) : null}
+                    {regularDds.map((dds) => (
                       <SelectItem key={dds.id} value={dds.id}>
-                        {dds.name}
+                        {getDdsDirectoryDisplayName(dds)}
                       </SelectItem>
                     ))}
                   </SelectContent>
