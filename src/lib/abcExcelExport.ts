@@ -4,6 +4,12 @@ import {
   ABC_COLUMN_LABELS,
   getABCReportTypeLabel,
 } from "@/lib/abcReportConfig";
+import {
+  appendExcelBrandStamp,
+  EXCEL_BRAND_COMPANY,
+  EXCEL_BRAND_STAMP_TEXT,
+  writeBrandedWorkbook,
+} from "@/lib/excelBranding";
 import type {
   ABCGeneralTotals,
   ABCReportType,
@@ -171,19 +177,6 @@ const headerStyle: CellStyle = {
   fill: { fgColor: { rgb: "1D4ED8" }, patternType: "solid" },
   alignment: { horizontal: "center", vertical: "center", wrapText: true },
   border: createBorder("1E40AF"),
-};
-
-const signatureStyle: CellStyle = {
-  font: {
-    bold: true,
-    color: { rgb: "1E3A8A" },
-    italic: true,
-    name: "Arial",
-    sz: 14,
-  },
-  fill: { fgColor: { rgb: "EFF6FF" }, patternType: "solid" },
-  alignment: { horizontal: "right", vertical: "center" },
-  border: createBorder("BFDBFE"),
 };
 
 const sumBy = (
@@ -459,7 +452,7 @@ export function exportABCReportToExcel({
       ),
     ),
     padRow([], layoutWidth),
-    padRow(["Разработано платформой Финтандем"], layoutWidth),
+    padRow([EXCEL_BRAND_STAMP_TEXT], layoutWidth),
   ];
 
   const worksheet = XLSX.utils.aoa_to_sheet(rows, { sheetStubs: true });
@@ -470,7 +463,6 @@ export function exportABCReportToExcel({
   worksheet["!merges"] = [
     { s: { r: TITLE_ROW, c: 0 }, e: { r: TITLE_ROW, c: lastColumn } },
     { s: { r: SUBTITLE_ROW, c: 0 }, e: { r: SUBTITLE_ROW, c: lastColumn } },
-    { s: { r: signatureRow, c: 0 }, e: { r: signatureRow, c: lastColumn } },
     { s: { r: METRIC_LABEL_ROW, c: 0 }, e: { r: METRIC_LABEL_ROW, c: 1 } },
     { s: { r: METRIC_LABEL_ROW, c: 2 }, e: { r: METRIC_LABEL_ROW, c: 3 } },
     { s: { r: METRIC_LABEL_ROW, c: 4 }, e: { r: METRIC_LABEL_ROW, c: 5 } },
@@ -520,7 +512,10 @@ export function exportABCReportToExcel({
   applyStyle(worksheet, SUBTITLE_ROW, 0, lastColumn, subtitleStyle);
   applyStyle(worksheet, METRIC_LABEL_ROW, 0, 7, metricLabelStyle);
   applyStyle(worksheet, METRIC_VALUE_ROW, 0, 7, metricValueStyle);
-  applyStyle(worksheet, signatureRow, 0, lastColumn, signatureStyle);
+  appendExcelBrandStamp(worksheet, {
+    rowIndex: signatureRow,
+    width: layoutWidth,
+  });
 
   [0, 2, 4, 6].forEach((column) => {
     getCell(worksheet, META_ROW, column).s = metaLabelStyle;
@@ -568,15 +563,14 @@ export function exportABCReportToExcel({
   workbook.Props = {
     Title: "ABC-анализ ассортимента",
     Subject: `${getABCReportTypeLabel(filters.reportType)} за период ${periodLabel}`,
-    Author: "Финтандем",
-    Company: "Финтандем",
+    Author: EXCEL_BRAND_COMPANY,
+    Company: EXCEL_BRAND_COMPANY,
     CreatedDate: new Date(),
   };
 
   XLSX.utils.book_append_sheet(workbook, worksheet, "ABC отчет");
-  XLSX.writeFile(workbook, getFileName(filters.reportType, dateFrom, dateTo), {
-    bookType: "xlsx",
-    cellStyles: true,
-    compression: true,
-  });
+  writeBrandedWorkbook(
+    workbook,
+    getFileName(filters.reportType, dateFrom, dateTo),
+  );
 }

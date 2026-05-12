@@ -1,5 +1,7 @@
-import * as XLSX from "xlsx";
-
+import {
+  createBrandedWorkbookFromJson,
+  writeBrandedWorkbook,
+} from "@/lib/excelBranding";
 import type { SelfPurchase } from "@/types/selfPurchase";
 
 type ApiErrorPayload = {
@@ -28,6 +30,16 @@ const FIXED_TWO_NUMBER_FORMATTER = new Intl.NumberFormat("ru-RU", {
 const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export const SELF_PURCHASE_EXPORT_FILE_NAME = "self_buyouts.xlsx";
+const SELF_PURCHASE_EXPORT_HEADERS = [
+  "srId",
+  "articleWb",
+  "sellersArticle",
+  "category",
+  "size",
+  "priceWithSPP",
+  "toTransfer",
+  "costPrice",
+] as const;
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -315,7 +327,10 @@ export async function importSelfPurchaseExcel(file: File) {
     body: formData,
   });
 
-  await parseJsonResponse(response, "Не удалось загрузить Excel с самовыкупами.");
+  await parseJsonResponse(
+    response,
+    "Не удалось загрузить Excel с самовыкупами.",
+  );
 }
 
 export function exportSelfPurchasesToExcel(rows: SelfPurchase[]) {
@@ -330,19 +345,23 @@ export function exportSelfPurchasesToExcel(rows: SelfPurchase[]) {
     costPrice: row.costPrice ?? "",
   }));
 
-  const worksheet = XLSX.utils.json_to_sheet(exportRows);
-  worksheet["!cols"] = [
-    { wch: 24 },
-    { wch: 16 },
-    { wch: 20 },
-    { wch: 18 },
-    { wch: 12 },
-    { wch: 14 },
-    { wch: 14 },
-    { wch: 14 },
-  ];
+  const workbook = createBrandedWorkbookFromJson(exportRows, "SelfBuyouts", {
+    headers: [...SELF_PURCHASE_EXPORT_HEADERS],
+    columnWidths: [
+      { wch: 24 },
+      { wch: 16 },
+      { wch: 20 },
+      { wch: 18 },
+      { wch: 12 },
+      { wch: 14 },
+      { wch: 14 },
+      { wch: 14 },
+    ],
+    props: {
+      Title: "Самовыкупы",
+      Subject: "Выгрузка самовыкупов",
+    },
+  });
 
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, "SelfBuyouts");
-  XLSX.writeFile(workbook, SELF_PURCHASE_EXPORT_FILE_NAME);
+  writeBrandedWorkbook(workbook, SELF_PURCHASE_EXPORT_FILE_NAME);
 }

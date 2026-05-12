@@ -106,6 +106,30 @@ const UI = {
 
 const NO_DATA_LABEL =
   "\u0414\u0430\u043d\u043d\u044b\u0435 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u0443\u044e\u0442";
+const TRANSACTION_EXPORT_HEADERS = [
+  "Дата платежа ДДС",
+  "Счет",
+  "Статья",
+  "Направление",
+  "Период ОПиУ",
+  "Сумма",
+  "Налоговая ставка",
+  "Контрагент",
+  "За что платим",
+  "Комментарий",
+] as const;
+const TRANSACTION_EXPORT_COLUMN_WIDTHS = [
+  { wch: 18 },
+  { wch: 24 },
+  { wch: 26 },
+  { wch: 22 },
+  { wch: 16 },
+  { wch: 16 },
+  { wch: 18 },
+  { wch: 24 },
+  { wch: 30 },
+  { wch: 30 },
+];
 
 const normalizeSearchValue = (value: string | number | null | undefined) =>
   String(value ?? "")
@@ -131,12 +155,6 @@ const formatExportDate = (value: string | null) => {
   }
 
   return new Intl.DateTimeFormat("ru-RU").format(new Date(value));
-};
-
-const escapeCsvValue = (value: string | number | null | undefined) => {
-  const normalized = String(value ?? "");
-  const escaped = normalized.replace(/"/g, '""');
-  return /[",;\n]/.test(normalized) ? `"${escaped}"` : escaped;
 };
 
 const mapTransactionRows = (
@@ -170,9 +188,9 @@ export default function TransactionLog() {
   const [isSaving, setIsSaving] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isBulkEditOpen, setIsBulkEditOpen] = useState(false);
-  const [editingTransactionId, setEditingTransactionId] = useState<string | null>(
-    null,
-  );
+  const [editingTransactionId, setEditingTransactionId] = useState<
+    string | null
+  >(null);
   const selectedIds = data.filter((d) => d.isSelected).map((d) => d.id);
   const selectedCount = selectedIds.length;
   const selectedTransactions = data.filter(
@@ -225,7 +243,9 @@ export default function TransactionLog() {
       await importTransactionExcel(file);
       await loadJournalData();
     } catch {
-      toast.error("\u041e\u0448\u0438\u0431\u043a\u0430 \u0438\u043c\u043f\u043e\u0440\u0442\u0430 Excel");
+      toast.error(
+        "\u041e\u0448\u0438\u0431\u043a\u0430 \u0438\u043c\u043f\u043e\u0440\u0442\u0430 Excel",
+      );
     } finally {
       e.target.value = "";
     }
@@ -397,9 +417,9 @@ export default function TransactionLog() {
   const editingTransaction = useMemo(
     () =>
       editingTransactionId
-        ? data.find(
+        ? (data.find(
             (item) => item.id === editingTransactionId && !item.isDeleted,
-          ) ?? null
+          ) ?? null)
         : null,
     [data, editingTransactionId],
   );
@@ -439,63 +459,60 @@ export default function TransactionLog() {
     activeFilterPills.length > 0 ||
     Boolean(dateRange.dateFrom && dateRange.dateTo);
 
-  const exportToExcel = () => {
+  const exportToExcel = async () => {
     const exportRows = filteredData.map((item) => ({
-      "\u0414\u0430\u0442\u0430 \u043f\u043b\u0430\u0442\u0435\u0436\u0430 \u0414\u0414\u0421": formatExportDate(item.paymentDate),
-      "\u0421\u0447\u0435\u0442":
-        additionalData.accounts?.find((account) => account.id === item.accountId)
-          ?.name ?? "",
-      "\u0421\u0442\u0430\u0442\u044c\u044f":
-        additionalData.ddsDirectory?.find((dds) => dds.id === item.ddsDirectoryId)
-          ?.name ?? "",
-      "\u041d\u0430\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u0438\u0435":
-        getDirectionDisplayName(additionalData.directions, item.directionsId),
-      "\u041f\u0435\u0440\u0438\u043e\u0434 \u041e\u041f\u0438\u0423": formatExportDate(item.periodOpu),
-      "\u0421\u0443\u043c\u043c\u0430": item.paymentAmount ?? "",
-      "\u041d\u0430\u043b\u043e\u0433\u043e\u0432\u0430\u044f \u0441\u0442\u0430\u0432\u043a\u0430":
-        additionalData.taxRate?.find((tax) => tax.id === item.taxRateId)?.value ??
-        "",
-      "\u041a\u043e\u043d\u0442\u0440\u0430\u0433\u0435\u043d\u0442":
+      "Дата платежа ДДС": formatExportDate(item.paymentDate),
+      Счет:
+        additionalData.accounts?.find(
+          (account) => account.id === item.accountId,
+        )?.name ?? "",
+      Статья:
+        additionalData.ddsDirectory?.find(
+          (dds) => dds.id === item.ddsDirectoryId,
+        )?.name ?? "",
+      Направление: getDirectionDisplayName(
+        additionalData.directions,
+        item.directionsId,
+      ),
+      "Период ОПиУ": formatExportDate(item.periodOpu),
+      Сумма: item.paymentAmount ?? "",
+      "Налоговая ставка":
+        additionalData.taxRate?.find((tax) => tax.id === item.taxRateId)
+          ?.value ?? "",
+      Контрагент:
         additionalData.contractors?.find(
           (contractor) => contractor.id === item.contractorsId,
         )?.name ?? "",
-      "\u0417\u0430 \u0447\u0442\u043e \u043f\u043b\u0430\u0442\u0438\u043c": item.whatPayingFor ?? "",
-      "\u041a\u043e\u043c\u043c\u0435\u043d\u0442\u0430\u0440\u0438\u0439": item.comment ?? "",
+      "За что платим": item.whatPayingFor ?? "",
+      Комментарий: item.comment ?? "",
     }));
 
-    const headers = Object.keys(exportRows[0] ?? {
-      "\u0414\u0430\u0442\u0430 \u043f\u043b\u0430\u0442\u0435\u0436\u0430 \u0414\u0414\u0421": "",
-      "\u0421\u0447\u0435\u0442": "",
-      "\u0421\u0442\u0430\u0442\u044c\u044f": "",
-      "\u041d\u0430\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u0438\u0435": "",
-      "\u041f\u0435\u0440\u0438\u043e\u0434 \u041e\u041f\u0438\u0423": "",
-      "\u0421\u0443\u043c\u043c\u0430": "",
-      "\u041d\u0430\u043b\u043e\u0433\u043e\u0432\u0430\u044f \u0441\u0442\u0430\u0432\u043a\u0430": "",
-      "\u041a\u043e\u043d\u0442\u0440\u0430\u0433\u0435\u043d\u0442": "",
-      "\u0417\u0430 \u0447\u0442\u043e \u043f\u043b\u0430\u0442\u0438\u043c": "",
-      "\u041a\u043e\u043c\u043c\u0435\u043d\u0442\u0430\u0440\u0438\u0439": "",
-    });
+    try {
+      const { createBrandedWorkbookFromJson, writeBrandedWorkbook } =
+        await import("@/lib/excelBranding");
+      const workbook = createBrandedWorkbookFromJson(
+        exportRows,
+        "Журнал операций",
+        {
+          headers: [...TRANSACTION_EXPORT_HEADERS],
+          columnWidths: TRANSACTION_EXPORT_COLUMN_WIDTHS,
+          props: {
+            Title: "Журнал операций",
+            Subject: `Журнал операций: ${periodLabel}`,
+          },
+        },
+      );
 
-    const csvContent = [
-      headers.map(escapeCsvValue).join(";"),
-      ...exportRows.map((row) =>
-        headers
-          .map((header) => escapeCsvValue(row[header as keyof typeof row]))
-          .join(";"),
-      ),
-    ].join("\n");
+      writeBrandedWorkbook(workbook, "transaction-log.xlsx");
+      toast.success("Файл Excel подготовлен.");
+    } catch (error) {
+      const message =
+        error instanceof Error && error.message.trim()
+          ? error.message.trim()
+          : "Не удалось подготовить Excel.";
 
-    const blob = new Blob([`\uFEFF${csvContent}`], {
-      type: "text/csv;charset=utf-8;",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "transaction-log.csv";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
+      toast.error("Экспорт не выполнен", { description: message });
+    }
   };
 
   const handleAddNew = useCallback(() => undefined, []);
@@ -606,7 +623,10 @@ export default function TransactionLog() {
   );
 
   const handleSaveEditedTransaction = useCallback(
-    async (id: string, editedFields: Record<string, string | number | null>) => {
+    async (
+      id: string,
+      editedFields: Record<string, string | number | null>,
+    ) => {
       const currentTransaction = data.find((item) => item.id === id);
 
       if (!currentTransaction) {
@@ -624,10 +644,9 @@ export default function TransactionLog() {
             ? editedFields.directionsId
             : null
           : currentTransaction.directionsId;
-        const directionsId =
-          nextDirectionValue?.trim().length
-            ? nextDirectionValue
-            : await resolveDirectionId(nextDirectionValue);
+        const directionsId = nextDirectionValue?.trim().length
+          ? nextDirectionValue
+          : await resolveDirectionId(nextDirectionValue);
 
         const payload = prepareTransactionPayload({
           ...currentTransaction,
@@ -685,7 +704,7 @@ export default function TransactionLog() {
               sharedResolvedDirectionId ??
               (item.directionsId?.trim()
                 ? item.directionsId
-                : fallbackDirectionId ?? ""),
+                : (fallbackDirectionId ?? "")),
             paymentAmount: Number(
               editedFields.paymentAmount ?? item.paymentAmount,
             ),
@@ -827,7 +846,7 @@ export default function TransactionLog() {
           </div>
 
           <div className="border-b border-slate-200/70 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.1),transparent_42%),linear-gradient(180deg,rgba(248,250,252,1),rgba(255,255,255,1))] px-2 py-2.5 md:px-2.5 min-[1450px]:px-4">
-            <div className="mb-2.5 flex flex-col gap-2 min-[1450px]:flex-row min-[1450px]:items-end min-[1450px]:justify-between min-[1450px]:mb-3 min-[1450px]:gap-2.5">
+            <div className="mb-2.5 flex flex-col gap-2 min-[1450px]:mb-3 min-[1450px]:flex-row min-[1450px]:items-end min-[1450px]:justify-between min-[1450px]:gap-2.5">
               <div className="space-y-3">
                 <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700">
                   <Layers className="h-4 w-4" />
@@ -865,7 +884,9 @@ export default function TransactionLog() {
                     disabled={isBusy}
                   >
                     <Plus className="mr-2 h-4 w-4" />
-                    {"\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0437\u0430\u043f\u0438\u0441\u044c"}
+                    {
+                      "\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0437\u0430\u043f\u0438\u0441\u044c"
+                    }
                   </Button>
 
                   {/* Bulk edit */}
@@ -876,7 +897,9 @@ export default function TransactionLog() {
                     disabled={!data.some((item) => item.isSelected) || isBusy}
                   >
                     <Layers className="mr-2 h-4 w-4" />
-                    {"\u0413\u0440\u0443\u043f\u043f\u043e\u0432\u043e\u0435 \u0440\u0435\u0434\u0430\u043a\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u0435"}
+                    {
+                      "\u0413\u0440\u0443\u043f\u043f\u043e\u0432\u043e\u0435 \u0440\u0435\u0434\u0430\u043a\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u0435"
+                    }
                   </Button>
 
                   {/* Import/export */}
@@ -888,7 +911,9 @@ export default function TransactionLog() {
                         disabled={isBusy}
                       >
                         <Paperclip className="mr-2 h-4 w-4" />
-                        {"\u0418\u043c\u043f\u043e\u0440\u0442 / \u042d\u043a\u0441\u043f\u043e\u0440\u0442"}
+                        {
+                          "\u0418\u043c\u043f\u043e\u0440\u0442 / \u042d\u043a\u0441\u043f\u043e\u0440\u0442"
+                        }
                       </Button>
                     </PopoverTrigger>
 
@@ -906,10 +931,14 @@ export default function TransactionLog() {
 
                         <div className="flex flex-col items-start text-left">
                           <span className="text-[12px] font-semibold">
-                            {"\u0418\u043c\u043f\u043e\u0440\u0442 \u0432\u044b\u043f\u0438\u0441\u043a\u0438 1\u0421"}
+                            {
+                              "\u0418\u043c\u043f\u043e\u0440\u0442 \u0432\u044b\u043f\u0438\u0441\u043a\u0438 1\u0421"
+                            }
                           </span>
                           <span className="text-[11px] text-muted-foreground">
-                            {"TXT \u0444\u0430\u0439\u043b \u0431\u0430\u043d\u043a\u043e\u0432\u0441\u043a\u043e\u0439 \u0432\u044b\u043f\u0438\u0441\u043a\u0438"}
+                            {
+                              "TXT \u0444\u0430\u0439\u043b \u0431\u0430\u043d\u043a\u043e\u0432\u0441\u043a\u043e\u0439 \u0432\u044b\u043f\u0438\u0441\u043a\u0438"
+                            }
                           </span>
                         </div>
                       </Button>
@@ -950,7 +979,8 @@ export default function TransactionLog() {
                       disabled={isBusy}
                     >
                       <Trash2 className="mr-2 h-4 w-4" />
-                      {"\u0423\u0434\u0430\u043b\u0438\u0442\u044c"} ({selectedCount})
+                      {"\u0423\u0434\u0430\u043b\u0438\u0442\u044c"} (
+                      {selectedCount})
                     </Button>
                   )}
                 </div>
@@ -1049,7 +1079,7 @@ function JournalPill({
 
   return (
     <div
-      className={`inline-flex items-center gap-1.5 rounded-full border px-1.5 py-0.5 text-[10px] font-medium min-[1450px]:px-2 min-[1450px]:py-1 xl:px-2.5 xl:text-[10px] ${tone}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-1.5 py-0.5 text-[10px] font-medium xl:px-2.5 xl:text-[10px] min-[1450px]:px-2 min-[1450px]:py-1 ${tone}`}
     >
       {icon}
       <span>{label}</span>
@@ -1095,19 +1125,23 @@ function JournalMetricCard({
 
   return (
     <div
-      className={`rounded-[15px] border p-2.5 shadow-[0_18px_40px_-30px_rgba(15,23,42,0.3)] min-[1450px]:rounded-[16px] min-[1450px]:p-3 xl:rounded-[18px] xl:p-3.5 ${palette.wrap}`}
+      className={`rounded-[15px] border p-2.5 shadow-[0_18px_40px_-30px_rgba(15,23,42,0.3)] xl:rounded-[18px] xl:p-3.5 min-[1450px]:rounded-[16px] min-[1450px]:p-3 ${palette.wrap}`}
     >
       <div className="flex items-start justify-between gap-3 min-[1450px]:gap-4">
         <div>
-          <div className={`text-[10px] font-medium xl:text-[11px] ${palette.label}`}>{label}</div>
-          <div className="mt-1 text-[0.95rem] font-semibold tracking-tight min-[1450px]:text-base xl:text-lg">
+          <div
+            className={`text-[10px] font-medium xl:text-[11px] ${palette.label}`}
+          >
+            {label}
+          </div>
+          <div className="mt-1 text-[0.95rem] font-semibold tracking-tight xl:text-lg min-[1450px]:text-base">
             {value}
           </div>
           <div className="mt-1 text-[10px] text-slate-500">{description}</div>
         </div>
 
         <div
-          className={`flex h-7 w-7 items-center justify-center rounded-xl min-[1450px]:h-8 min-[1450px]:w-8 xl:h-9 xl:w-9 ${palette.icon}`}
+          className={`flex h-7 w-7 items-center justify-center rounded-xl xl:h-9 xl:w-9 min-[1450px]:h-8 min-[1450px]:w-8 ${palette.icon}`}
         >
           {icon}
         </div>

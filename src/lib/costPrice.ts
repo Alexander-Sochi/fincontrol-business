@@ -1,10 +1,12 @@
-import * as XLSX from "xlsx";
-
 import type {
   CostPriceItem,
   CostPriceRow,
   CostPriceUpdatePayload,
 } from "@/types/costPrice";
+import {
+  createBrandedWorkbookFromJson,
+  writeBrandedWorkbook,
+} from "@/lib/excelBranding";
 
 type ApiErrorPayload = {
   error?: string;
@@ -22,13 +24,28 @@ const displayDateFormatter = new Intl.DateTimeFormat("ru-RU", {
 });
 
 const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const COST_PRICE_EXPORT_HEADERS = [
+  "Дата поставки",
+  "Баркод",
+  "Артикул WB",
+  "Бренд",
+  "Артикул",
+  "Размер",
+  "Наименование товара",
+  "Номер поставки",
+  "Себестоимость",
+] as const;
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function normalizeString(value: unknown) {
-  return typeof value === "string" ? value : value == null ? null : String(value);
+  return typeof value === "string"
+    ? value
+    : value == null
+      ? null
+      : String(value);
 }
 
 function normalizeNumber(value: unknown) {
@@ -138,7 +155,10 @@ function unwrapNestedJsonPayload(payload: unknown): unknown {
   return currentPayload;
 }
 
-async function parseJsonResponse<T>(response: Response, fallbackMessage: string) {
+async function parseJsonResponse<T>(
+  response: Response,
+  fallbackMessage: string,
+) {
   const payload = unwrapNestedJsonPayload(await readResponsePayload(response));
 
   if (!response.ok) {
@@ -228,7 +248,9 @@ export async function fetchCostPriceDataByDateRange(
   dateFrom: Date,
   dateTo: Date,
 ) {
-  const formattedDateFrom = encodeURIComponent(formatCostPriceApiDate(dateFrom));
+  const formattedDateFrom = encodeURIComponent(
+    formatCostPriceApiDate(dateFrom),
+  );
   const formattedDateTo = encodeURIComponent(formatCostPriceApiDate(dateTo));
 
   const response = await fetch(
@@ -354,20 +376,24 @@ export function exportCostPriceRowsToExcel(rows: CostPriceRow[]) {
     Себестоимость: row.costPriceAmount ?? "",
   }));
 
-  const worksheet = XLSX.utils.json_to_sheet(exportRows);
-  worksheet["!cols"] = [
-    { wch: 16 },
-    { wch: 18 },
-    { wch: 18 },
-    { wch: 18 },
-    { wch: 18 },
-    { wch: 12 },
-    { wch: 28 },
-    { wch: 18 },
-    { wch: 16 },
-  ];
+  const workbook = createBrandedWorkbookFromJson(exportRows, "Себестоимость", {
+    headers: [...COST_PRICE_EXPORT_HEADERS],
+    columnWidths: [
+      { wch: 16 },
+      { wch: 18 },
+      { wch: 18 },
+      { wch: 18 },
+      { wch: 18 },
+      { wch: 12 },
+      { wch: 28 },
+      { wch: 18 },
+      { wch: 16 },
+    ],
+    props: {
+      Title: "Себестоимость",
+      Subject: "Выгрузка себестоимости",
+    },
+  });
 
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, "Себестоимость");
-  XLSX.writeFile(workbook, "cost_price_data.xlsx");
+  writeBrandedWorkbook(workbook, "cost_price_data.xlsx");
 }

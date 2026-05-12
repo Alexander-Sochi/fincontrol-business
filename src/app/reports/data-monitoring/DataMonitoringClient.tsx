@@ -26,7 +26,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Card } from "@/components/ui/card";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -112,9 +116,7 @@ function DateField({
               {label}
             </span>
             <span className="text-sm font-semibold">
-              {value
-                ? format(value, "dd.MM.yyyy", { locale: ru })
-                : "Выберите"}
+              {value ? format(value, "dd.MM.yyyy", { locale: ru }) : "Выберите"}
             </span>
           </div>
         </Button>
@@ -139,14 +141,16 @@ function DateField({
 export default function DataMonitoringClient() {
   const defaultDates = useMemo(() => getDefaultDataMonitoringDates(), []);
   const [marketplace, setMarketplace] = useState<MarketplaceCode>("wb");
-  const [selectedReport, setSelectedReport] = useState<WbReportCode>("salesReport");
+  const [selectedReport, setSelectedReport] =
+    useState<WbReportCode>("salesReport");
   const [startDate, setStartDate] = useState<Date | undefined>(
     defaultDates.startDate,
   );
-  const [endDate, setEndDate] = useState<Date | undefined>(defaultDates.endDate);
-  const [availablePeriod, setAvailablePeriod] = useState<AvailablePeriod | null>(
-    null,
+  const [endDate, setEndDate] = useState<Date | undefined>(
+    defaultDates.endDate,
   );
+  const [availablePeriod, setAvailablePeriod] =
+    useState<AvailablePeriod | null>(null);
   const [periodLoading, setPeriodLoading] = useState(false);
   const [periodError, setPeriodError] = useState<string | null>(null);
   const [exportLoading, setExportLoading] = useState(false);
@@ -281,20 +285,21 @@ export default function DataMonitoringClient() {
         throw new Error("За выбранный период нет данных для выгрузки.");
       }
 
-      const XLSX = await import("xlsx");
-      const worksheet = XLSX.utils.json_to_sheet(rows);
-      const workbook = XLSX.utils.book_new();
+      const { createBrandedWorkbookFromJson, writeBrandedWorkbook } =
+        await import("@/lib/excelBranding");
+      const workbook = createBrandedWorkbookFromJson(rows, selectedReport, {
+        props: {
+          Title: currentReport.label,
+          Subject: `${currentReport.label}: ${dateFrom} - ${dateTo}`,
+        },
+      });
 
-      XLSX.utils.book_append_sheet(workbook, worksheet, selectedReport);
-      XLSX.writeFile(workbook, fileName);
+      writeBrandedWorkbook(workbook, fileName);
 
       setLastDownloadedAt(new Date());
       toast.success("Файл готов", { description: fileName });
     } catch (error) {
-      const message = getErrorMessage(
-        error,
-        "Не удалось подготовить файл.",
-      );
+      const message = getErrorMessage(error, "Не удалось подготовить файл.");
 
       setExportError(message);
       toast.error("Экспорт не выполнен", { description: message });
@@ -311,7 +316,10 @@ export default function DataMonitoringClient() {
         description="Выберите отчет и даты, чтобы сразу получить готовый файл."
         pills={
           <>
-            <ReportPill icon={<ShieldCheck className="h-4 w-4" />} label="7 отчетов" />
+            <ReportPill
+              icon={<ShieldCheck className="h-4 w-4" />}
+              label="7 отчетов"
+            />
             <ReportPill
               icon={<FileSpreadsheet className="h-4 w-4" />}
               label="Готовый Excel"
@@ -354,7 +362,9 @@ export default function DataMonitoringClient() {
         />
         <ReportMetricCard
           label="Последняя выгрузка"
-          value={lastDownloadedAt ? format(lastDownloadedAt, "HH:mm") : "Еще не было"}
+          value={
+            lastDownloadedAt ? format(lastDownloadedAt, "HH:mm") : "Еще не было"
+          }
           description={
             lastDownloadedAt
               ? DATE_LABEL_FORMATTER.format(lastDownloadedAt)
@@ -400,8 +410,7 @@ export default function DataMonitoringClient() {
 
                       {!item.enabled ? (
                         <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700">
-                          <LockKeyhole className="h-3.5 w-3.5" />
-                          В разработке
+                          <LockKeyhole className="h-3.5 w-3.5" />В разработке
                         </span>
                       ) : active ? (
                         <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-blue-700">
@@ -411,7 +420,7 @@ export default function DataMonitoringClient() {
                       ) : null}
                     </div>
 
-                      <div className="rounded-2xl border border-white/70 bg-white/80 px-3 py-2 text-xs text-slate-500">
+                    <div className="rounded-2xl border border-white/70 bg-white/80 px-3 py-2 text-xs text-slate-500">
                       {item.enabled
                         ? "Выберите площадку для выгрузки."
                         : "Раздел появится позже."}
@@ -450,7 +459,9 @@ export default function DataMonitoringClient() {
                 </SelectContent>
               </Select>
 
-              <p className="text-sm text-slate-500">{currentReport.description}</p>
+              <p className="text-sm text-slate-500">
+                {currentReport.description}
+              </p>
             </div>
 
             <div
@@ -481,7 +492,8 @@ export default function DataMonitoringClient() {
               ) : availableFrom && availableTo ? (
                 <div className="space-y-2">
                   <div className="text-sm font-semibold text-emerald-900">
-                    {formatPeriodDate(availableFrom)} - {formatPeriodDate(availableTo)}
+                    {formatPeriodDate(availableFrom)} -{" "}
+                    {formatPeriodDate(availableTo)}
                   </div>
                   <div className="text-sm text-emerald-800/90">
                     Записей: {formatCount(availablePeriod?.countRecords)}
@@ -522,7 +534,8 @@ export default function DataMonitoringClient() {
 
             {selectedRangeWarning ? (
               <div className="rounded-[22px] border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                Выбранные даты выходят за доступный период. Файл может оказаться пустым.
+                Выбранные даты выходят за доступный период. Файл может оказаться
+                пустым.
               </div>
             ) : (
               <div className="rounded-[22px] border border-slate-200 bg-white/80 px-4 py-3 text-sm text-slate-600">
