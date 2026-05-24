@@ -82,18 +82,6 @@ const normalizeAddedAccountData = (
   };
 };
 
-const AddPlaceholderCell = () => (
-  <span className="text-slate-400">Не заполнено</span>
-);
-
-const formatAddedBalanceDate = (value: string) => {
-  const date = new Date(value);
-
-  return Number.isNaN(date.getTime())
-    ? "Текущая дата"
-    : date.toLocaleDateString("ru-RU");
-};
-
 export default function TableBalances({
   data,
   isLoading,
@@ -581,24 +569,86 @@ const validateForm = () => {
                 </div>
               </TableCell>
               <TableCell>
-                <AddPlaceholderCell />
+                <div className="relative w-full">
+                  <AccountBalanceFormField
+                    id="new"
+                    field="correspondentAccount"
+                    initialValue={addedData.correspondentAccount}
+                    onSubmit={(_, __, value) => handleAddNewField("correspondentAccount", value)}
+                    onCancel={() => {}}
+                    placeholder={columnsHeaders[1]}
+                    hasError={formErrors.correspondentAccount}
+                  />
+                </div>
               </TableCell>
               <TableCell>
-                <AddPlaceholderCell />
+                <div className="relative w-full">
+                  <AccountBalanceFormField
+                    id="new"
+                    field="accountNumber"
+                    initialValue={addedData.accountNumber}
+                    onSubmit={(_, __, value) => handleAddNewField("accountNumber", value)}
+                    onCancel={() => {}}
+                    placeholder={columnsHeaders[2]}
+                    hasError={formErrors.accountNumber}
+                  />
+                </div>
               </TableCell>
               <TableCell>
-                <AddPlaceholderCell />
+                <div className="relative w-full">
+                  <AccountBalanceFormField
+                    id="new"
+                    field="bic"
+                    initialValue={addedData.bic}
+                    onSubmit={(_, __, value) => handleAddNewField("bic", value)}
+                    onCancel={() => {}}
+                    placeholder={columnsHeaders[3]}
+                    hasError={formErrors.bic}
+                  />
+                </div>
               </TableCell>
               <TableCell>
-                <AddPlaceholderCell />
+                <div className="relative w-full">
+                  <AccountBalanceFormField
+                    id="new"
+                    field="bankName"
+                    initialValue={addedData.bankName}
+                    onSubmit={(_, __, value) => handleAddNewField("bankName", value)}
+                    onCancel={() => {}}
+                    placeholder={columnsHeaders[4]}
+                    hasError={formErrors.bankName}
+                  />
+                </div>
               </TableCell>
               <TableCell>
-                <span className="text-slate-500">
-                  {formatAddedBalanceDate(addedData.balanceDate)}
-                </span>
+                <div className="relative w-full min-w-[90px]">
+                  <AccountBalanceFormDate
+                    id="new"
+                    initialValue={addedData.balanceDate}
+                    onSubmit={(_, __, value) => {
+                      const newDate = new Date(value);
+                      const fixDate = Number.isNaN(newDate.getTime())
+                        ? new Date().toISOString()
+                        : newDate.toISOString();
+                      handleAddNewField("balanceDate", fixDate);
+                    }}
+                    onCancel={() => {}}
+                    fixMode={true}
+                  />
+                </div>
               </TableCell>
               <TableCell>
-                <span className="text-slate-500">{formatCurrency(0)}</span>
+                <div className="relative w-full">
+                  <AccountBalanceFormField
+                    id="new"
+                    field="remainder"
+                    initialValue={addedData.remainder}
+                    onSubmit={(_, __, value) => handleAddNewField("remainder", value)}
+                    onCancel={() => {}}
+                    placeholder={columnsHeaders[6]}
+                    hasError={formErrors.remainder}
+                  />
+                </div>
               </TableCell>
               <TableCell className="text-slate-400">—</TableCell>
               <TableCell className="text-slate-400">—</TableCell>
