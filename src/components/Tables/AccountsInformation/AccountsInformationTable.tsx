@@ -41,6 +41,59 @@ interface AccountInformationsProps {
   setAddedNew: (value: boolean ) => void
 }
 
+const createEmptyAccountData = (
+  id = "",
+): AccountInformationsDataModifySate => ({
+  id,
+  name: "",
+  bankName: "",
+  bic: "",
+  correspondentAccount: "",
+  accountNumber: "",
+  balanceDate: new Date().toISOString(),
+  remainder: 0,
+  isDeleted: false,
+  balanceFromDdsReportChangedAt: 0,
+  lastBalanceChangedAt: "",
+});
+
+const normalizeAddedAccountData = (
+  account: AccountInformationsDataModifySate,
+  id: string,
+): AccountInformationsDataModifySate => {
+  const remainder = Number(account.remainder);
+
+  return {
+    ...createEmptyAccountData(id),
+    name: account.name.trim(),
+    bankName: String(account.bankName ?? "").trim(),
+    bic: String(account.bic ?? "").replace(/\D/g, ""),
+    correspondentAccount: String(account.correspondentAccount ?? "").replace(
+      /\D/g,
+      "",
+    ),
+    accountNumber: String(account.accountNumber ?? "").replace(/\D/g, ""),
+    balanceDate: account.balanceDate || new Date().toISOString(),
+    remainder: Number.isFinite(remainder) ? Math.max(remainder, 0) : 0,
+    isDeleted: false,
+    balanceFromDdsReportChangedAt:
+      account.balanceFromDdsReportChangedAt ?? 0,
+    lastBalanceChangedAt: String(account.lastBalanceChangedAt ?? ""),
+  };
+};
+
+const AddPlaceholderCell = () => (
+  <span className="text-slate-400">Не заполнено</span>
+);
+
+const formatAddedBalanceDate = (value: string) => {
+  const date = new Date(value);
+
+  return Number.isNaN(date.getTime())
+    ? "Текущая дата"
+    : date.toLocaleDateString("ru-RU");
+};
+
 export default function TableBalances({
   data,
   isLoading,
@@ -57,19 +110,8 @@ export default function TableBalances({
   const [editingField, setEditingField] = useState<string | null>(null);
   const longPressTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [isLongPress, setIsLongPress] = useState(false);
-  const [addedData, setAddedData] = useState<AccountInformationsDataModifySate>({
-    id: "",
-    name: "",
-    bankName: "",
-    bic: "",
-    correspondentAccount: "",
-    accountNumber: "",
-    balanceDate: new Date().toISOString(),
-    remainder: 0,
-    isDeleted: false,
-    balanceFromDdsReportChangedAt: null,
-    lastBalanceChangedAt: null,
-  });
+  const [addedData, setAddedData] =
+    useState<AccountInformationsDataModifySate>(createEmptyAccountData);
 
   const [formErrors, setFormErrors] = useState<Record<string, boolean>>({});
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
@@ -134,33 +176,8 @@ const validateForm = () => {
   const errors: Record<string, boolean> = {};
   let isValid = true;
 
-  if (!addedData.name) {
+  if (!addedData.name.trim()) {
     errors.name = true;
-    isValid = false;
-  }
-
-  if (!addedData.bankName) {
-    errors.bankName = true;
-    isValid = false;
-  }
-
-  if (!addedData.bic || addedData.bic.length < 9) {
-    errors.bic = true;
-    isValid = false;
-  }
-
-  if (!addedData.correspondentAccount) {
-    errors.correspondentAccount = true;
-    isValid = false;
-  }
-
-  if (!addedData.accountNumber) {
-    errors.accountNumber = true;
-    isValid = false;
-  }
-
-  if (!addedData.balanceDate) {
-    errors.balanceDate = true;
     isValid = false;
   }
 
@@ -177,25 +194,9 @@ const validateForm = () => {
     setAddedNew(true);
     if (validateForm()) {
       const tempId = `TEMP_ID-${Date.now()}`;
-      const newRecord = {
-        ...addedData,
-        id: tempId,
-        isDeleted: false,
-      };
+      const newRecord = normalizeAddedAccountData(addedData, tempId);
       onAcceptAddAccount(newRecord);
-      setAddedData({
-        id: "",
-        name: "",
-        bankName: "",
-        bic: "",
-        correspondentAccount: "",
-        accountNumber: "",
-        balanceDate: new Date().toISOString(),
-        remainder: 0,
-        isDeleted: false,
-        balanceFromDdsReportChangedAt: null,
-        lastBalanceChangedAt: null,
-      });
+      setAddedData(createEmptyAccountData());
       setFormErrors({});
       setHasUnsavedChanges(false);
       onCancelAddAccount();
@@ -203,19 +204,7 @@ const validateForm = () => {
   };
 
   const handleAddCancel = () => {
-    setAddedData({
-      id: "",
-      name: "",
-      bankName: "",
-      bic: "",
-      correspondentAccount: "",
-      accountNumber: "",
-      balanceDate: new Date().toISOString(),
-      remainder: 0,
-      isDeleted: false,
-      balanceFromDdsReportChangedAt: null,
-      lastBalanceChangedAt: null,
-    });
+    setAddedData(createEmptyAccountData());
     setFormErrors({});
     setHasUnsavedChanges(false);
     onCancelAddAccount();
@@ -592,85 +581,24 @@ const validateForm = () => {
                 </div>
               </TableCell>
               <TableCell>
-                <div className="relative w-full">
-                  <AccountBalanceFormField
-                    id="new"
-                    field="correspondentAccount"
-                    initialValue={addedData.correspondentAccount}
-                    onSubmit={(_, __, value) => handleAddNewField("correspondentAccount", value)}
-                    onCancel={() => {}}
-                    placeholder={columnsHeaders[1]}
-                    hasError={formErrors.correspondentAccount}
-                  />
-                </div>
+                <AddPlaceholderCell />
               </TableCell>
               <TableCell>
-                <div className="relative w-full">
-                  <AccountBalanceFormField
-                    id="new"
-                    field="accountNumber"
-                    initialValue={addedData.accountNumber}
-                    onSubmit={(_, __, value) => handleAddNewField("accountNumber", value)}
-                    onCancel={() => {}}
-                    placeholder={columnsHeaders[2]}
-                    hasError={formErrors.accountNumber}
-                  />
-                </div>
+                <AddPlaceholderCell />
               </TableCell>
               <TableCell>
-                <div className="relative w-full">
-                  <AccountBalanceFormField
-                    id="new"
-                    field="bic"
-                    initialValue={addedData.bic}
-                    onSubmit={(_, __, value) => handleAddNewField("bic", value)}
-                    onCancel={() => {}}
-                    placeholder={columnsHeaders[3]}
-                    hasError={formErrors.bic}
-                  />
-                </div>
+                <AddPlaceholderCell />
               </TableCell>
               <TableCell>
-                <div className="relative w-full">
-                  <AccountBalanceFormField
-                    id="new"
-                    field="bankName"
-                    initialValue={addedData.bankName}
-                    onSubmit={(_, __, value) => handleAddNewField("bankName", value)}
-                    onCancel={() => {}}
-                    placeholder={columnsHeaders[4]}
-                    hasError={formErrors.bankName}
-                  />
-                </div>
+                <AddPlaceholderCell />
               </TableCell>
               <TableCell>
-                <div className="relative w-full min-w-[90px]">
-                  <AccountBalanceFormDate
-                    id="new"
-                    initialValue={addedData.balanceDate ? String(new Date()) : addedData.balanceDate}
-                    onSubmit={(_, __, value) => {
-                      const newDate = new Date(value);
-                      newDate.setDate(newDate.getDate() + 1);
-                      const fixDate = newDate.toISOString();
-                      handleAddNewField("balanceDate", fixDate);
-                    }}
-                    onCancel={() => {}}
-                    fixMode={true}
-                  />
-                </div>
+                <span className="text-slate-500">
+                  {formatAddedBalanceDate(addedData.balanceDate)}
+                </span>
               </TableCell>
               <TableCell>
-                <div className="relative w-full">
-                  <AccountBalanceFormField
-                    id="new"
-                    field="remainder"
-                    initialValue={addedData.remainder}
-                    onSubmit={(_, __, value) => handleAddNewField("remainder", value)}
-                    onCancel={() => {}}
-                    placeholder={columnsHeaders[6]}
-                    hasError={formErrors.remainder}
-                  />
-                </div>
+                <span className="text-slate-500">{formatCurrency(0)}</span>
               </TableCell>
               <TableCell className="text-slate-400">—</TableCell>
               <TableCell className="text-slate-400">—</TableCell>

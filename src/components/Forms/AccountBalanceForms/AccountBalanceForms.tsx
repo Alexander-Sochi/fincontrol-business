@@ -32,32 +32,43 @@ const formSchemaBalanceDate = z.object({
 });
 
 const formSchemaAccountNumber = z.object({
-  accountNumber: z.string().trim().regex(/^\d+$/, "Только цифры!"),
+  accountNumber: z
+    .string()
+    .trim()
+    .refine((value) => value === "" || /^\d+$/.test(value), "Только цифры!"),
 });
 
 const formSchemaBIC = z.object({
   bic: z
     .string()
     .trim()
-    .length(9, "Длина БИК составляет 9 символов")
-    .regex(/^\d+$/, "Только цифры!"),
+    .refine(
+      (value) => value === "" || /^\d{9}$/.test(value),
+      "Длина БИК составляет 9 символов",
+    ),
 });
 
 const formSchemaBankName = z.object({
-  bankName: z.string().trim().min(1).max(30),
+  bankName: z.string().trim().max(30),
 });
 
 const formSchemaRemainder = z.object({
   remainder: z.union([
     z.number().int().min(0),
-    z.string().refine((value) => value === "" || !isNaN(Number(value)), {
-      message: "Должно быть числом",
-    }),
+    z.string().refine(
+      (value) => value === "" || (!isNaN(Number(value)) && Number(value) >= 0),
+      {
+        message: "Должно быть числом",
+      },
+    ),
   ]),
 });
 
 const formSchemaCorrespondentAccount = z.object({
-  correspondentAccount: z.string().trim().regex(/^\d+$/, "Только цифры!"),
+  correspondentAccount: z
+    .string()
+    .trim()
+    .refine((value) => value === "" || /^\d+$/.test(value), "Только цифры!"),
 });
 
 type FormValues = {
@@ -217,7 +228,7 @@ export function AccountBalanceFormField({
                 <Input
                   {...formField}
                   placeholder={placeholder}
-                  required
+                  required={fieldKey === "name"}
                   type="text"
                   maxLength={getMaxLength(fieldKey)}
                   pattern={

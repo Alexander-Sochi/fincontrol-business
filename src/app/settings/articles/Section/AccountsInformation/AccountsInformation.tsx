@@ -91,21 +91,26 @@ export default function AccountBalances() {
     accountNumber,
     balanceDate,
     remainder,
+    balanceFromDdsReportChangedAt,
+    lastBalanceChangedAt,
   }: AccountInformationsData) => {
     const tempID = `TEMP_ID-${new Date().getTime()}`;
 
     const addedItem = {
       id: tempID,
-      name,
-      bankName,
-      bic,
-      correspondentAccount: correspondentAccount.replace(/\D/g, ""),
-      accountNumber: accountNumber.replace(/\D/g, ""),
-      balanceDate,
-      remainder,
+      name: String(name ?? "").trim(),
+      bankName: String(bankName ?? "").trim(),
+      bic: String(bic ?? "").replace(/\D/g, ""),
+      correspondentAccount: String(correspondentAccount ?? "").replace(
+        /\D/g,
+        "",
+      ),
+      accountNumber: String(accountNumber ?? "").replace(/\D/g, ""),
+      balanceDate: balanceDate || new Date().toISOString(),
+      remainder: Number.isFinite(Number(remainder)) ? Number(remainder) : 0,
       isDeleted: false,
-      balanceFromDdsReportChangedAt: null,
-      lastBalanceChangedAt: null,
+      balanceFromDdsReportChangedAt: balanceFromDdsReportChangedAt ?? 0,
+      lastBalanceChangedAt: String(lastBalanceChangedAt ?? ""),
     };
 
     setData([...data, addedItem]);

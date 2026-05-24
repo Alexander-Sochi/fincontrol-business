@@ -69,6 +69,43 @@ const extractTotalBalance = (payload: unknown): number | null => {
   return null;
 };
 
+const normalizeTextValue = (value: unknown): string => {
+  return String(value ?? "").trim();
+};
+
+const normalizeDigitsValue = (value: unknown): string => {
+  return normalizeTextValue(value).replace(/\D/g, "");
+};
+
+const normalizeDateValue = (value: unknown): string => {
+  const textValue = normalizeTextValue(value);
+  const date = textValue ? new Date(textValue) : new Date();
+
+  return Number.isNaN(date.getTime())
+    ? new Date().toISOString()
+    : date.toISOString();
+};
+
+const normalizeAccountInformationForSave = (
+  account: AccountInformationsData,
+  id = account.id,
+): AccountInformationsData => {
+  return {
+    id,
+    name: normalizeTextValue(account.name),
+    bankName: normalizeTextValue(account.bankName),
+    bic: normalizeDigitsValue(account.bic),
+    correspondentAccount: normalizeDigitsValue(account.correspondentAccount),
+    accountNumber: normalizeDigitsValue(account.accountNumber),
+    remainder: toFiniteNumber(account.remainder) ?? 0,
+    balanceDate: normalizeDateValue(account.balanceDate),
+    isDeleted: Boolean(account.isDeleted),
+    balanceFromDdsReportChangedAt:
+      toFiniteNumber(account.balanceFromDdsReportChangedAt) ?? 0,
+    lastBalanceChangedAt: normalizeTextValue(account.lastBalanceChangedAt),
+  };
+};
+
 export const fetchAccountsInformationData = async () => {
   try {
     const res = await fetch("/api/accountsInformation", {
@@ -143,39 +180,15 @@ export const sendAccountsInformationData = async (
         element.id.split("-")[0] === "TEMP_ID",
     );
     const dataForPostRequest = filteredDataForPostRequest.map(
-      ({
-        name,
-        bankName,
-        bic,
-        correspondentAccount,
-        accountNumber,
-        remainder,
-        balanceDate,
-        isDeleted,
-        balanceFromDdsReportChangedAt,
-        lastBalanceChangedAt,
-      }: AccountInformationsData) => {
+      (account: AccountInformationsData) => {
         const id = Guid.create().toString();
 
-        return {
-          id,
-          name,
-          bankName,
-          bic,
-          correspondentAccount,
-          accountNumber,
-          remainder,
-          balanceDate,
-          isDeleted,
-          balanceFromDdsReportChangedAt:
-            balanceFromDdsReportChangedAt ?? null,
-          lastBalanceChangedAt: lastBalanceChangedAt ?? null,
-        };
+        return normalizeAccountInformationForSave(account, id);
       },
     );
     const dataForPutRequest = AccountBalancesData.filter(
       (element) => element.id.split("-")[0] !== "TEMP_ID",
-    );
+    ).map((account) => normalizeAccountInformationForSave(account));
 
     if (dataForPutRequest.length) {
       try {
