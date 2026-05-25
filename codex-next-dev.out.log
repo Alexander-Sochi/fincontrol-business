@@ -1,0 +1,20 @@
+
+> fincontrol-business@0.1.0 dev
+> next dev
+
+▲ Next.js 16.1.7 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://10.0.0.1:3000
+- Environments: .env.local, .env
+
+✓ Starting...
+✓ Ready in 1414ms
+ GET /login?from=%2Freports%2Fabc 200 in 2.3s (compile: 1743ms, proxy.ts: 5ms, render: 505ms)
+ GET /login?from=%2Freports%2Fprofit-and-loss 200 in 74ms (compile: 8ms, proxy.ts: 4ms, render: 62ms)
+ GET /api/abc/Barcode?tax=1&kpiManager=2&view=Unit 401 in 419ms (compile: 404ms, render: 15ms)
+ GET /api/abc/public/Barcode?tax=1&kpiManager=2&view=Unit 400 in 674ms (compile: 665ms, render: 9ms)
+ GET /api/abc/public/Article?tax=1&kpiManager=2&view=Unit 401 in 176ms (compile: 8ms, render: 168ms)
+ GET /api/abc/public/ProductType?tax=1&kpiManager=2&view=Unit 401 in 65ms (compile: 2ms, render: 63ms)
+ GET /api/abc/public/Barcode?tax=1&kpiManager=2&view=Unit 401 in 118ms (compile: 7ms, render: 111ms)
+ GET /api/abc/public/Article?tax=1&kpiManager=2&view=Unit 401 in 51ms (compile: 2ms, render: 49ms)
+ GET /api/abc/public/ProductType?tax=1&kpiManager=2&view=Unit 401 in 44ms (compile: 2ms, render: 42ms)

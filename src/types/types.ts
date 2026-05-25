@@ -695,6 +695,7 @@ export interface StrictFiltersABC {
   tax?: string;
   kpiManager?: string;
   isUnit?: boolean;
+  companyId?: string;
 }
 
 export interface FiltersABC {
@@ -705,10 +706,6 @@ export interface FiltersABC {
 }
 
 export type ABCReportType = "Article" | "Barcode" | "ProductType";
-
-export interface ABCReportResult {
-  data: unknown[];
-}
 export interface OperationalDetail {
   name: string;
   amount: number;

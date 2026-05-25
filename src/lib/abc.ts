@@ -1,5 +1,8 @@
-
-import { ABCReportResult, StrictFiltersABC, ABCReportType } from "@/types/types";
+import {
+  ABCReportResult,
+  StrictFiltersABC,
+  ABCReportType,
+} from "@/types/types";
 import { subMonths, endOfMonth, startOfMonth, format } from "date-fns";
 
 const isAbortError = (error: unknown) =>
@@ -11,7 +14,7 @@ const isAbortError = (error: unknown) =>
 export const fetchABC = async (
   reportType: ABCReportType,
   filters: StrictFiltersABC,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ) => {
   const now = new Date();
 
@@ -29,7 +32,7 @@ export const fetchABCWithDate = async (
   dateFrom: string,
   dateTo: string,
   filters: StrictFiltersABC,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<ABCReportResult> => {
   try {
     const params = new URLSearchParams({
@@ -38,13 +41,13 @@ export const fetchABCWithDate = async (
       view: filters.isUnit ? "Unit" : "Default",
     });
 
-
     const res = await fetch(`/api/abc/${reportType}?${params.toString()}`, {
       method: "GET",
       signal,
       headers: {
-        datefrom: dateFrom,
-        dateto: dateTo,
+        ...(filters.companyId ? { CompanyId: filters.companyId } : {}),
+        dateFrom,
+        dateTo,
         accept: "*/*",
       },
     });
@@ -63,4 +66,3 @@ export const fetchABCWithDate = async (
     throw error;
   }
 };
-
