@@ -149,7 +149,6 @@ export const fetchABCWithDate = async (
       method: "GET",
       signal,
       headers: {
-        ...(filters.companyId ? { CompanyId: filters.companyId } : {}),
         dateFrom,
         dateTo,
         accept: "*/*",

@@ -20,3 +20,5 @@
  GET /api/abc/public/ProductType?tax=1&kpiManager=2&view=Unit 401 in 44ms (compile: 2ms, render: 42ms)
  GET /api/abc/Barcode?tax=0&kpiManager=0&view=Default 401 in 842ms (compile: 812ms, render: 30ms)
  GET /api/opiu/2026-04-01/2026-04-30 401 in 1279ms (compile: 1271ms, render: 8ms)
+ GET /api/abc/Barcode?tax=0&kpiManager=0&view=Default 401 in 550ms (compile: 453ms, render: 97ms)
+ GET /api/abc/Barcode?tax=0&kpiManager=0&view=Default 401 in 474ms (compile: 426ms, render: 48ms)

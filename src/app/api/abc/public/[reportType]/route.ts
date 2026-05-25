@@ -21,5 +21,5 @@ export async function GET(
     );
   }
 
-  return proxyABCReport(req, reportType, "public");
+  return proxyABCReport(req, reportType);
 }
