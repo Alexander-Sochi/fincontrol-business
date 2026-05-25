@@ -686,6 +686,22 @@ export interface ABCGeneralTotals {
   GeneralMarginBeforeAdvertising: number;
 }
 
+export interface ABCBackendGeneralTotals {
+  generalRetailPrice?: number | null;
+  generalRetailAmount?: number | null;
+  generalSuccessfulSales?: number | null;
+  generalLogistic?: number | null;
+  generalCommissionPercent?: number | null;
+  generalAcquiring?: number | null;
+  generalPaidStorage?: number | null;
+  generalMarginBeforeAdvertising?: number | null;
+}
+
+export interface ABCBackendReportResult {
+  items?: Abc[] | null;
+  totals?: ABCBackendGeneralTotals | null;
+}
+
 export interface ABCReportResult {
   Items: Abc[] | null;
   Totals: ABCGeneralTotals | null;

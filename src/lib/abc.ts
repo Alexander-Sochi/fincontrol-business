@@ -1,4 +1,7 @@
 import {
+  ABCBackendGeneralTotals,
+  ABCBackendReportResult,
+  ABCGeneralTotals,
   ABCReportResult,
   StrictFiltersABC,
   ABCReportType,
@@ -7,6 +10,107 @@ import { subMonths, endOfMonth, startOfMonth, format } from "date-fns";
 
 const isAbortError = (error: unknown) =>
   error instanceof Error && error.name === "AbortError";
+
+type LegacyABCReportResult = Partial<ABCReportResult>;
+type RawABCReportResult = ABCBackendReportResult & LegacyABCReportResult;
+type RawABCTotals = Partial<ABCGeneralTotals & ABCBackendGeneralTotals>;
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const normalizeNumber = (value: unknown) => {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    return value;
+  }
+
+  if (typeof value === "string") {
+    const parsed = Number(value.replace(",", ".").trim());
+
+    if (Number.isFinite(parsed)) {
+      return parsed;
+    }
+  }
+
+  return 0;
+};
+
+const getTotalValue = (
+  totals: RawABCTotals,
+  legacyKey: keyof ABCGeneralTotals,
+  backendKey: keyof ABCBackendGeneralTotals,
+) => normalizeNumber(totals[legacyKey] ?? totals[backendKey]);
+
+const normalizeTotals = (totals: unknown): ABCGeneralTotals | null => {
+  if (!isRecord(totals)) {
+    return null;
+  }
+
+  const rawTotals = totals as RawABCTotals;
+
+  return {
+    GeneralRetailPrice: getTotalValue(
+      rawTotals,
+      "GeneralRetailPrice",
+      "generalRetailPrice",
+    ),
+    GeneralRetailAmount: getTotalValue(
+      rawTotals,
+      "GeneralRetailAmount",
+      "generalRetailAmount",
+    ),
+    GeneralSuccessfulSales: getTotalValue(
+      rawTotals,
+      "GeneralSuccessfulSales",
+      "generalSuccessfulSales",
+    ),
+    GeneralLogistic: getTotalValue(
+      rawTotals,
+      "GeneralLogistic",
+      "generalLogistic",
+    ),
+    GeneralCommissionPercent: getTotalValue(
+      rawTotals,
+      "GeneralCommissionPercent",
+      "generalCommissionPercent",
+    ),
+    GeneralAcquiring: getTotalValue(
+      rawTotals,
+      "GeneralAcquiring",
+      "generalAcquiring",
+    ),
+    GeneralPaidStorage: getTotalValue(
+      rawTotals,
+      "GeneralPaidStorage",
+      "generalPaidStorage",
+    ),
+    GeneralMarginBeforeAdvertising: getTotalValue(
+      rawTotals,
+      "GeneralMarginBeforeAdvertising",
+      "generalMarginBeforeAdvertising",
+    ),
+  };
+};
+
+const normalizeABCReportResult = (payload: unknown): ABCReportResult => {
+  if (!isRecord(payload)) {
+    return {
+      Items: [],
+      Totals: null,
+    };
+  }
+
+  const report = payload as RawABCReportResult;
+  const items = Array.isArray(report.Items)
+    ? report.Items
+    : Array.isArray(report.items)
+      ? report.items
+      : [];
+
+  return {
+    Items: items,
+    Totals: normalizeTotals(report.Totals ?? report.totals),
+  };
+};
 
 /**
  * Получение ABC отчёта за прошлый месяц
@@ -58,7 +162,7 @@ export const fetchABCWithDate = async (
       throw new Error(`Ошибка загрузки ABC: ${res.status}`);
     }
 
-    return res.json();
+    return normalizeABCReportResult(await res.json());
   } catch (error) {
     if (!signal?.aborted && !isAbortError(error)) {
       console.error("[fetchABCWithDate] Fetch error:", error);
