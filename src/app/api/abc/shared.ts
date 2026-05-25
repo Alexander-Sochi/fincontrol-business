@@ -22,13 +22,20 @@ const ERRORS = {
 const getRequiredHeader = (headers: Headers, name: string) =>
   headers.get(name)?.trim() ?? "";
 
-const buildBackendUrl = (reportType: ABCReportType, req: Request) => {
+const buildBackendUrl = (
+  reportType: ABCReportType,
+  req: Request,
+  dateFrom: string,
+  dateTo: string,
+) => {
   const { searchParams } = new URL(req.url);
   const backendUrl = new URL(
     `/finapi/ABC/${reportType}`,
     getReportBackendBaseUrl(),
   );
 
+  backendUrl.searchParams.set("dateFrom", dateFrom);
+  backendUrl.searchParams.set("dateTo", dateTo);
   backendUrl.searchParams.set("tax", searchParams.get("tax") ?? "0");
   backendUrl.searchParams.set(
     "kpiManager",
@@ -79,7 +86,8 @@ export async function proxyABCReport(
       backendHeaders.Authorization = `Bearer ${token}`;
     }
 
-    const response = await fetch(buildBackendUrl(reportType, req), {
+    const backendUrl = buildBackendUrl(reportType, req, dateFrom, dateTo);
+    const response = await fetch(backendUrl, {
       method: "GET",
       cache: "no-store",
       headers: backendHeaders,
@@ -87,10 +95,20 @@ export async function proxyABCReport(
 
     if (!response.ok) {
       const text = await response.text();
-      console.error(`[API ABC ${reportType}] Backend error:`, text);
+      console.error(`[API ABC ${reportType}] Backend error:`, {
+        status: response.status,
+        url: backendUrl.toString(),
+        dateFrom,
+        dateTo,
+        details: text,
+      });
 
       return NextResponse.json(
-        { error: ERRORS.abcData, details: text },
+        {
+          error: ERRORS.abcData,
+          details: text,
+          backendStatus: response.status,
+        },
         { status: response.status },
       );
     }
