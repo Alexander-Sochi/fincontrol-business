@@ -11,6 +11,7 @@ import {
   type PnLReportData,
   type ProfitAndLossRow,
 } from "@/lib/profitAndLoss";
+import { getReportBackendBaseUrl } from "@/lib/reportBackend";
 
 type FlatCategory = {
   name: string;
@@ -166,9 +167,10 @@ async function fetchProfitAndLossData({
   reportMethod: ProfitAndLossReportMethod;
 }) {
   const isWildberries = reportMethod === "wildberries";
+  const backendBaseUrl = getReportBackendBaseUrl();
   const endpoint = isWildberries
-    ? `${process.env.URL_BACK}/finapi/IncomeStatement/GetDate?dateFrom=${dateFrom}&dateTo=${dateTo}`
-    : `${process.env.URL_BACK}/finapi/JournalPnL/${
+    ? `${backendBaseUrl}/finapi/IncomeStatement/GetDate?dateFrom=${dateFrom}&dateTo=${dateTo}`
+    : `${backendBaseUrl}/finapi/JournalPnL/${
         reportMethod === "cash" ? "GetCashMethodByDate" : "GetAccuralMethodByDate"
       }`;
 

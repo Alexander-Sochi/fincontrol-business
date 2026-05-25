@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { COOKIE_NAMES } from '@/lib/cookieNames';
+import { getReportBackendBaseUrl } from "@/lib/reportBackend";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(req: NextRequest) {
@@ -14,7 +15,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const res = await fetch(`${process.env.URL_BACK}/finapi/MountFinancialReportWB/Post`, {
+    const res = await fetch(`${getReportBackendBaseUrl()}/finapi/MountFinancialReportWB/Post`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

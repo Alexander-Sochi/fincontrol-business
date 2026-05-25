@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { COOKIE_NAMES } from '@/lib/cookieNames';
+import { getReportBackendBaseUrl } from "@/lib/reportBackend";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(req: NextRequest) {
@@ -30,7 +31,7 @@ export async function GET(req: NextRequest) {
       'Content-Type': 'application/json'
     };
 
-    const res = await fetch(`${process.env.URL_BACK}/finapi/JournalPnL/GetAccuralMethodByDate`, {
+    const res = await fetch(`${getReportBackendBaseUrl()}/finapi/JournalPnL/GetAccuralMethodByDate`, {
       headers: headers
     });
 

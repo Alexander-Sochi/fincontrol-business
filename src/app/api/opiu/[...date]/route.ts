@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 
 import { COOKIE_NAMES } from "@/lib/cookieNames";
+import { getReportBackendBaseUrl } from "@/lib/reportBackend";
 
 export async function GET(
   _request: NextRequest,
@@ -21,8 +22,10 @@ export async function GET(
       return NextResponse.json({ error: "Даты не указаны" }, { status: 400 });
     }
 
+    const backendBaseUrl = getReportBackendBaseUrl();
+
     const response = await fetch(
-      `${process.env.URL_BACK}/finapi/IncomeStatement/GetDate?dateFrom=${dateFrom}&dateTo=${dateTo}`,
+      `${backendBaseUrl}/finapi/IncomeStatement/GetDate?dateFrom=${dateFrom}&dateTo=${dateTo}`,
       {
         cache: "no-store",
         headers: {

@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { COOKIE_NAMES } from '@/lib/cookieNames';
+import { getReportBackendBaseUrl } from "@/lib/reportBackend";
 import { NextResponse } from "next/server";
 
 export async function GET() {
@@ -13,7 +14,7 @@ export async function GET() {
       );
     }
 
-    const res = await fetch(`${process.env.URL_BACK}/finapi/MountFinancialReportWB/Get`, {
+    const res = await fetch(`${getReportBackendBaseUrl()}/finapi/MountFinancialReportWB/Get`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -44,4 +45,3 @@ export async function GET() {
     );
   }
 }
-

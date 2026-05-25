@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { COOKIE_NAMES } from '@/lib/cookieNames';
+import { getReportBackendBaseUrl } from "@/lib/reportBackend";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function DELETE(req: NextRequest) {
@@ -22,7 +23,7 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
-    const res = await fetch(`${process.env.URL_BACK}/finapi/MountFinancialReportWB/Delete`, {
+    const res = await fetch(`${getReportBackendBaseUrl()}/finapi/MountFinancialReportWB/Delete`, {
       method: "DELETE",
       headers: {
         Authorization: `Bearer ${token}`,

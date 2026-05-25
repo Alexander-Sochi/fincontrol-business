@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { COOKIE_NAMES } from '@/lib/cookieNames';
+import { getReportBackendBaseUrl } from "@/lib/reportBackend";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function PUT(req: NextRequest) {
@@ -16,7 +17,7 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: "guid обязателен" }, { status: 400 });
     }
 
-    const res = await fetch(`${process.env.URL_BACK}/finapi/MountFinancialReportWB/Put`, {
+    const res = await fetch(`${getReportBackendBaseUrl()}/finapi/MountFinancialReportWB/Put`, {
       method: "PUT",
       headers: {
         "Authorization": `Bearer ${token}`,

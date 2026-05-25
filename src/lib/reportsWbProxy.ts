@@ -8,6 +8,7 @@ import {
   WB_REPORTS_BY_ROUTE_SEGMENT,
   isWbReportRouteSegment,
 } from "@/lib/dataMonitoring";
+import { getReportBackendBaseUrl } from "@/lib/reportBackend";
 
 type ApiErrorPayload = {
   message?: string;
@@ -26,13 +27,7 @@ type ReadBackendPayloadResult = {
 const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 function getBackendBaseUrl() {
-  const value = process.env.URL_BACK?.trim();
-
-  if (!value) {
-    return null;
-  }
-
-  return value.endsWith("/") ? value.slice(0, -1) : value;
+  return getReportBackendBaseUrl();
 }
 
 function buildUnauthorizedResponse(message = "Сессия истекла. Войдите снова.") {

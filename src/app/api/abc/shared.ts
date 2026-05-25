@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 import { COOKIE_NAMES } from "@/lib/cookieNames";
+import { getReportBackendBaseUrl } from "@/lib/reportBackend";
 import type { ABCReportType } from "@/types/types";
 
 const ERRORS = {
@@ -23,7 +24,10 @@ const getRequiredHeader = (headers: Headers, name: string) =>
 
 const buildBackendUrl = (reportType: ABCReportType, req: Request) => {
   const { searchParams } = new URL(req.url);
-  const backendUrl = new URL(`/finapi/ABC/${reportType}`, process.env.URL_BACK);
+  const backendUrl = new URL(
+    `/finapi/ABC/${reportType}`,
+    getReportBackendBaseUrl(),
+  );
 
   backendUrl.searchParams.set("tax", searchParams.get("tax") ?? "0");
   backendUrl.searchParams.set(
@@ -46,10 +50,6 @@ export async function proxyABCReport(
 
     if (!dateFrom || !dateTo) {
       return NextResponse.json({ error: ERRORS.missingDates }, { status: 400 });
-    }
-
-    if (!process.env.URL_BACK) {
-      return NextResponse.json({ error: ERRORS.backendUrl }, { status: 500 });
     }
 
     const token = (await cookies()).get(COOKIE_NAMES.ACCESS)?.value;
