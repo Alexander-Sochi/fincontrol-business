@@ -194,14 +194,17 @@ async function fetchABCBackend(
   headers: HeadersInit,
 ): Promise<BackendResult> {
   const backendUrl = buildBackendUrl(reportType, req, dateFrom, dateTo);
-  
+  const loggedHeaders = new Headers(headers);
+
   console.log(`[API ABC ${reportType}] Fetching from backend:`, {
     url: backendUrl.toString(),
     headers: {
-      dateFrom: headers.dateFrom,
-      dateTo: headers.dateTo,
-      accept: headers.accept,
-      Authorization: headers.Authorization ? "Bearer ****" : "missing",
+      dateFrom: loggedHeaders.get("dateFrom"),
+      dateTo: loggedHeaders.get("dateTo"),
+      accept: loggedHeaders.get("accept"),
+      Authorization: loggedHeaders.get("Authorization")
+        ? "Bearer ****"
+        : "missing",
     },
   });
 
