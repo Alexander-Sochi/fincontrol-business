@@ -36,6 +36,16 @@ type BackendResult = BackendPayload & {
   url: string;
 };
 
+type DateRange = {
+  dateFrom: string;
+  dateTo: string;
+};
+
+type BackendFailure = {
+  result: BackendResult;
+  range: DateRange;
+};
+
 type RawABCTotals = Partial<ABCGeneralTotals & ABCBackendGeneralTotals>;
 
 const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -132,7 +142,7 @@ function parseDateOnly(value: string) {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-function getMonthlyRanges(dateFrom: string, dateTo: string) {
+function getMonthlyRanges(dateFrom: string, dateTo: string): DateRange[] {
   const start = parseDateOnly(dateFrom);
   const end = parseDateOnly(dateTo);
 
@@ -140,7 +150,7 @@ function getMonthlyRanges(dateFrom: string, dateTo: string) {
     return [];
   }
 
-  const ranges: Array<{ dateFrom: string; dateTo: string }> = [];
+  const ranges: DateRange[] = [];
   let cursor = new Date(
     Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1),
   );
@@ -164,6 +174,32 @@ function getMonthlyRanges(dateFrom: string, dateTo: string) {
   }
 
   return ranges;
+}
+
+function splitDateRange(dateFrom: string, dateTo: string): DateRange[] {
+  const start = parseDateOnly(dateFrom);
+  const end = parseDateOnly(dateTo);
+
+  if (!start || !end || start >= end) {
+    return [];
+  }
+
+  const midTime =
+    start.getTime() + Math.floor((end.getTime() - start.getTime()) / 2);
+  const leftEnd = new Date(midTime);
+  const rightStart = new Date(leftEnd);
+  rightStart.setUTCDate(rightStart.getUTCDate() + 1);
+
+  return [
+    {
+      dateFrom: formatDateOnly(start),
+      dateTo: formatDateOnly(leftEnd),
+    },
+    {
+      dateFrom: formatDateOnly(rightStart),
+      dateTo: formatDateOnly(end),
+    },
+  ];
 }
 
 async function readBackendPayload(response: Response): Promise<BackendPayload> {
@@ -541,6 +577,60 @@ function buildABCErrorResponse(
   );
 }
 
+async function fetchABCBackendRange(
+  reportType: ABCReportType,
+  req: Request,
+  range: DateRange,
+  headers: HeadersInit,
+) {
+  return fetchABCBackend(reportType, req, range.dateFrom, range.dateTo, {
+    ...headers,
+    dateFrom: range.dateFrom,
+    dateTo: range.dateTo,
+  });
+}
+
+async function fetchABCBackendWithAdaptiveFallback(
+  reportType: ABCReportType,
+  req: Request,
+  range: DateRange,
+  headers: HeadersInit,
+  results: BackendResult[],
+): Promise<BackendFailure | null> {
+  const result = await fetchABCBackendRange(reportType, req, range, headers);
+
+  if (result.ok) {
+    results.push(result);
+    return null;
+  }
+
+  if (!isTimeoutResult(result)) {
+    return { result, range };
+  }
+
+  const splitRanges = splitDateRange(range.dateFrom, range.dateTo);
+
+  if (!splitRanges.length) {
+    return { result, range };
+  }
+
+  for (const splitRange of splitRanges) {
+    const failure = await fetchABCBackendWithAdaptiveFallback(
+      reportType,
+      req,
+      splitRange,
+      headers,
+      results,
+    );
+
+    if (failure) {
+      return failure;
+    }
+  }
+
+  return null;
+}
+
 export async function proxyABCReport(
   req: Request,
   reportType: ABCReportType,
@@ -584,28 +674,22 @@ export async function proxyABCReport(
       const rangeResults: BackendResult[] = [];
 
       for (const range of ranges) {
-        const rangeResult = await fetchABCBackend(
+        const failure = await fetchABCBackendWithAdaptiveFallback(
           reportType,
           req,
-          range.dateFrom,
-          range.dateTo,
-          {
-            ...backendHeaders,
-            dateFrom: range.dateFrom,
-            dateTo: range.dateTo,
-          },
+          range,
+          backendHeaders,
+          rangeResults,
         );
 
-        if (!rangeResult.ok) {
+        if (failure) {
           return buildABCErrorResponse(
             reportType,
-            rangeResult,
-            range.dateFrom,
-            range.dateTo,
+            failure.result,
+            failure.range.dateFrom,
+            failure.range.dateTo,
           );
         }
-
-        rangeResults.push(rangeResult);
       }
 
       return NextResponse.json(
