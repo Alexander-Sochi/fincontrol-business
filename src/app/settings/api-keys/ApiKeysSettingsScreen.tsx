@@ -664,7 +664,7 @@ function WildberriesTokenInfoCard({
               Информация о токене
             </h3>
             <p className="mt-2 text-sm leading-6 text-slate-600">
-              Данные ниже приходят из backend FinApi после проверки токена.
+              Здесь отображается информация о текущем токене Wildberries, его статусе и доступных категориях.
             </p>
           </div>
 
