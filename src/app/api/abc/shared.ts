@@ -36,69 +36,9 @@ type BackendResult = BackendPayload & {
   url: string;
 };
 
-type DateRange = {
-  dateFrom: string;
-  dateTo: string;
-};
-
-type BackendFailure = {
-  result: BackendResult;
-  range: DateRange;
-};
-
 type RawABCTotals = Partial<ABCGeneralTotals & ABCBackendGeneralTotals>;
 
 const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-const TIMEOUT_PATTERN = /timeout|time.?out|Превышено время ожидания/i;
-
-const IDENTITY_FIELDS = [
-  "barcode",
-  "wbArticle",
-  "brandName",
-  "productType",
-  "sellersArticle",
-  "size",
-] as const;
-
-const SUM_ITEM_FIELDS = [
-  "successfulSales",
-  "retailPriceSum",
-  "commissionWb",
-  "acquiringFee",
-  "logistics",
-  "paidStorage",
-  "paidAcceptances",
-  "costPrice",
-  "directCosts",
-  "marginBeforeAdvertising",
-  "externalAdvertising",
-  "internalAdvertising",
-  "chargeReview",
-  "marginAfterAdvertising",
-  "nds",
-  "tax",
-  "marginAfterTaxes",
-  "kpiManager",
-  "finalMarginNds",
-  "finalMarginWithoutNds",
-  "finalMargin",
-  "numberSalesWithReturns",
-  "revenueSales",
-  "grossMargin",
-] as const satisfies Array<keyof Abc>;
-
-const TOTAL_FIELDS = [
-  ["GeneralRetailPrice", "generalRetailPrice"],
-  ["GeneralRetailAmount", "generalRetailAmount"],
-  ["GeneralSuccessfulSales", "generalSuccessfulSales"],
-  ["GeneralLogistic", "generalLogistic"],
-  ["GeneralCommissionPercent", "generalCommissionPercent"],
-  ["GeneralAcquiring", "generalAcquiring"],
-  ["GeneralPaidStorage", "generalPaidStorage"],
-  ["GeneralMarginBeforeAdvertising", "generalMarginBeforeAdvertising"],
-] as const satisfies Array<
-  [keyof ABCGeneralTotals, keyof ABCBackendGeneralTotals]
->;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -142,65 +82,7 @@ function parseDateOnly(value: string) {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-function getMonthlyRanges(dateFrom: string, dateTo: string): DateRange[] {
-  const start = parseDateOnly(dateFrom);
-  const end = parseDateOnly(dateTo);
 
-  if (!start || !end || start > end) {
-    return [];
-  }
-
-  const ranges: DateRange[] = [];
-  let cursor = new Date(
-    Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1),
-  );
-
-  while (cursor <= end) {
-    const monthStart = new Date(cursor);
-    const monthEnd = new Date(
-      Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth() + 1, 0),
-    );
-    const rangeStart = monthStart < start ? start : monthStart;
-    const rangeEnd = monthEnd > end ? end : monthEnd;
-
-    ranges.push({
-      dateFrom: formatDateOnly(rangeStart),
-      dateTo: formatDateOnly(rangeEnd),
-    });
-
-    cursor = new Date(
-      Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth() + 1, 1),
-    );
-  }
-
-  return ranges;
-}
-
-function splitDateRange(dateFrom: string, dateTo: string): DateRange[] {
-  const start = parseDateOnly(dateFrom);
-  const end = parseDateOnly(dateTo);
-
-  if (!start || !end || start >= end) {
-    return [];
-  }
-
-  const midTime =
-    start.getTime() + Math.floor((end.getTime() - start.getTime()) / 2);
-  const leftEnd = new Date(midTime);
-  const rightStart = new Date(leftEnd);
-  rightStart.setUTCDate(rightStart.getUTCDate() + 1);
-
-  return [
-    {
-      dateFrom: formatDateOnly(start),
-      dateTo: formatDateOnly(leftEnd),
-    },
-    {
-      dateFrom: formatDateOnly(rightStart),
-      dateTo: formatDateOnly(end),
-    },
-  ];
-}
 
 async function readBackendPayload(response: Response): Promise<BackendPayload> {
   const rawText = (await response.text()).trim();
@@ -239,12 +121,6 @@ function getBackendErrorText(result: Pick<BackendResult, "payload" | "rawText">)
   return result.rawText;
 }
 
-function isTimeoutResult(result: BackendResult) {
-  return (
-    [400, 502, 504].includes(result.status) &&
-    TIMEOUT_PATTERN.test(getBackendErrorText(result))
-  );
-}
 
 function extractItems(payload: unknown): Abc[] {
   if (Array.isArray(payload)) {
@@ -284,227 +160,9 @@ function getTotalValue(
   return toNumber(totals[legacyKey] ?? totals[backendKey]);
 }
 
-function createEmptyTotals(): ABCGeneralTotals {
-  return {
-    GeneralRetailPrice: 0,
-    GeneralRetailAmount: 0,
-    GeneralSuccessfulSales: 0,
-    GeneralLogistic: 0,
-    GeneralCommissionPercent: 0,
-    GeneralAcquiring: 0,
-    GeneralPaidStorage: 0,
-    GeneralMarginBeforeAdvertising: 0,
-  };
-}
 
-function addTotals(target: ABCGeneralTotals, source: RawABCTotals | null) {
-  if (!source) {
-    return;
-  }
 
-  for (const [legacyKey, backendKey] of TOTAL_FIELDS) {
-    target[legacyKey] += getTotalValue(source, legacyKey, backendKey);
-  }
-}
 
-function getItemKey(item: Abc, reportType: ABCReportType) {
-  if (reportType === "ProductType") {
-    return item.productType ?? item.brandName ?? "unknown";
-  }
-
-  if (reportType === "Article") {
-    return [
-      item.wbArticle,
-      item.sellersArticle,
-      item.brandName,
-      item.productType,
-    ].join("|");
-  }
-
-  return [
-    item.barcode,
-    item.wbArticle,
-    item.sellersArticle,
-    item.size,
-  ].join("|");
-}
-
-function categorizeByShare(
-  items: Abc[],
-  valueSelector: (item: Abc) => number,
-  assign: (item: Abc, category: string, share: number) => void,
-) {
-  const positiveItems = items
-    .filter((item) => valueSelector(item) > 0)
-    .sort((left, right) => valueSelector(right) - valueSelector(left));
-  const total = positiveItems.reduce(
-    (sum, item) => sum + valueSelector(item),
-    0,
-  );
-  let accumulated = 0;
-
-  for (const item of positiveItems) {
-    const share = dividePercent(valueSelector(item), total);
-    accumulated += share;
-
-    assign(
-      item,
-      accumulated <= 80 ? "A" : accumulated <= 95 ? "B" : "C",
-      share,
-    );
-  }
-
-  for (const item of items) {
-    if (valueSelector(item) <= 0) {
-      assign(item, "C", 0);
-    }
-  }
-}
-
-function aggregateABCResults(
-  results: BackendResult[],
-  reportType: ABCReportType,
-) {
-  const totals = createEmptyTotals();
-  const itemsByKey = new Map<string, Abc>();
-
-  for (const result of results) {
-    addTotals(totals, extractTotals(result.payload));
-
-    for (const item of extractItems(result.payload)) {
-      const key = getItemKey(item, reportType);
-      const current = itemsByKey.get(key);
-
-      if (!current) {
-        itemsByKey.set(key, { ...item });
-        continue;
-      }
-
-      for (const field of IDENTITY_FIELDS) {
-        if (current[field] == null && item[field] != null) {
-          (current as unknown as Record<string, unknown>)[field] = item[field];
-        }
-      }
-
-      for (const field of SUM_ITEM_FIELDS) {
-        current[field] = toNumber(current[field]) + toNumber(item[field]);
-      }
-    }
-  }
-
-  const items = [...itemsByKey.values()];
-
-  if (!totals.GeneralRetailPrice) {
-    totals.GeneralRetailPrice = items.reduce(
-      (sum, item) => sum + toNumber(item.retailPriceSum),
-      0,
-    );
-  }
-
-  if (!totals.GeneralRetailAmount) {
-    totals.GeneralRetailAmount = items.reduce(
-      (sum, item) => sum + toNumber(item.revenueSales),
-      0,
-    );
-  }
-
-  if (!totals.GeneralSuccessfulSales) {
-    totals.GeneralSuccessfulSales = items.reduce(
-      (sum, item) => sum + toNumber(item.successfulSales),
-      0,
-    );
-  }
-
-  for (const item of items) {
-    const retailPriceSum = toNumber(item.retailPriceSum);
-    const revenueSales = toNumber(item.revenueSales);
-    const successfulSales = toNumber(item.successfulSales);
-    const salesWithReturns = toNumber(item.numberSalesWithReturns);
-    const commissionWb = toNumber(item.commissionWb);
-    const acquiringFee = toNumber(item.acquiringFee);
-    const logistics = toNumber(item.logistics);
-    const paidStorage = toNumber(item.paidStorage);
-    const paidAcceptances = toNumber(item.paidAcceptances);
-    const costPrice = toNumber(item.costPrice);
-    const marginBeforeAdvertising = toNumber(item.marginBeforeAdvertising);
-    const marginAfterAdvertising = toNumber(item.marginAfterAdvertising);
-    const finalMargin = toNumber(item.finalMargin);
-
-    item.averageRetailPrice = successfulSales
-      ? roundMetric(retailPriceSum / successfulSales)
-      : 0;
-    item.retailAmount = successfulSales
-      ? roundMetric(revenueSales / successfulSales)
-      : 0;
-    item.percentageTotalRevenue = dividePercent(
-      retailPriceSum,
-      totals.GeneralRetailPrice,
-    );
-    item.shareRetailAmount = dividePercent(
-      revenueSales,
-      totals.GeneralRetailAmount,
-    );
-    item.shareSalesSuccessfulSales = dividePercent(
-      successfulSales,
-      salesWithReturns,
-    );
-    item.commissionWbPercent = dividePercent(commissionWb, retailPriceSum);
-    item.percentageBankCommissionAmount = dividePercent(
-      acquiringFee,
-      revenueSales,
-    );
-    item.acquiringShareRevenue = dividePercent(acquiringFee, retailPriceSum);
-    item.logisticsShareRevenue = dividePercent(logistics, retailPriceSum);
-    item.paidStorageShareRevenue = dividePercent(paidStorage, retailPriceSum);
-    item.paidAcceptancesShareRevenue = dividePercent(
-      paidAcceptances,
-      retailPriceSum,
-    );
-    item.costPriceShareRevenue = dividePercent(costPrice, retailPriceSum);
-    item.marginalityAfterAdvertising = dividePercent(
-      marginAfterAdvertising,
-      retailPriceSum,
-    );
-    item.marginalityFinalMargin = dividePercent(finalMargin, retailPriceSum);
-    item.marginalityFinalNds = item.marginalityFinalMargin;
-    item.marginalityFinaWithoutlNds = item.marginalityFinalMargin;
-    item.marginalityAfterTaxes = item.marginalityFinalMargin;
-    item.marginPercentageAfterAdvertising = dividePercent(
-      marginAfterAdvertising,
-      revenueSales,
-    );
-    item.marginPercentageAdvertising = item.marginPercentageAfterAdvertising;
-    item.marginality = dividePercent(marginBeforeAdvertising, revenueSales);
-  }
-
-  categorizeByShare(items, (item) => toNumber(item.retailPriceSum), (item, category, share) => {
-    item.categoryRevenue = category;
-    item.percentageTotalRevenue = share;
-  });
-  categorizeByShare(items, (item) => toNumber(item.grossMargin), (item, category, share) => {
-    item.categoryMargin = category;
-    item.marginPercentage = share;
-  });
-  categorizeByShare(items, (item) => toNumber(item.finalMargin), (item, category) => {
-    item.categoryFinalMargin = category;
-  });
-
-  return {
-    items,
-    totals: {
-      generalRetailPrice: roundMetric(totals.GeneralRetailPrice),
-      generalRetailAmount: roundMetric(totals.GeneralRetailAmount),
-      generalSuccessfulSales: roundMetric(totals.GeneralSuccessfulSales),
-      generalLogistic: roundMetric(totals.GeneralLogistic),
-      generalCommissionPercent: roundMetric(totals.GeneralCommissionPercent),
-      generalAcquiring: roundMetric(totals.GeneralAcquiring),
-      generalPaidStorage: roundMetric(totals.GeneralPaidStorage),
-      generalMarginBeforeAdvertising: roundMetric(
-        totals.GeneralMarginBeforeAdvertising,
-      ),
-    },
-  };
-}
 
 const buildBackendUrl = (
   reportType: ABCReportType,
@@ -594,59 +252,6 @@ function buildABCErrorResponse(
   );
 }
 
-async function fetchABCBackendRange(
-  reportType: ABCReportType,
-  req: Request,
-  range: DateRange,
-  headers: HeadersInit,
-) {
-  return fetchABCBackend(reportType, req, range.dateFrom, range.dateTo, {
-    ...headers,
-    dateFrom: range.dateFrom,
-    dateTo: range.dateTo,
-  });
-}
-
-async function fetchABCBackendWithAdaptiveFallback(
-  reportType: ABCReportType,
-  req: Request,
-  range: DateRange,
-  headers: HeadersInit,
-  results: BackendResult[],
-): Promise<BackendFailure | null> {
-  const result = await fetchABCBackendRange(reportType, req, range, headers);
-
-  if (result.ok) {
-    results.push(result);
-    return null;
-  }
-
-  if (!isTimeoutResult(result)) {
-    return { result, range };
-  }
-
-  const splitRanges = splitDateRange(range.dateFrom, range.dateTo);
-
-  if (!splitRanges.length) {
-    return { result, range };
-  }
-
-  for (const splitRange of splitRanges) {
-    const failure = await fetchABCBackendWithAdaptiveFallback(
-      reportType,
-      req,
-      splitRange,
-      headers,
-      results,
-    );
-
-    if (failure) {
-      return failure;
-    }
-  }
-
-  return null;
-}
 
 export async function proxyABCReport(
   req: Request,
@@ -682,7 +287,7 @@ export async function proxyABCReport(
       Authorization: `Bearer ${token}`,
     };
 
-    const primaryResult = await fetchABCBackend(
+    const result = await fetchABCBackend(
       reportType,
       req,
       dateFrom,
@@ -690,40 +295,11 @@ export async function proxyABCReport(
       backendHeaders,
     );
 
-    if (primaryResult.ok) {
-      return NextResponse.json(primaryResult.payload);
+    if (result.ok) {
+      return NextResponse.json(result.payload);
     }
 
-    const ranges = getMonthlyRanges(dateFrom, dateTo);
-
-    if (ranges.length > 1 && isTimeoutResult(primaryResult)) {
-      const rangeResults: BackendResult[] = [];
-
-      for (const range of ranges) {
-        const failure = await fetchABCBackendWithAdaptiveFallback(
-          reportType,
-          req,
-          range,
-          backendHeaders,
-          rangeResults,
-        );
-
-        if (failure) {
-          return buildABCErrorResponse(
-            reportType,
-            failure.result,
-            failure.range.dateFrom,
-            failure.range.dateTo,
-          );
-        }
-      }
-
-      return NextResponse.json(
-        aggregateABCResults(rangeResults, reportType),
-      );
-    }
-
-    return buildABCErrorResponse(reportType, primaryResult, dateFrom, dateTo);
+    return buildABCErrorResponse(reportType, result, dateFrom, dateTo);
   } catch (error) {
     console.error(`[API ABC ${reportType}] Server error:`, error);
     return NextResponse.json({ error: ERRORS.server }, { status: 500 });
