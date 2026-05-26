@@ -536,12 +536,29 @@ async function fetchABCBackend(
   headers: HeadersInit,
 ): Promise<BackendResult> {
   const backendUrl = buildBackendUrl(reportType, req, dateFrom, dateTo);
+  
+  console.log(`[API ABC ${reportType}] Fetching from backend:`, {
+    url: backendUrl.toString(),
+    headers: {
+      dateFrom: headers.dateFrom,
+      dateTo: headers.dateTo,
+      accept: headers.accept,
+      Authorization: headers.Authorization ? "Bearer ****" : "missing",
+    },
+  });
+
   const response = await fetch(backendUrl, {
     method: "GET",
     cache: "no-store",
     headers,
   });
   const backendPayload = await readBackendPayload(response);
+
+  console.log(`[API ABC ${reportType}] Backend response:`, {
+    status: response.status,
+    ok: response.ok,
+    payloadType: typeof backendPayload.payload,
+  });
 
   return {
     ok: response.ok,
@@ -636,10 +653,19 @@ export async function proxyABCReport(
   reportType: ABCReportType,
 ) {
   try {
-    const dateFrom = getRequiredHeader(req.headers, "dateFrom");
-    const dateTo = getRequiredHeader(req.headers, "dateTo");
+    // Log incoming headers for debugging
+    console.log("[API ABC] Incoming headers:", {
+      dateFrom: req.headers.get("dateFrom") || req.headers.get("datefrom"),
+      dateTo: req.headers.get("dateTo") || req.headers.get("dateto"),
+    });
+
+    const dateFrom = getRequiredHeader(req.headers, "dateFrom") ||
+      getRequiredHeader(req.headers, "datefrom");
+    const dateTo = getRequiredHeader(req.headers, "dateTo") ||
+      getRequiredHeader(req.headers, "dateto");
 
     if (!dateFrom || !dateTo) {
+      console.error("[API ABC] Missing dates:", { dateFrom, dateTo });
       return NextResponse.json({ error: ERRORS.missingDates }, { status: 400 });
     }
 
