@@ -13,7 +13,6 @@ import { filterLinksByTariff } from "@/lib/tariffAccess";
 import { useStore } from "@/store/store";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  AlertTriangle,
   BookText,
   Calendar,
   ChevronRight,
@@ -77,7 +76,6 @@ const MENU: readonly MenuItem[] = [
     icon: BookText,
     links: PAGES_KNOWLEDGE,
   },
-  { value: "risk-signals", name: "Сигналы риска", icon: AlertTriangle },
   { value: "ai-financier", name: "ИИ-финансист", icon: Cpu },
 ] as const;
 

@@ -16,7 +16,6 @@ export enum PagesPaths {
   "dds" = "cash-flow",
   "opiu" = "profit-and-loss",
   "abc" = "abc",
-  "balance" = "balance",
   "order-report" = "order-report",
   "comparison" = "comparison",
   "data-input" = "data-input",
@@ -27,19 +26,13 @@ export enum PagesPaths {
   "desktop" = "desktop",
   "bank-integration" = "bank-integration",
   "automation-rules" = "automation-rules",
-  "automation-settings" = "automation-settings",
   "platform-details" = "platform-details",
   "payment-calendar" = "payment-calendar",
-  "budgets" = "budgets",
 }
 export const Planning = [
   {
     name: "Платежный календарь",
     path: PagesPaths["payment-calendar"],
-  },
-  {
-    name: "Бюджеты",
-    path: PagesPaths["budgets"],
   },
 ];
 export const PAGES_CONTACT_CARD = [
@@ -91,10 +84,6 @@ export const PAGES_SETTINGS = [
     path: PagesPaths["automation-rules"],
   },
   {
-    name: "Настройки автоматизации",
-    path: PagesPaths["automation-settings"],
-  },
-  {
     name: "О системе",
     path: PagesPaths["platform-details"],
   },
@@ -128,10 +117,6 @@ export const PAGES_REPORTS = [
   {
     name: "АВС",
     path: PagesPaths["abc"],
-  },
-  {
-    name: "Баланс",
-    path: PagesPaths["balance"],
   },
   {
     name: "Мониторинг данных",
