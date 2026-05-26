@@ -16,6 +16,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import Loader from "@/components/LoaderForTables/Loader";
 import {
   ReportHero,
   ReportMetricCard,
@@ -527,9 +528,16 @@ export default function ProfitAndLoss() {
         <div className="bg-gradient-to-b from-slate-50 to-white p-2.5 md:p-3">
           <div className="rounded-[20px] border border-slate-200/80 bg-white/85 p-1.5 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.3)]">
             {loading ? (
-              <div className="flex min-h-[240px] items-center justify-center text-sm text-slate-500">
-                Обновляем данные отчета...
-              </div>
+              <Loader
+                className="min-h-[240px]"
+                variant="report"
+                label="Загружаем ОПиУ"
+                badge="Сборка ОПиУ"
+                title="ОПиУ собирается дольше обычного"
+                description="Сводим выручку, прямые расходы, операционную прибыль и итоговую рентабельность. Таблица обновится автоматически после расчета."
+                pipeline="Прибыли и убытки"
+                steps={["Выручка", "Расходы", "Прибыль"]}
+              />
             ) : error ? (
               <div className="flex min-h-[240px] items-center justify-center px-6 text-center text-sm font-medium text-rose-600">
                 {error}

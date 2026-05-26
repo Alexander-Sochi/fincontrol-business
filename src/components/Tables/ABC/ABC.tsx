@@ -272,7 +272,15 @@ export default function ABCTable({
   if (isLoading) {
     return (
       <div className="flex min-h-[320px] items-center justify-center rounded-[24px] border border-slate-200 bg-white">
-        <Loader />
+        <Loader
+          variant="report"
+          label="Загружаем ABC-отчет"
+          badge="Сборка ABC"
+          title="ABC-отчет собирается дольше обычного"
+          description="Считаем выручку, маржу, продажи и итоговые категории товаров. Таблица появится автоматически, как только ассортиментный срез будет готов."
+          pipeline="ABC-анализ ассортимента"
+          steps={["Продажи", "Маржа", "Категории"]}
+        />
       </div>
     );
   }

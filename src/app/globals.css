@@ -297,3 +297,211 @@ input[type="number"] {
     width: 100% !important;
   }
 }
+
+.report-loader-panel {
+  isolation: isolate;
+  animation: report-loader-panel-in 0.32s ease-out both;
+}
+
+.report-loader-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+  background-size: 34px 34px;
+  opacity: 0.72;
+  mask-image: linear-gradient(180deg, #000 0%, transparent 88%);
+}
+
+.report-loader-panel::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -48%;
+  z-index: 1;
+  width: 48%;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(37, 99, 235, 0.15),
+    rgba(20, 184, 166, 0.9),
+    rgba(245, 158, 11, 0.72),
+    transparent
+  );
+  animation: report-loader-scan 2.8s ease-in-out infinite;
+}
+
+.report-loader-panel > * {
+  z-index: 2;
+}
+
+.report-loader-emblem {
+  position: relative;
+  display: grid;
+  width: 9.5rem;
+  height: 9.5rem;
+  place-items: center;
+}
+
+.report-loader-ring {
+  position: absolute;
+  inset: 0.25rem;
+  border-radius: 9999px;
+  background:
+    conic-gradient(
+      from 24deg,
+      #2563eb 0deg,
+      #2563eb 86deg,
+      #14b8a6 118deg,
+      #f59e0b 172deg,
+      #e2e8f0 214deg,
+      #93c5fd 284deg,
+      #2563eb 360deg
+    );
+  box-shadow:
+    0 24px 58px -34px rgba(37, 99, 235, 0.85),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.42);
+  animation: report-loader-spin 2.45s linear infinite;
+}
+
+.report-loader-ring::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border-radius: inherit;
+  background: #fff;
+  box-shadow:
+    inset 0 0 0 1px rgba(226, 232, 240, 0.92),
+    inset 0 18px 28px -24px rgba(15, 23, 42, 0.36);
+}
+
+.report-loader-ring::after {
+  content: "";
+  position: absolute;
+  inset: 28px;
+  border-radius: inherit;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(37, 99, 235, 0.28) 0deg 8deg,
+    transparent 8deg 18deg
+  );
+  -webkit-mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 12px),
+    #000 calc(100% - 11px)
+  );
+  mask: radial-gradient(
+    farthest-side,
+    transparent calc(100% - 12px),
+    #000 calc(100% - 11px)
+  );
+}
+
+.report-loader-core {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: 4.9rem;
+  height: 4.9rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(191, 219, 254, 0.92);
+  border-radius: 1.5rem;
+  background:
+    linear-gradient(180deg, rgba(239, 246, 255, 0.96), #fff),
+    #fff;
+  box-shadow:
+    0 18px 42px -28px rgba(15, 23, 42, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  animation: report-loader-core 2.45s ease-in-out infinite;
+}
+
+.report-loader-flow {
+  background-size: 220% 100%;
+  animation: report-loader-flow 1.85s ease-in-out infinite;
+}
+
+.report-loader-step {
+  animation: report-loader-step 2.4s ease-in-out infinite;
+}
+
+@keyframes report-loader-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes report-loader-scan {
+  0% {
+    left: -48%;
+  }
+  55%,
+  100% {
+    left: 100%;
+  }
+}
+
+@keyframes report-loader-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes report-loader-core {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(0.96);
+  }
+}
+
+@keyframes report-loader-flow {
+  0% {
+    background-position: 0% 50%;
+    filter: saturate(0.95);
+  }
+  50% {
+    background-position: 100% 50%;
+    filter: saturate(1.2);
+  }
+  100% {
+    background-position: 0% 50%;
+    filter: saturate(0.95);
+  }
+}
+
+@keyframes report-loader-step {
+  0%,
+  100% {
+    transform: translateY(0);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  }
+  50% {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 22px -20px rgba(15, 23, 42, 0.45);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .report-loader-panel,
+  .report-loader-panel::after,
+  .report-loader-ring,
+  .report-loader-core,
+  .report-loader-flow,
+  .report-loader-step {
+    animation: none !important;
+  }
+}

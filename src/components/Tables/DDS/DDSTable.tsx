@@ -710,7 +710,15 @@ export default function DDSTable({
         {isLoading ? (
           <div className="bg-gradient-to-b from-slate-50 to-white p-2.5 md:p-3">
             <div className="rounded-[20px] border border-slate-200/80 bg-white/90 p-1.5 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.3)]">
-              <Loader />
+              <Loader
+                variant="report"
+                label="Загружаем отчет ДДС"
+                badge="Сборка ДДС"
+                title="ДДС собирается дольше обычного"
+                description="Сверяем поступления, списания, счета и периоды. Таблица движения денег обновится автоматически, как только расчет будет завершен."
+                pipeline="Движение денежных средств"
+                steps={["Операции", "Счета", "Периоды"]}
+              />
             </div>
           </div>
         ) : !hasReportData ? (

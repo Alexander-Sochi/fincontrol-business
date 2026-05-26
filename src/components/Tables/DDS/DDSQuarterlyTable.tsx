@@ -669,7 +669,15 @@ export default function DDSQuarterlyTable({
         {isLoading ? (
           <div className="bg-gradient-to-b from-slate-50 to-white p-2.5 md:p-3">
             <div className="rounded-[20px] border border-slate-200/80 bg-white/90 p-1.5 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.3)]">
-              <Loader />
+              <Loader
+                variant="report"
+                label="Загружаем квартальный ДДС"
+                badge="Сборка ДДС"
+                title="Квартальный ДДС собирается дольше обычного"
+                description="Группируем движение денег по кварталам, сверяем счета и финансовые статьи. Отчет появится автоматически, как только расчет будет готов."
+                pipeline="Квартальный денежный поток"
+                steps={["Операции", "Счета", "Кварталы"]}
+              />
             </div>
           </div>
         ) : !hasReportData ? (
