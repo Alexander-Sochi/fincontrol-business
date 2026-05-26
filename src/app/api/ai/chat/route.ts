@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 import { buildCashFlowContext } from "@/lib/ai/context/buildCashFlowContext";
+import { buildABCContext } from "@/lib/ai/context/buildABCContext";
 import { buildProfitAndLossContext } from "@/lib/ai/context/buildProfitAndLossContext";
 import { buildFinanceAssistantPrompt } from "@/lib/ai/prompts";
 import {
@@ -25,6 +26,25 @@ class ValidationError extends Error {}
 
 function isIsoDate(value: string) {
   return /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+function isABCReportType(value: unknown) {
+  return value === "Article" || value === "Barcode" || value === "ProductType";
+}
+
+function normalizePercentString(value: unknown) {
+  if (typeof value !== "string") {
+    return "0";
+  }
+
+  const trimmed = value.trim().replace(",", ".");
+  const parsed = Number(trimmed);
+
+  if (!trimmed || !Number.isFinite(parsed) || parsed < 0 || parsed > 100) {
+    return "0";
+  }
+
+  return trimmed;
 }
 
 function normalizeMessages(value: unknown): AssistantMessage[] {
@@ -100,6 +120,28 @@ function normalizeContext(value: unknown): AiChatContextRequest {
     };
   }
 
+  if (candidate.type === "abc") {
+    const dateFrom =
+      typeof candidate.dateFrom === "string" ? candidate.dateFrom : "";
+    const dateTo = typeof candidate.dateTo === "string" ? candidate.dateTo : "";
+
+    if (!isIsoDate(dateFrom) || !isIsoDate(dateTo)) {
+      throw new ValidationError("Период передан в неверном формате.");
+    }
+
+    return {
+      type: "abc",
+      dateFrom,
+      dateTo,
+      reportType: isABCReportType(candidate.reportType)
+        ? candidate.reportType
+        : "Barcode",
+      tax: normalizePercentString(candidate.tax),
+      kpiManager: normalizePercentString(candidate.kpiManager),
+      isUnit: candidate.isUnit === true,
+    };
+  }
+
   if (candidate.type !== "profit-and-loss") {
     throw new ValidationError("Неподдерживаемый тип отчета для AI.");
   }
@@ -161,10 +203,15 @@ export async function POST(request: Request) {
             token,
             context,
           })
-        : await buildCashFlowContext({
-            token,
-            context,
-          });
+        : context.type === "abc"
+          ? await buildABCContext({
+              token,
+              context,
+            })
+          : await buildCashFlowContext({
+              token,
+              context,
+            });
 
     const reply = await generateAssistantReply({
       instructions: buildFinanceAssistantPrompt(preparedContext),

@@ -1,4 +1,5 @@
 import type { ProfitAndLossReportMethod } from "@/lib/profitAndLoss";
+import type { ABCReportType } from "@/types/types";
 
 export type AssistantMessageRole = "user" | "assistant";
 
@@ -7,9 +8,10 @@ export interface AssistantMessage {
   content: string;
 }
 
-export type AiReportType = "profit-and-loss" | "cash-flow";
+export type AiReportType = "profit-and-loss" | "cash-flow" | "abc";
 export type { ProfitAndLossReportMethod };
 export type CashFlowViewMode = "monthly" | "quarterly";
+export type { ABCReportType };
 
 export interface ProfitAndLossChatContextRequest {
   type: "profit-and-loss";
@@ -25,9 +27,20 @@ export interface CashFlowChatContextRequest {
   viewMode: CashFlowViewMode;
 }
 
+export interface ABCChatContextRequest {
+  type: "abc";
+  dateFrom: string;
+  dateTo: string;
+  reportType: ABCReportType;
+  tax: string;
+  kpiManager: string;
+  isUnit: boolean;
+}
+
 export type AiChatContextRequest =
   | ProfitAndLossChatContextRequest
-  | CashFlowChatContextRequest;
+  | CashFlowChatContextRequest
+  | ABCChatContextRequest;
 
 export interface AiChatRequestBody {
   messages: AssistantMessage[];

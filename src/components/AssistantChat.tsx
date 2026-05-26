@@ -15,6 +15,7 @@ import ChatMessage from "@/components/AI/ChatMessage";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -24,7 +25,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  ABC_REPORT_TYPE_OPTIONS,
+  getABCReportTypeLabel,
+} from "@/lib/abcReportConfig";
 import type {
+  ABCReportType,
   AiChatContextRequest,
   AiChatResponse,
   AiReportType,
@@ -47,6 +53,11 @@ const STARTER_PROMPTS: Record<AiReportType, string[]> = {
     "Почему по ДДС просел чистый денежный поток?",
     "Какие статьи сильнее всего давят на выбытия за период?",
     "Сформулируй короткий вывод по ликвидности и движению денег.",
+  ],
+  abc: [
+    "Какие позиции сильнее всего формируют выручку в ABC-отчете?",
+    "Где маржа проседает и какие товары стоит проверить первыми?",
+    "Сформулируй короткий вывод по ассортименту для собственника.",
   ],
 };
 
@@ -77,8 +88,27 @@ function getLastSixFullMonthsRange() {
   };
 }
 
+function getLastFullMonthRange() {
+  const now = new Date();
+  const dateFrom = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const dateTo = new Date(now.getFullYear(), now.getMonth(), 0);
+
+  return {
+    dateFrom: formatDateInput(dateFrom),
+    dateTo: formatDateInput(dateTo),
+  };
+}
+
 function getReportLabel(reportType: AiReportType) {
-  return reportType === "profit-and-loss" ? "ОПиУ" : "ДДС";
+  if (reportType === "profit-and-loss") {
+    return "ОПиУ";
+  }
+
+  if (reportType === "abc") {
+    return "ABC";
+  }
+
+  return "ДДС";
 }
 
 function getMethodLabel(reportMethod: ProfitAndLossReportMethod) {
@@ -95,6 +125,26 @@ function getMethodLabel(reportMethod: ProfitAndLossReportMethod) {
 
 function getViewModeLabel(viewMode: CashFlowViewMode) {
   return viewMode === "monthly" ? "Месячный режим" : "Квартальный режим";
+}
+
+function getABCModeLabel(isUnit: boolean) {
+  return isUnit ? "Поштучный режим" : "Сводный режим";
+}
+
+function normalizePercentInput(value: string) {
+  const trimmed = value.trim().replace(",", ".");
+
+  if (!trimmed) {
+    return "0";
+  }
+
+  const parsed = Number(trimmed);
+
+  if (!Number.isFinite(parsed) || parsed < 0 || parsed > 100) {
+    return "0";
+  }
+
+  return trimmed;
 }
 
 function getPeriodLabel(context: AiChatContextRequest) {
@@ -119,6 +169,10 @@ function buildInitialContext(searchParams: ReturnType<typeof useSearchParams>) {
   const queryDateTo = searchParams.get("dateTo");
   const queryReportMethod = searchParams.get("reportMethod");
   const queryViewMode = searchParams.get("viewMode");
+  const queryABCReportType = searchParams.get("reportType");
+  const queryTax = searchParams.get("tax");
+  const queryKpiManager = searchParams.get("kpiManager");
+  const queryIsUnit = searchParams.get("isUnit");
 
   if (queryContext === "cash-flow") {
     return {
@@ -126,6 +180,26 @@ function buildInitialContext(searchParams: ReturnType<typeof useSearchParams>) {
       dateFrom: queryDateFrom ?? defaultRange.dateFrom,
       dateTo: queryDateTo ?? defaultRange.dateTo,
       viewMode: queryViewMode === "quarterly" ? "quarterly" : "monthly",
+    } satisfies AiChatContextRequest;
+  }
+
+  if (queryContext === "abc") {
+    const abcDefaultRange = queryDateFrom && queryDateTo
+      ? defaultRange
+      : getLastFullMonthRange();
+
+    return {
+      type: "abc",
+      dateFrom: queryDateFrom ?? abcDefaultRange.dateFrom,
+      dateTo: queryDateTo ?? abcDefaultRange.dateTo,
+      reportType:
+        queryABCReportType === "Article" ||
+        queryABCReportType === "ProductType"
+          ? queryABCReportType
+          : "Barcode",
+      tax: normalizePercentInput(queryTax ?? "0"),
+      kpiManager: normalizePercentInput(queryKpiManager ?? "0"),
+      isUnit: queryIsUnit === "true" || queryIsUnit === "1",
     } satisfies AiChatContextRequest;
   }
 
@@ -147,7 +221,11 @@ function createWelcomeMessage(context: AiChatContextRequest): ClientChatMessage 
   const secondaryLabel =
     context.type === "profit-and-loss"
       ? getMethodLabel(context.reportMethod)
-      : getViewModeLabel(context.viewMode);
+      : context.type === "cash-flow"
+        ? getViewModeLabel(context.viewMode)
+        : `${getABCReportTypeLabel(context.reportType)}, ${getABCModeLabel(
+            context.isUnit,
+          )}`;
 
   return {
     id: createId(),
@@ -158,7 +236,9 @@ function createWelcomeMessage(context: AiChatContextRequest): ClientChatMessage 
       secondaryLabel,
       context.type === "profit-and-loss"
         ? "Могу объяснить динамику прибыли, маржи, расходов и подготовить выводы для собственника."
-        : "Могу разобрать движение денег, давление на выбытия, отрицательные периоды и общую картину ликвидности.",
+        : context.type === "cash-flow"
+          ? "Могу разобрать движение денег, давление на выбытия, отрицательные периоды и общую картину ликвидности."
+          : "Могу разобрать выручку, маржу, ABC-рейтинг, слабые позиции и выводы по ассортименту.",
     ].join("\n"),
   };
 }
@@ -166,6 +246,10 @@ function createWelcomeMessage(context: AiChatContextRequest): ClientChatMessage 
 function getContextDescription(context: AiChatContextRequest) {
   if (context.type === "profit-and-loss") {
     return "Сейчас ассистент анализирует ОПиУ. При смене периода, метода или отчета диалог сбрасывается, чтобы ответы не смешивали разные данные.";
+  }
+
+  if (context.type === "abc") {
+    return "Сейчас ассистент анализирует ABC-отчет. При смене периода, среза или отчета диалог сбрасывается, чтобы ответы не смешивали разные данные.";
   }
 
   return "Сейчас ассистент анализирует ДДС. При смене периода, режима или отчета диалог сбрасывается, чтобы ответы не смешивали разные данные.";
@@ -176,25 +260,49 @@ function getContextAccentText(context: AiChatContextRequest) {
     return `${getMethodLabel(context.reportMethod)}. Можно разбирать прибыль, маржу, структуру расходов и выводы по результату периода.`;
   }
 
+  if (context.type === "abc") {
+    return `${getABCReportTypeLabel(context.reportType)}, ${getABCModeLabel(
+      context.isUnit,
+    )}. Можно анализировать выручку, маржу, рейтинг ABC и слабые позиции ассортимента.`;
+  }
+
   return `${getViewModeLabel(context.viewMode)}. Можно анализировать поступления, выбытия, чистый денежный поток и давление на ликвидность.`;
 }
 
 function getChatTitle(context: AiChatContextRequest) {
-  return context.type === "profit-and-loss"
-    ? "Чат с анализом ОПиУ"
-    : "Чат с анализом ДДС";
+  if (context.type === "profit-and-loss") {
+    return "Чат с анализом ОПиУ";
+  }
+
+  if (context.type === "abc") {
+    return "Чат с анализом ABC";
+  }
+
+  return "Чат с анализом ДДС";
 }
 
 function getChatDescription(context: AiChatContextRequest) {
-  return context.type === "profit-and-loss"
-    ? "Ассистент отвечает по выбранному контексту ОПиУ и опирается на данные отчета, а не на свободные догадки."
-    : "Ассистент отвечает по выбранному контексту ДДС и опирается на данные движения денежных средств, а не на свободные догадки.";
+  if (context.type === "profit-and-loss") {
+    return "Ассистент отвечает по выбранному контексту ОПиУ и опирается на данные отчета, а не на свободные догадки.";
+  }
+
+  if (context.type === "abc") {
+    return "Ассистент отвечает по выбранному контексту ABC и опирается на данные ассортиментного анализа, а не на свободные догадки.";
+  }
+
+  return "Ассистент отвечает по выбранному контексту ДДС и опирается на данные движения денежных средств, а не на свободные догадки.";
 }
 
 function getQuestionPlaceholder(context: AiChatContextRequest) {
-  return context.type === "profit-and-loss"
-    ? "Например: почему снизилась прибыль, что давит на маржу, какие статьи стоит проверить?"
-    : "Например: почему просел денежный поток, какие выбытия самые крупные, есть ли риск кассового разрыва?";
+  if (context.type === "profit-and-loss") {
+    return "Например: почему снизилась прибыль, что давит на маржу, какие статьи стоит проверить?";
+  }
+
+  if (context.type === "abc") {
+    return "Например: какие товары дают выручку, где слабая маржа, какие позиции стоит проверить?";
+  }
+
+  return "Например: почему просел денежный поток, какие выбытия самые крупные, есть ли риск кассового разрыва?";
 }
 
 export default function AssistantChat() {
@@ -230,6 +338,19 @@ export default function AssistantChat() {
       return;
     }
 
+    if (reportType === "abc") {
+      applyContext({
+        type: "abc",
+        dateFrom: context.dateFrom,
+        dateTo: context.dateTo,
+        reportType: "Barcode",
+        tax: "0",
+        kpiManager: "0",
+        isUnit: false,
+      });
+      return;
+    }
+
     applyContext({
       type: "cash-flow",
       dateFrom: context.dateFrom,
@@ -259,6 +380,52 @@ export default function AssistantChat() {
     applyContext({
       ...context,
       viewMode,
+    });
+  };
+
+  const handleABCReportTypeChange = (reportType: ABCReportType) => {
+    if (context.type !== "abc") {
+      return;
+    }
+
+    applyContext({
+      ...context,
+      reportType,
+    });
+  };
+
+  const handleABCFilterChange = (
+    field: "tax" | "kpiManager",
+    value: string,
+  ) => {
+    if (context.type !== "abc") {
+      return;
+    }
+
+    const nextValue = value.replace(",", ".");
+    const parsed = Number(nextValue);
+
+    if (
+      nextValue &&
+      (!Number.isFinite(parsed) || parsed < 0 || parsed > 100)
+    ) {
+      return;
+    }
+
+    applyContext({
+      ...context,
+      [field]: nextValue,
+    });
+  };
+
+  const handleABCUnitModeChange = (isUnit: boolean) => {
+    if (context.type !== "abc") {
+      return;
+    }
+
+    applyContext({
+      ...context,
+      isUnit,
     });
   };
 
@@ -364,7 +531,11 @@ export default function AssistantChat() {
   const secondaryContextValue =
     context.type === "profit-and-loss"
       ? getMethodLabel(context.reportMethod)
-      : getViewModeLabel(context.viewMode);
+      : context.type === "cash-flow"
+        ? getViewModeLabel(context.viewMode)
+        : `${getABCReportTypeLabel(context.reportType)}, ${getABCModeLabel(
+            context.isUnit,
+          )}`;
 
   return (
     <div className="grid items-start gap-4 xl:gap-5 min-[1450px]:grid-cols-[320px_minmax(0,1fr)] min-[1800px]:grid-cols-[360px_minmax(0,1fr)]">
@@ -398,25 +569,39 @@ export default function AssistantChat() {
               <div className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
                 Отчет
               </div>
-              <Select value={context.type} onValueChange={handleReportChange}>
+              <Select
+                value={context.type}
+                onValueChange={(value) =>
+                  handleReportChange(value as AiReportType)
+                }
+              >
                 <SelectTrigger className="h-11 rounded-2xl border-slate-200 bg-white">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="profit-and-loss">ОПиУ</SelectItem>
                   <SelectItem value="cash-flow">ДДС</SelectItem>
+                  <SelectItem value="abc">ABC</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="space-y-2">
               <div className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
-                {context.type === "profit-and-loss" ? "Метод" : "Формат"}
+                {context.type === "profit-and-loss"
+                  ? "Метод"
+                  : context.type === "cash-flow"
+                    ? "Формат"
+                    : "Срез ABC"}
               </div>
               {context.type === "profit-and-loss" ? (
                 <Select
                   value={context.reportMethod}
-                  onValueChange={handleProfitAndLossMethodChange}
+                  onValueChange={(value) =>
+                    handleProfitAndLossMethodChange(
+                      value as ProfitAndLossReportMethod,
+                    )
+                  }
                 >
                   <SelectTrigger className="h-11 rounded-2xl border-slate-200 bg-white">
                     <SelectValue />
@@ -427,10 +612,12 @@ export default function AssistantChat() {
                     <SelectItem value="wildberries">Wildberries</SelectItem>
                   </SelectContent>
                 </Select>
-              ) : (
+              ) : context.type === "cash-flow" ? (
                 <Select
                   value={context.viewMode}
-                  onValueChange={handleCashFlowViewModeChange}
+                  onValueChange={(value) =>
+                    handleCashFlowViewModeChange(value as CashFlowViewMode)
+                  }
                 >
                   <SelectTrigger className="h-11 rounded-2xl border-slate-200 bg-white">
                     <SelectValue />
@@ -438,6 +625,24 @@ export default function AssistantChat() {
                   <SelectContent>
                     <SelectItem value="monthly">Месячный режим</SelectItem>
                     <SelectItem value="quarterly">Квартальный режим</SelectItem>
+                  </SelectContent>
+                </Select>
+              ) : (
+                <Select
+                  value={context.reportType}
+                  onValueChange={(value) =>
+                    handleABCReportTypeChange(value as ABCReportType)
+                  }
+                >
+                  <SelectTrigger className="h-11 rounded-2xl border-slate-200 bg-white">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ABC_REPORT_TYPE_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               )}
@@ -469,6 +674,67 @@ export default function AssistantChat() {
               />
             </div>
           </div>
+
+          {context.type === "abc" ? (
+            <div className="rounded-[22px] border border-slate-200 bg-slate-50/80 p-4">
+              <div className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
+                Параметры ABC
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 min-[1450px]:grid-cols-1">
+                <div className="space-y-2">
+                  <div className="text-xs font-medium text-slate-500">
+                    Налоговая ставка, %
+                  </div>
+                  <Input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.01"
+                    value={context.tax}
+                    className="h-10 rounded-2xl border-slate-200 bg-white"
+                    onChange={(event) =>
+                      handleABCFilterChange("tax", event.target.value)
+                    }
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <div className="text-xs font-medium text-slate-500">
+                    KPI менеджера, %
+                  </div>
+                  <Input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.01"
+                    value={context.kpiManager}
+                    className="h-10 rounded-2xl border-slate-200 bg-white"
+                    onChange={(event) =>
+                      handleABCFilterChange("kpiManager", event.target.value)
+                    }
+                  />
+                </div>
+              </div>
+
+              <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3">
+                <Checkbox
+                  checked={context.isUnit}
+                  onCheckedChange={(checked) =>
+                    handleABCUnitModeChange(Boolean(checked))
+                  }
+                  className="mt-0.5 h-4 w-4 rounded-md"
+                />
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium text-slate-900">
+                    Поштучный режим
+                  </span>
+                  <span className="mt-1 block text-xs leading-5 text-slate-500">
+                    Использовать детальный формат ABC-расчета, как в отчете.
+                  </span>
+                </span>
+              </label>
+            </div>
+          ) : null}
 
           <div className="rounded-[22px] border border-blue-100 bg-blue-50/80 p-4 text-sm text-blue-900">
             <div className="flex items-center gap-2 font-semibold">

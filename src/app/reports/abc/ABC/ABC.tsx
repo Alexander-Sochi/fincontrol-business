@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
   BarChart3,
@@ -8,6 +9,7 @@ import {
   Columns3,
   FileSpreadsheet,
   ScanSearch,
+  Sparkles,
   TrendingUp,
 } from "lucide-react";
 import { format } from "date-fns";
@@ -167,6 +169,22 @@ export default function ABC() {
   );
 
   const modeLabel = isUnit ? "Поштучный режим" : "Сводный режим";
+  const assistantQuery = useMemo(() => {
+    const params = new URLSearchParams({
+      context: "abc",
+      reportType,
+      tax: tax ?? "0",
+      kpiManager: kpiManager ?? "0",
+      isUnit: String(isUnit ?? false),
+    });
+
+    if (dateFrom && dateTo) {
+      params.set("dateFrom", format(dateFrom, "yyyy-MM-dd"));
+      params.set("dateTo", format(dateTo, "yyyy-MM-dd"));
+    }
+
+    return params.toString();
+  }, [dateFrom, dateTo, isUnit, kpiManager, reportType, tax]);
 
   const fallbackRevenue = useMemo(
     () =>
@@ -236,6 +254,19 @@ export default function ABC() {
           </>
         }
       />
+
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button
+          asChild
+          variant="outline"
+          className="h-10 rounded-2xl border-blue-200 bg-white/80 text-blue-900 shadow-sm hover:bg-blue-50 hover:text-blue-950"
+        >
+          <Link href={`/ai-financier?${assistantQuery}`}>
+            <Sparkles className="mr-2 h-4 w-4" />
+            Спросить AI по ABC
+          </Link>
+        </Button>
+      </div>
 
       <ReportMetricsGrid>
         <ReportMetricCard

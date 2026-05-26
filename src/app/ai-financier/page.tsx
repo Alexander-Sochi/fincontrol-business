@@ -9,12 +9,12 @@ export default function AIFinancierPage() {
       <ReportHero
         eyebrow="AI-финансист"
         title="Чат-ассистент для анализа отчетов"
-        description="MVP уже подключен к ОПиУ и ДДС: можно задавать вопросы по выбранному периоду, разбирать прибыль, движение денег и формировать выводы по отчетам."
+        description="MVP уже подключен к ОПиУ, ДДС и ABC: можно задавать вопросы по выбранному периоду, разбирать прибыль, движение денег, ассортимент и формировать выводы по отчетам."
         pills={
           <>
             <ReportPill
               icon={<FileBarChart2 className="h-4 w-4" />}
-              label="Контекст: ОПиУ и ДДС"
+              label="Контекст: ОПиУ, ДДС и ABC"
             />
             <ReportPill
               icon={<BrainCircuit className="h-4 w-4" />}
