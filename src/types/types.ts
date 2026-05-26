@@ -212,10 +212,25 @@ export interface FiltersTransaction {
 /* ---------------------------- Ключи API ---------------------------- */
 export interface ApiKeysDataWb {
   id: string;
+  companyId?: string;
   name: string;
   token: string;
   expiryDate: string | null;
-  isDeleted: boolean;
+  isDeleted: boolean | null;
+  createdDate?: string | null;
+  wildberriesTokenId?: string | null;
+  wildberriesSellerId?: string | null;
+  tokenType?: string | null;
+  tokenFor?: string | null;
+  isTest?: boolean | null;
+  isReadOnly?: boolean | null;
+  accessMask?: number | null;
+  accessLevel?: string | null;
+  tokenCreatedAt?: string | null;
+  tokenCategories?: string[];
+  isTokenActive?: boolean;
+  tokenStatus?: string;
+  testContourStatus?: string;
 }
 export interface ApiKeysDataOzon {
   id: string;

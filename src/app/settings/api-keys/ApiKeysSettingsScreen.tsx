@@ -13,17 +13,25 @@ import { cn } from "@/lib/utils";
 import type { ApiKeysDataOzon, ApiKeysDataWb } from "@/types/types";
 import {
   Cable,
+  CalendarClock,
+  CheckCircle2,
   Copy,
   Eye,
   EyeOff,
+  Fingerprint,
+  Info,
   KeyRound,
+  Layers3,
   LockKeyhole,
   RefreshCw,
   ShieldCheck,
   Store,
   Trash2,
+  UserRound,
+  XCircle,
 } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -53,6 +61,15 @@ type WildberriesState = {
   name: string;
   token: string;
   expiryDate: string | null;
+  tokenType: string | null;
+  tokenStatus: string;
+  testContourStatus: string;
+  tokenCreatedAt: string | null;
+  accessLevel: string | null;
+  wildberriesTokenId: string | null;
+  wildberriesSellerId: string | null;
+  tokenCategories: string[];
+  isTokenActive: boolean;
   isLoading: boolean;
   isSaving: boolean;
   lastSavedAt: string | null;
@@ -73,6 +90,15 @@ const emptyWildberriesState = (): WildberriesState => ({
   name: "",
   token: "",
   expiryDate: null,
+  tokenType: null,
+  tokenStatus: "",
+  testContourStatus: "",
+  tokenCreatedAt: null,
+  accessLevel: null,
+  wildberriesTokenId: null,
+  wildberriesSellerId: null,
+  tokenCategories: [],
+  isTokenActive: false,
   isLoading: true,
   isSaving: false,
   lastSavedAt: null,
@@ -95,6 +121,15 @@ const createWildberriesState = (
   name: initialData?.name ?? "",
   token: initialData?.token ?? "",
   expiryDate: initialData?.expiryDate ?? null,
+  tokenType: initialData?.tokenType ?? null,
+  tokenStatus: initialData?.tokenStatus ?? "",
+  testContourStatus: initialData?.testContourStatus ?? "",
+  tokenCreatedAt: initialData?.tokenCreatedAt ?? null,
+  accessLevel: initialData?.accessLevel ?? null,
+  wildberriesTokenId: initialData?.wildberriesTokenId ?? null,
+  wildberriesSellerId: initialData?.wildberriesSellerId ?? null,
+  tokenCategories: initialData?.tokenCategories ?? [],
+  isTokenActive: Boolean(initialData?.isTokenActive),
   isLoading: false,
   isSaving: false,
   lastSavedAt: null,
@@ -145,7 +180,10 @@ function normalizeWildberriesPayload(payload: unknown): ApiKeysDataWb | null {
       continue;
     }
 
-    const candidate = item as Partial<ApiKeysDataWb> & { id?: string | number };
+    const candidate = item as Partial<ApiKeysDataWb> & {
+      id?: string | number;
+      wildberriesToken?: string;
+    };
 
     if (candidate.isDeleted) {
       continue;
@@ -154,10 +192,55 @@ function normalizeWildberriesPayload(payload: unknown): ApiKeysDataWb | null {
     return {
       id: String(candidate.id ?? ""),
       name: typeof candidate.name === "string" ? candidate.name : "",
-      token: typeof candidate.token === "string" ? candidate.token : "",
+      token:
+        typeof candidate.token === "string"
+          ? candidate.token
+          : typeof candidate.wildberriesToken === "string"
+            ? candidate.wildberriesToken
+            : "",
       expiryDate:
         typeof candidate.expiryDate === "string" ? candidate.expiryDate : null,
-      isDeleted: Boolean(candidate.isDeleted),
+      isDeleted: candidate.isDeleted ?? false,
+      companyId:
+        typeof candidate.companyId === "string" ? candidate.companyId : "",
+      createdDate:
+        typeof candidate.createdDate === "string" ? candidate.createdDate : null,
+      wildberriesTokenId:
+        typeof candidate.wildberriesTokenId === "string"
+          ? candidate.wildberriesTokenId
+          : null,
+      wildberriesSellerId:
+        typeof candidate.wildberriesSellerId === "string"
+          ? candidate.wildberriesSellerId
+          : null,
+      tokenType:
+        typeof candidate.tokenType === "string" ? candidate.tokenType : null,
+      tokenFor:
+        typeof candidate.tokenFor === "string" ? candidate.tokenFor : null,
+      isTest:
+        typeof candidate.isTest === "boolean" ? candidate.isTest : null,
+      isReadOnly:
+        typeof candidate.isReadOnly === "boolean" ? candidate.isReadOnly : null,
+      accessMask:
+        typeof candidate.accessMask === "number" ? candidate.accessMask : null,
+      accessLevel:
+        typeof candidate.accessLevel === "string" ? candidate.accessLevel : null,
+      tokenCreatedAt:
+        typeof candidate.tokenCreatedAt === "string"
+          ? candidate.tokenCreatedAt
+          : null,
+      tokenCategories: Array.isArray(candidate.tokenCategories)
+        ? candidate.tokenCategories.filter(
+            (category): category is string => typeof category === "string",
+          )
+        : [],
+      isTokenActive: Boolean(candidate.isTokenActive),
+      tokenStatus:
+        typeof candidate.tokenStatus === "string" ? candidate.tokenStatus : "",
+      testContourStatus:
+        typeof candidate.testContourStatus === "string"
+          ? candidate.testContourStatus
+          : "",
     };
   }
 
@@ -497,6 +580,175 @@ function VaultCard({
   );
 }
 
+function displayTokenValue(value: string | null | undefined) {
+  return value && value.trim() ? value : "—";
+}
+
+function TokenInfoItem({
+  icon,
+  label,
+  value,
+  monospace,
+  copyable,
+}: {
+  icon: ReactNode;
+  label: string;
+  value: string | null | undefined;
+  monospace?: boolean;
+  copyable?: boolean;
+}) {
+  const normalizedValue = displayTokenValue(value);
+
+  const handleCopy = async () => {
+    if (!value) {
+      return;
+    }
+
+    const copied = await copyTextToClipboard(value);
+    if (copied) {
+      toast.success(`${label} скопирован`);
+    }
+  };
+
+  return (
+    <div className="min-w-0 rounded-[18px] border border-slate-200 bg-white/86 p-4 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.32)]">
+      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
+        <span className="text-violet-500">{icon}</span>
+        <span className="min-w-0 truncate">{label}</span>
+      </div>
+      <div className="mt-2 flex items-center gap-2">
+        <span
+          className={cn(
+            "min-w-0 break-words text-sm font-semibold text-slate-900",
+            monospace && "font-mono text-[12px]",
+          )}
+        >
+          {normalizedValue}
+        </span>
+        {copyable && value ? (
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="shrink-0 rounded-full border border-slate-200 bg-slate-50 p-1.5 text-slate-500 transition hover:border-violet-200 hover:bg-violet-50 hover:text-violet-700"
+            aria-label={`Скопировать ${label.toLowerCase()}`}
+          >
+            <Copy className="h-3.5 w-3.5" />
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function WildberriesTokenInfoCard({
+  wildberries,
+}: {
+  wildberries: WildberriesState;
+}) {
+  const hasToken = Boolean(wildberries.id && !wildberries.isLoading);
+  const categories = wildberries.tokenCategories.filter(Boolean);
+  const statusTone = wildberries.isTokenActive
+    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+    : "border-slate-200 bg-slate-50 text-slate-600";
+
+  return (
+    <Card className="overflow-hidden rounded-[30px] border border-violet-100 bg-white/95 shadow-[0_30px_80px_-52px_rgba(88,28,135,0.34)]">
+      <div className="border-b border-violet-100 bg-[radial-gradient(circle_at_top_left,_rgba(168,85,247,0.14),_transparent_52%),linear-gradient(180deg,rgba(250,245,255,0.96),rgba(255,255,255,0.98))] px-6 py-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-violet-200 bg-white/80 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-violet-700">
+              <Info className="h-3.5 w-3.5" />
+              Wildberries
+            </div>
+            <h3 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950">
+              Информация о токене
+            </h3>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              Данные ниже приходят из backend FinApi после проверки токена.
+            </p>
+          </div>
+
+          <div
+            className={cn(
+              "inline-flex w-fit items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold uppercase tracking-[0.16em]",
+              statusTone,
+            )}
+          >
+            {wildberries.isTokenActive ? (
+              <CheckCircle2 className="h-4 w-4" />
+            ) : (
+              <XCircle className="h-4 w-4" />
+            )}
+            {displayTokenValue(wildberries.tokenStatus)}
+          </div>
+        </div>
+      </div>
+
+      <div className="grid gap-4 bg-slate-50/70 p-4 sm:p-6 lg:grid-cols-2">
+        <TokenInfoItem
+          icon={<ShieldCheck className="h-4 w-4" />}
+          label="Тип токена"
+          value={hasToken ? wildberries.tokenType : null}
+        />
+        <TokenInfoItem
+          icon={<Store className="h-4 w-4" />}
+          label="Тестовый контур"
+          value={hasToken ? wildberries.testContourStatus : null}
+        />
+        <TokenInfoItem
+          icon={<CalendarClock className="h-4 w-4" />}
+          label="Создан"
+          value={hasToken ? formatDateTime(wildberries.tokenCreatedAt) : null}
+        />
+        <TokenInfoItem
+          icon={<CalendarClock className="h-4 w-4" />}
+          label="Действует до"
+          value={hasToken ? formatDateTime(wildberries.expiryDate) : null}
+        />
+        <TokenInfoItem
+          icon={<LockKeyhole className="h-4 w-4" />}
+          label="Уровень доступа"
+          value={hasToken ? wildberries.accessLevel : null}
+        />
+        <TokenInfoItem
+          icon={<Fingerprint className="h-4 w-4" />}
+          label="ID токена"
+          value={hasToken ? wildberries.wildberriesTokenId : null}
+          monospace
+          copyable
+        />
+        <TokenInfoItem
+          icon={<UserRound className="h-4 w-4" />}
+          label="ID продавца Wildberries"
+          value={hasToken ? wildberries.wildberriesSellerId : null}
+          monospace
+          copyable
+        />
+        <div className="rounded-[18px] border border-slate-200 bg-white/86 p-4 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.32)] lg:col-span-2">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
+            <Layers3 className="h-4 w-4 text-violet-500" />
+            <span>Категории, доступные в токене</span>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {hasToken && categories.length ? (
+              categories.map((category) => (
+                <span
+                  key={category}
+                  className="rounded-full border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-700"
+                >
+                  {category}
+                </span>
+              ))
+            ) : (
+              <span className="text-sm font-medium text-slate-500">—</span>
+            )}
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 export default function ApiKeysSettingsScreen({
   initialWildberries,
   initialOzon,
@@ -511,56 +763,6 @@ export default function ApiKeysSettingsScreen({
   const [ozon, setOzon] = useState<OzonState>(() =>
     createOzonState(initialOzon),
   );
-
-  async function loadWildberries() {
-    setWildberries((current) => ({ ...current, isLoading: true }));
-
-    try {
-      const response = await fetch("/api/apiKeys", { cache: "no-store" });
-
-      if (response.status === 204 || response.status === 404) {
-        setWildberries((current) => ({
-          ...current,
-          id: null,
-          name: "",
-          token: "",
-          expiryDate: null,
-          isLoading: false,
-          isSaving: false,
-        }));
-        return;
-      }
-
-      if (!response.ok) {
-        throw new Error(
-          await readErrorMessage(
-            response,
-            "Не удалось загрузить ключ Wildberries",
-          ),
-        );
-      }
-
-      const payload = await response.json();
-      const normalized = normalizeWildberriesPayload(payload);
-
-      setWildberries((current) => ({
-        ...current,
-        id: normalized?.id ?? null,
-        name: normalized?.name ?? "",
-        token: normalized?.token ?? "",
-        expiryDate: normalized?.expiryDate ?? null,
-        isLoading: false,
-        isSaving: false,
-      }));
-    } catch (error) {
-      setWildberries((current) => ({ ...current, isLoading: false }));
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "Не удалось загрузить ключ Wildberries",
-      );
-    }
-  }
 
   async function loadOzon() {
     setOzon((current) => ({ ...current, isLoading: true }));
@@ -636,19 +838,30 @@ export default function ApiKeysSettingsScreen({
         );
       }
 
+      const savedPayload = normalizeWildberriesPayload(await response.json());
       const savedAt = new Date().toISOString();
 
       setWildberries((current) => ({
         ...current,
+        id: savedPayload?.id ?? current.id,
+        name: savedPayload?.name ?? current.name,
+        token: savedPayload?.token ?? current.token,
+        expiryDate: savedPayload?.expiryDate ?? null,
+        tokenType: savedPayload?.tokenType ?? null,
+        tokenStatus: savedPayload?.tokenStatus ?? "",
+        testContourStatus: savedPayload?.testContourStatus ?? "",
+        tokenCreatedAt: savedPayload?.tokenCreatedAt ?? null,
+        accessLevel: savedPayload?.accessLevel ?? null,
+        wildberriesTokenId: savedPayload?.wildberriesTokenId ?? null,
+        wildberriesSellerId: savedPayload?.wildberriesSellerId ?? null,
+        tokenCategories: savedPayload?.tokenCategories ?? [],
+        isTokenActive: Boolean(savedPayload?.isTokenActive),
         isSaving: false,
         lastSavedAt: savedAt,
       }));
 
       toast.success("Ключ Wildberries сохранён");
 
-      // После сохранения заново читаем данные, чтобы карточка показывала актуальное состояние.
-      await loadWildberries();
-      setWildberries((current) => ({ ...current, lastSavedAt: savedAt }));
     } catch (error) {
       setWildberries((current) => ({ ...current, isSaving: false }));
       toast.error(
@@ -929,7 +1142,8 @@ export default function ApiKeysSettingsScreen({
         </div>
 
         <div className="grid gap-6 xl:grid-cols-2">
-          <VaultCard
+          <div className="space-y-6">
+            <VaultCard
             badge="Wildberries"
             title="Wildberries"
             description="Доступ к кабинету Wildberries."
@@ -984,7 +1198,10 @@ export default function ApiKeysSettingsScreen({
             disableSave={!wildberries.name || !wildberries.token}
             onSave={handleSaveWildberries}
             onDelete={handleDeleteWildberries}
-          />
+            />
+
+            <WildberriesTokenInfoCard wildberries={wildberries} />
+          </div>
 
           <VaultCard
             badge="Ozon"

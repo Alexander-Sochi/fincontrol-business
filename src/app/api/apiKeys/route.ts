@@ -19,7 +19,7 @@ export async function GET() {
         Authorization: `Bearer ${token}`,
       },
     });
-    if (res.status === 204) {
+    if (res.status === 204 || res.status === 404) {
       return new NextResponse(null, { status: 204 });
     }
 
@@ -92,7 +92,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json(requestBody ?? null);
   } catch (error) {
     console.error("API directions POST error:", error);
     return NextResponse.json(
@@ -151,7 +151,7 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json(requestBody ?? null);
   } catch (error) {
     console.error("API directions PUT error:", error);
     return NextResponse.json(

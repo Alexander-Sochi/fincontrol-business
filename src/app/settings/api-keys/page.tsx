@@ -15,7 +15,10 @@ function normalizeWildberriesPayload(payload: unknown): ApiKeysDataWb | null {
       continue;
     }
 
-    const candidate = item as Partial<ApiKeysDataWb> & { id?: string | number };
+    const candidate = item as Partial<ApiKeysDataWb> & {
+      id?: string | number;
+      wildberriesToken?: string;
+    };
 
     if (candidate.isDeleted) {
       continue;
@@ -24,10 +27,55 @@ function normalizeWildberriesPayload(payload: unknown): ApiKeysDataWb | null {
     return {
       id: String(candidate.id ?? ""),
       name: typeof candidate.name === "string" ? candidate.name : "",
-      token: typeof candidate.token === "string" ? candidate.token : "",
+      token:
+        typeof candidate.token === "string"
+          ? candidate.token
+          : typeof candidate.wildberriesToken === "string"
+            ? candidate.wildberriesToken
+            : "",
       expiryDate:
         typeof candidate.expiryDate === "string" ? candidate.expiryDate : null,
-      isDeleted: Boolean(candidate.isDeleted),
+      isDeleted: candidate.isDeleted ?? false,
+      companyId:
+        typeof candidate.companyId === "string" ? candidate.companyId : "",
+      createdDate:
+        typeof candidate.createdDate === "string" ? candidate.createdDate : null,
+      wildberriesTokenId:
+        typeof candidate.wildberriesTokenId === "string"
+          ? candidate.wildberriesTokenId
+          : null,
+      wildberriesSellerId:
+        typeof candidate.wildberriesSellerId === "string"
+          ? candidate.wildberriesSellerId
+          : null,
+      tokenType:
+        typeof candidate.tokenType === "string" ? candidate.tokenType : null,
+      tokenFor:
+        typeof candidate.tokenFor === "string" ? candidate.tokenFor : null,
+      isTest:
+        typeof candidate.isTest === "boolean" ? candidate.isTest : null,
+      isReadOnly:
+        typeof candidate.isReadOnly === "boolean" ? candidate.isReadOnly : null,
+      accessMask:
+        typeof candidate.accessMask === "number" ? candidate.accessMask : null,
+      accessLevel:
+        typeof candidate.accessLevel === "string" ? candidate.accessLevel : null,
+      tokenCreatedAt:
+        typeof candidate.tokenCreatedAt === "string"
+          ? candidate.tokenCreatedAt
+          : null,
+      tokenCategories: Array.isArray(candidate.tokenCategories)
+        ? candidate.tokenCategories.filter(
+            (category): category is string => typeof category === "string",
+          )
+        : [],
+      isTokenActive: Boolean(candidate.isTokenActive),
+      tokenStatus:
+        typeof candidate.tokenStatus === "string" ? candidate.tokenStatus : "",
+      testContourStatus:
+        typeof candidate.testContourStatus === "string"
+          ? candidate.testContourStatus
+          : "",
     };
   }
 
