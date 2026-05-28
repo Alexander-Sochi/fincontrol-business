@@ -1,65 +1,142 @@
 import { cookies } from "next/headers";
-import { COOKIE_NAMES } from '@/lib/cookieNames';
-import { NextRequest, NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
+
+import { COOKIE_NAMES } from "@/lib/cookieNames";
+
+const SYNC_AND_GET_DATE_URL = `${process.env.URL_BACK}/finapi/TransactionLog/SyncAndGetDate`;
 
 function toDateOnly(value: string) {
-  // если пришёл ISO — обрезаем время
   return value.includes("T") ? value.split("T")[0] : value;
 }
 
-export async function GET(
+async function readJson(response: Response) {
+  const contentType = response.headers.get("content-type");
+
+  if (!contentType?.includes("application/json")) {
+    return null;
+  }
+
+  return response.json().catch(() => null);
+}
+
+function getErrorMessage(payload: unknown, fallback: string) {
+  if (!payload || typeof payload !== "object") {
+    return fallback;
+  }
+
+  const data = payload as {
+    error?: unknown;
+    message?: unknown;
+    title?: unknown;
+  };
+
+  if (typeof data.error === "string" && data.error.trim()) {
+    return data.error;
+  }
+
+  if (typeof data.message === "string" && data.message.trim()) {
+    return data.message;
+  }
+
+  if (typeof data.title === "string" && data.title.trim()) {
+    return data.title;
+  }
+
+  return fallback;
+}
+
+export async function POST(
   req: NextRequest,
-  { params }: { params: Promise<{ date: string[] }> }
+  { params }: { params: Promise<{ date: string[] }> },
 ) {
   try {
     const token = (await cookies()).get(COOKIE_NAMES.ACCESS)?.value;
+
     if (!token) {
+      return NextResponse.json({ error: "Не авторизован" }, { status: 401 });
+    }
+
+    if (!process.env.URL_BACK) {
       return NextResponse.json(
-        { error: "Не авторизован" },
-        { status: 401 }
+        { error: "Не настроен адрес backend" },
+        { status: 500 },
       );
     }
 
     const resolvedParams = await params;
-    const [rawDateFrom, rawDateTo] = resolvedParams.date;
+    const [rawParamDateFrom, rawParamDateTo] = resolvedParams.date ?? [];
+    const body = (await req.json().catch(() => ({}))) as {
+      dateFrom?: unknown;
+      dateTo?: unknown;
+      syncBankStatements?: unknown;
+      operationStatus?: unknown;
+      bankSyncLimit?: unknown;
+    };
+
+    const rawDateFrom =
+      typeof body.dateFrom === "string" ? body.dateFrom : rawParamDateFrom;
+    const rawDateTo =
+      typeof body.dateTo === "string" ? body.dateTo : rawParamDateTo;
 
     if (!rawDateFrom || !rawDateTo) {
-      return NextResponse.json(
-        { error: "Даты не указаны" },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Даты не указаны" }, { status: 400 });
     }
 
-    const dateFrom = toDateOnly(rawDateFrom);
-    const dateTo = toDateOnly(rawDateTo);
- 
-    const res = await fetch(
-      `${process.env.URL_BACK}/finapi/TransactionLog/GetDate`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          dateFrom,
-          dateTo,
-          "Content-Type": "application/json"
-        }
+    const payload = {
+      dateFrom: toDateOnly(rawDateFrom),
+      dateTo: toDateOnly(rawDateTo),
+      syncBankStatements:
+        typeof body.syncBankStatements === "boolean"
+          ? body.syncBankStatements
+          : true,
+      operationStatus:
+        typeof body.operationStatus === "string"
+          ? body.operationStatus
+          : "Transaction",
+      bankSyncLimit:
+        typeof body.bankSyncLimit === "number" ? body.bankSyncLimit : 1000,
+    };
+
+    const response = await fetch(SYNC_AND_GET_DATE_URL, {
+      method: "POST",
+      cache: "no-store",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+
+    const responsePayload = await readJson(response);
+
+    if (!response.ok) {
+      if (
+        responsePayload &&
+        typeof responsePayload === "object" &&
+        Array.isArray(
+          (responsePayload as { transactions?: unknown }).transactions,
+        )
+      ) {
+        return NextResponse.json(responsePayload);
       }
-    );
 
-    if (!res.ok) {
-      console.error("Response error:", res.statusText);
       return NextResponse.json(
-        { error: "Не удалось получить данные журнала операций" },
-        { status: res.status }
+        {
+          error: getErrorMessage(
+            responsePayload,
+            "Не удалось получить данные журнала операций за выбранный период",
+          ),
+        },
+        { status: response.status },
       );
     }
 
-    const data = await res.json();
-    return NextResponse.json(data);
+    return NextResponse.json(responsePayload ?? { transactions: [] });
   } catch (error) {
-    console.error("API transaction GetDate error:", error);
+    console.error("API transaction SyncAndGetDate error:", error);
     return NextResponse.json(
       { error: "Внутренняя ошибка сервера" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

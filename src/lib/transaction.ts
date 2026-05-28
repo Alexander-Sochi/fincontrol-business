@@ -14,6 +14,7 @@ import { normalizeDdsDirectoryTree } from "./ddsDirectorySystem";
 const TOAST_IDS = {
   fetchTransactionData: "fetch-transaction-data",
   fetchTransactionDataWithDate: "fetch-transaction-data-with-date",
+  bankSyncWarning: "transaction-bank-sync-warning",
   fetchAdditionalDataTransactions: "fetch-additional-data-transactions",
   sendTransactionData: "send-transaction-data",
   createTransactions: "create-transactions",
@@ -119,7 +120,10 @@ export const ensureNoDirectionId = async (): Promise<string | null> => {
   }
 
   const nextDirections = [...directionsTree, createNoDirectionItem()];
-  const isSaved = await saveDirections(nextDirections, directionsTree.length === 0);
+  const isSaved = await saveDirections(
+    nextDirections,
+    directionsTree.length === 0,
+  );
 
   if (!isSaved) {
     return null;
@@ -134,18 +138,11 @@ export const resolveDirectionIdForSave = async (
 ): Promise<string> => {
   const normalizedValue = directionsId?.trim() ?? "";
 
-  if (
-    normalizedValue.length > 0 &&
-    normalizedValue !== NO_DIRECTION_SENTINEL
-  ) {
+  if (normalizedValue.length > 0 && normalizedValue !== NO_DIRECTION_SENTINEL) {
     return normalizedValue;
   }
 
-  return (
-    findNoDirectionId(directions) ??
-    (await ensureNoDirectionId()) ??
-    ""
-  );
+  return findNoDirectionId(directions) ?? (await ensureNoDirectionId()) ?? "";
 };
 
 type TransactionPayloadInput = Partial<TransactionLogDataModifyState> & {
@@ -161,9 +158,7 @@ export const prepareTransactionPayload = (
 ): TransactionLogData => {
   const forceNewId = options?.forceNewId ?? false;
   const nextId =
-    forceNewId || !transaction.id
-      ? Guid.create().toString()
-      : transaction.id;
+    forceNewId || !transaction.id ? Guid.create().toString() : transaction.id;
 
   return {
     id: nextId,
@@ -184,7 +179,7 @@ export const prepareTransactionPayload = (
 };
 
 const callbackDeleteKeys = (
-  transaction: TransactionLogDataModifyState
+  transaction: TransactionLogDataModifyState,
 ): TransactionLogData => {
   return prepareTransactionPayload(transaction, {
     forceNewId: transaction.status === statusData.added,
@@ -203,22 +198,14 @@ const getErrorMessage = (error: unknown, fallback: string) => {
   return fallback;
 };
 
-const showErrorToast = (
-  title: string,
-  description: string,
-  id?: string
-) => {
+const showErrorToast = (title: string, description: string, id?: string) => {
   toast.error(title, {
     id,
     description,
   });
 };
 
-const showSuccessToast = (
-  title: string,
-  description: string,
-  id?: string
-) => {
+const showSuccessToast = (title: string, description: string, id?: string) => {
   toast.success(title, {
     id,
     description,
@@ -230,6 +217,41 @@ const formatDateOnly = (date: Date) => {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
+};
+
+type BankSyncResult = {
+  enabled?: boolean;
+  success?: boolean;
+  accountsProcessed?: number;
+  operationsLoaded?: number;
+  error?: string | null;
+  from?: string | null;
+  to?: string | null;
+};
+
+type SyncAndGetDateResponse = {
+  bankSync?: BankSyncResult | null;
+  transactions?: TransactionLogData[];
+};
+
+const normalizeSyncAndGetDateResponse = (
+  payload: unknown,
+): SyncAndGetDateResponse => {
+  if (Array.isArray(payload)) {
+    return { transactions: payload as TransactionLogData[] };
+  }
+
+  if (!payload || typeof payload !== "object") {
+    return { transactions: [] };
+  }
+
+  const data = payload as SyncAndGetDateResponse;
+
+  return {
+    bankSync:
+      data.bankSync && typeof data.bankSync === "object" ? data.bankSync : null,
+    transactions: Array.isArray(data.transactions) ? data.transactions : [],
+  };
 };
 
 type TransactionMutationOptions = {
@@ -261,9 +283,9 @@ const mutateTransactions = async ({
     });
 
     if (!res.ok) {
-      const errorPayload = (await res.json().catch(() => null)) as
-        | { error?: string }
-        | null;
+      const errorPayload = (await res.json().catch(() => null)) as {
+        error?: string;
+      } | null;
 
       throw new Error(errorPayload?.error ?? fallbackError);
     }
@@ -272,11 +294,7 @@ const mutateTransactions = async ({
   } catch (error) {
     console.error(`Transaction ${method} error:`, error);
 
-    showErrorToast(
-      errorTitle,
-      getErrorMessage(error, fallbackError),
-      toastId,
-    );
+    showErrorToast(errorTitle, getErrorMessage(error, fallbackError), toastId);
 
     throw error;
   }
@@ -315,9 +333,9 @@ export const deleteTransactions = async (ids: string[]) => {
     });
 
     if (!res.ok) {
-      const errorPayload = (await res.json().catch(() => null)) as
-        | { error?: string }
-        | null;
+      const errorPayload = (await res.json().catch(() => null)) as {
+        error?: string;
+      } | null;
 
       throw new Error(
         errorPayload?.error ?? "Не удалось удалить записи журнала операций.",
@@ -361,7 +379,7 @@ export const fetchTransactionData = async () => {
 
     const message = getErrorMessage(
       error,
-      "Не удалось получить данные журнала операций."
+      "Не удалось получить данные журнала операций.",
     );
 
     showErrorToast("Ошибка загрузки", message, TOAST_IDS.fetchTransactionData);
@@ -371,7 +389,7 @@ export const fetchTransactionData = async () => {
 
 export const fetchTransactionDataWithDate = async (
   dateFrom: Date,
-  dateTo: Date
+  dateTo: Date,
 ) => {
   try {
     const formattedDateFrom = formatDateOnly(dateFrom);
@@ -380,32 +398,53 @@ export const fetchTransactionDataWithDate = async (
     const res = await fetch(
       `/api/transaction/GetDate/${formattedDateFrom}/${formattedDateTo}`,
       {
-        method: "GET",
+        method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-      }
+        body: JSON.stringify({
+          dateFrom: formattedDateFrom,
+          dateTo: formattedDateTo,
+          syncBankStatements: true,
+          operationStatus: "Transaction",
+          bankSyncLimit: 1000,
+        }),
+      },
     );
 
     if (!res.ok) {
       throw new Error(
-        "Не удалось получить данные журнала операций за выбранный период."
+        "Не удалось получить данные журнала операций за выбранный период.",
       );
     }
 
-    return await res.json();
+    const payload = normalizeSyncAndGetDateResponse(await res.json());
+
+    if (payload.bankSync?.success === false) {
+      toast.warning(
+        "Журнал загружен, но синхронизация с Т-Банком не выполнена",
+        {
+          id: TOAST_IDS.bankSyncWarning,
+          description:
+            payload.bankSync.error ??
+            "Backend не вернул подробности ошибки синхронизации.",
+        },
+      );
+    }
+
+    return payload.transactions ?? [];
   } catch (error) {
     console.error("fetchTransactionDataWithDate error:", error);
 
     const message = getErrorMessage(
       error,
-      "Не удалось получить данные журнала операций за выбранный период."
+      "Не удалось получить данные журнала операций за выбранный период.",
     );
 
     showErrorToast(
       "Ошибка загрузки",
       message,
-      TOAST_IDS.fetchTransactionDataWithDate
+      TOAST_IDS.fetchTransactionDataWithDate,
     );
     throw error;
   }
@@ -469,7 +508,9 @@ export const fetchAdditionalDataTransactions = async (): Promise<
     const additionalData: Partial<AdditionalDataTransaction> = {
       accounts,
       taxRate,
-      ddsDirectory: flattenDDSDirectory(normalizeDdsDirectoryTree(ddsDirectory)),
+      ddsDirectory: flattenDDSDirectory(
+        normalizeDdsDirectoryTree(ddsDirectory),
+      ),
       directions: flattenDirections(directions),
       contractors,
     };
@@ -480,13 +521,13 @@ export const fetchAdditionalDataTransactions = async (): Promise<
 
     const message = getErrorMessage(
       error,
-      "Не удалось получить дополнительные данные по журналу."
+      "Не удалось получить дополнительные данные по журналу.",
     );
 
     showErrorToast(
       "Ошибка загрузки",
       message,
-      TOAST_IDS.fetchAdditionalDataTransactions
+      TOAST_IDS.fetchAdditionalDataTransactions,
     );
 
     throw error;
@@ -495,7 +536,7 @@ export const fetchAdditionalDataTransactions = async (): Promise<
 
 export const sendTransactionData = async (
   transactionData: Array<TransactionLogDataModifyState>,
-  setData: (data: TransactionLogDataModifyState[]) => void
+  setData: (data: TransactionLogDataModifyState[]) => void,
 ): Promise<"success" | "error"> => {
   try {
     let nextData = [...transactionData];
@@ -587,7 +628,7 @@ export const sendTransactionData = async (
     showSuccessToast(
       "Изменения сохранены",
       "Данные журнала операций успешно отправлены.",
-      TOAST_IDS.sendTransactionData
+      TOAST_IDS.sendTransactionData,
     );
 
     return "success";
@@ -596,13 +637,13 @@ export const sendTransactionData = async (
 
     const message = getErrorMessage(
       error,
-      "Произошла ошибка при сохранении данных."
+      "Произошла ошибка при сохранении данных.",
     );
 
     showErrorToast(
       "Не удалось сохранить изменения",
       message,
-      TOAST_IDS.sendTransactionData
+      TOAST_IDS.sendTransactionData,
     );
 
     return "error";
@@ -625,7 +666,7 @@ export const importTransactionExcel = async (file: File): Promise<void> => {
 
     if (!res.ok) {
       throw new Error(
-        data.error ?? data.message ?? "Не удалось импортировать Excel файл."
+        data.error ?? data.message ?? "Не удалось импортировать Excel файл.",
       );
     }
 
@@ -635,14 +676,17 @@ export const importTransactionExcel = async (file: File): Promise<void> => {
   } catch (error) {
     console.error("importTransactionExcel error:", error);
 
-    toast.error(getErrorMessage(error, "Не удалось импортировать Excel файл."), {
-      id: TOAST_IDS.importTransactionExcel,
-    });
+    toast.error(
+      getErrorMessage(error, "Не удалось импортировать Excel файл."),
+      {
+        id: TOAST_IDS.importTransactionExcel,
+      },
+    );
   }
 };
 
 export const importTransactionTxt = async (
-  file: File
+  file: File,
 ): Promise<"success" | "error"> => {
   const formData = new FormData();
   formData.append("file", file);
@@ -680,10 +724,7 @@ export const importTransactionTxt = async (
 
     toast.error("Ошибка импорта TXT", {
       id: TOAST_IDS.importTransactionTxt,
-      description: getErrorMessage(
-        error,
-        "Не удалось импортировать TXT файл."
-      ),
+      description: getErrorMessage(error, "Не удалось импортировать TXT файл."),
     });
 
     return "error";

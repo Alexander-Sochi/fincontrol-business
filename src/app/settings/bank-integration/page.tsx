@@ -46,9 +46,9 @@ export default function BankConnectionsHub() {
           tone="blue"
         />
         <ReportMetricCard
-          label="Поддерживаемые банки"
-          value="6"
-          description="Список банков уже готов."
+          label="Прямые подключения"
+          value="1"
+          description="Т-Банк уже можно подключить по токену."
           icon={<Landmark className="h-5 w-5" />}
           tone="amber"
         />
