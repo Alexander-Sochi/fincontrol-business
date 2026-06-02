@@ -204,7 +204,9 @@ function normalizeWildberriesPayload(payload: unknown): ApiKeysDataWb | null {
       companyId:
         typeof candidate.companyId === "string" ? candidate.companyId : "",
       createdDate:
-        typeof candidate.createdDate === "string" ? candidate.createdDate : null,
+        typeof candidate.createdDate === "string"
+          ? candidate.createdDate
+          : null,
       wildberriesTokenId:
         typeof candidate.wildberriesTokenId === "string"
           ? candidate.wildberriesTokenId
@@ -217,14 +219,15 @@ function normalizeWildberriesPayload(payload: unknown): ApiKeysDataWb | null {
         typeof candidate.tokenType === "string" ? candidate.tokenType : null,
       tokenFor:
         typeof candidate.tokenFor === "string" ? candidate.tokenFor : null,
-      isTest:
-        typeof candidate.isTest === "boolean" ? candidate.isTest : null,
+      isTest: typeof candidate.isTest === "boolean" ? candidate.isTest : null,
       isReadOnly:
         typeof candidate.isReadOnly === "boolean" ? candidate.isReadOnly : null,
       accessMask:
         typeof candidate.accessMask === "number" ? candidate.accessMask : null,
       accessLevel:
-        typeof candidate.accessLevel === "string" ? candidate.accessLevel : null,
+        typeof candidate.accessLevel === "string"
+          ? candidate.accessLevel
+          : null,
       tokenCreatedAt:
         typeof candidate.tokenCreatedAt === "string"
           ? candidate.tokenCreatedAt
@@ -418,7 +421,7 @@ function VaultFieldCard({ field }: { field: VaultField }) {
             className={cn(
               "h-12 w-full rounded-2xl border border-slate-200 bg-slate-50/80 px-4 text-sm text-slate-900 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-500/10",
               field.monospace && "font-mono text-[13px]",
-              shouldMaskSecret && "caret-slate-900 text-transparent",
+              shouldMaskSecret && "text-transparent caret-slate-900",
             )}
           />
 
@@ -611,7 +614,7 @@ function TokenInfoItem({
   };
 
   return (
-    <div className="min-w-0 rounded-[18px] border border-slate-200 bg-white/86 p-4 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.32)]">
+    <div className="bg-white/86 min-w-0 rounded-[18px] border border-slate-200 p-4 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.32)]">
       <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
         <span className="text-violet-500">{icon}</span>
         <span className="min-w-0 truncate">{label}</span>
@@ -661,10 +664,11 @@ function WildberriesTokenInfoCard({
               Wildberries
             </div>
             <h3 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950">
-              Информация о токене
+              Доступ Wildberries
             </h3>
             <p className="mt-2 text-sm leading-6 text-slate-600">
-              Здесь отображается информация о текущем токене Wildberries, его статусе и доступных категориях.
+              Проверьте, активен ли доступ к кабинету и какие разделы доступны
+              для загрузки данных.
             </p>
           </div>
 
@@ -687,7 +691,7 @@ function WildberriesTokenInfoCard({
       <div className="grid gap-4 bg-slate-50/70 p-4 sm:p-6 lg:grid-cols-2">
         <TokenInfoItem
           icon={<ShieldCheck className="h-4 w-4" />}
-          label="Тип токена"
+          label="Тип доступа"
           value={hasToken ? wildberries.tokenType : null}
         />
         <TokenInfoItem
@@ -712,7 +716,7 @@ function WildberriesTokenInfoCard({
         />
         <TokenInfoItem
           icon={<Fingerprint className="h-4 w-4" />}
-          label="ID токена"
+          label="Номер доступа"
           value={hasToken ? wildberries.wildberriesTokenId : null}
           monospace
           copyable
@@ -724,10 +728,10 @@ function WildberriesTokenInfoCard({
           monospace
           copyable
         />
-        <div className="rounded-[18px] border border-slate-200 bg-white/86 p-4 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.32)] lg:col-span-2">
+        <div className="bg-white/86 rounded-[18px] border border-slate-200 p-4 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.32)] lg:col-span-2">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
             <Layers3 className="h-4 w-4 text-violet-500" />
-            <span>Категории, доступные в токене</span>
+            <span>Доступные разделы</span>
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
             {hasToken && categories.length ? (
@@ -861,7 +865,6 @@ export default function ApiKeysSettingsScreen({
       }));
 
       toast.success("Ключ Wildberries сохранён");
-
     } catch (error) {
       setWildberries((current) => ({ ...current, isSaving: false }));
       toast.error(
@@ -1009,9 +1012,7 @@ export default function ApiKeysSettingsScreen({
     } catch (error) {
       setOzon((current) => ({ ...current, isSaving: false }));
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "Не удалось удалить ключ Ozon",
+        error instanceof Error ? error.message : "Не удалось удалить ключ Ozon",
       );
     }
   }
@@ -1144,60 +1145,60 @@ export default function ApiKeysSettingsScreen({
         <div className="grid gap-6 xl:grid-cols-2">
           <div className="space-y-6">
             <VaultCard
-            badge="Wildberries"
-            title="Wildberries"
-            description="Доступ к кабинету Wildberries."
-            logo="WB"
-            logoClassName="bg-[#7c3aed] text-white"
-            statusLabel={
-              wildberries.isLoading
-                ? "Загрузка"
-                : wildberries.name && wildberries.token
-                  ? "Подключено"
-                  : "Не заполнено"
-            }
-            statusTone={
-              wildberries.isLoading
-                ? "blue"
-                : wildberries.name && wildberries.token
-                  ? "emerald"
-                  : "slate"
-            }
-            tags={["Продажи", "Аналитика", "Синхронизация"]}
-            fields={[
-              {
-                id: "wb-name",
-                label: "Название подключения",
-                value: wildberries.name,
-                placeholder: "Основной кабинет Wildberries",
-                helper: "Название, чтобы не путать доступы.",
-                onChange: (value) =>
-                  setWildberries((current) => ({ ...current, name: value })),
-              },
-              {
-                id: "wb-token",
-                label: "Ключ доступа Wildberries",
-                value: wildberries.token,
-                placeholder: "Введите ключ Wildberries",
-                helper: "Нужен для работы с кабинетом Wildberries.",
-                onChange: (value) =>
-                  setWildberries((current) => ({ ...current, token: value })),
-                secret: true,
-                monospace: true,
-              },
-              {
-                id: "wb-sync",
-                label: "Последнее сохранение",
-                value: formatDateTime(wildberries.lastSavedAt),
-                helper: "Когда данные обновляли в последний раз.",
-                readOnly: true,
-              },
-            ]}
-            saveLabel="Сохранить ключ"
-            isBusy={wildberries.isLoading || wildberries.isSaving}
-            disableSave={!wildberries.name || !wildberries.token}
-            onSave={handleSaveWildberries}
-            onDelete={handleDeleteWildberries}
+              badge="Wildberries"
+              title="Wildberries"
+              description="Доступ к кабинету Wildberries."
+              logo="WB"
+              logoClassName="bg-[#7c3aed] text-white"
+              statusLabel={
+                wildberries.isLoading
+                  ? "Загрузка"
+                  : wildberries.name && wildberries.token
+                    ? "Подключено"
+                    : "Не заполнено"
+              }
+              statusTone={
+                wildberries.isLoading
+                  ? "blue"
+                  : wildberries.name && wildberries.token
+                    ? "emerald"
+                    : "slate"
+              }
+              tags={["Продажи", "Аналитика", "Синхронизация"]}
+              fields={[
+                {
+                  id: "wb-name",
+                  label: "Название подключения",
+                  value: wildberries.name,
+                  placeholder: "Основной кабинет Wildberries",
+                  helper: "Название, чтобы не путать доступы.",
+                  onChange: (value) =>
+                    setWildberries((current) => ({ ...current, name: value })),
+                },
+                {
+                  id: "wb-token",
+                  label: "Ключ доступа Wildberries",
+                  value: wildberries.token,
+                  placeholder: "Введите ключ Wildberries",
+                  helper: "Нужен для работы с кабинетом Wildberries.",
+                  onChange: (value) =>
+                    setWildberries((current) => ({ ...current, token: value })),
+                  secret: true,
+                  monospace: true,
+                },
+                {
+                  id: "wb-sync",
+                  label: "Последнее сохранение",
+                  value: formatDateTime(wildberries.lastSavedAt),
+                  helper: "Когда данные обновляли в последний раз.",
+                  readOnly: true,
+                },
+              ]}
+              saveLabel="Сохранить ключ"
+              isBusy={wildberries.isLoading || wildberries.isSaving}
+              disableSave={!wildberries.name || !wildberries.token}
+              onSave={handleSaveWildberries}
+              onDelete={handleDeleteWildberries}
             />
 
             <WildberriesTokenInfoCard wildberries={wildberries} />
@@ -1236,10 +1237,10 @@ export default function ApiKeysSettingsScreen({
               },
               {
                 id: "ozon-client-id",
-                label: "ID кабинета",
+                label: "Номер кабинета",
                 value: ozon.clientId,
-                placeholder: "Введите ID кабинета",
-                helper: "Идентификатор кабинета Ozon.",
+                placeholder: "Введите номер кабинета",
+                helper: "Номер кабинета Ozon.",
                 onChange: (value) =>
                   setOzon((current) => ({ ...current, clientId: value })),
                 monospace: true,

@@ -58,7 +58,10 @@ async function readPayload(response: Response) {
 
   if (contentType.includes("application/json")) {
     try {
-      return (await response.json()) as ApiErrorPayload | Record<string, unknown> | unknown[];
+      return (await response.json()) as
+        | ApiErrorPayload
+        | Record<string, unknown>
+        | unknown[];
     } catch {
       return null;
     }
@@ -123,7 +126,7 @@ export async function GET(
 
   if (!authorizationHeader) {
     return NextResponse.json(
-      { message: "Не удалось определить токен авторизации." },
+      { message: "Сессия истекла. Войдите снова." },
       { status: 401 },
     );
   }
@@ -139,7 +142,7 @@ export async function GET(
 
   if (!backendUrl) {
     return NextResponse.json(
-      { message: "Не настроен адрес FinancialService." },
+      { message: "Сервис загрузки отчетов временно недоступен." },
       { status: 500 },
     );
   }
@@ -154,7 +157,11 @@ export async function GET(
   let lastNotFoundResponse: Response | null = null;
 
   try {
-    for (const candidateUrl of buildCandidateUrls(backendUrl, companyId, take)) {
+    for (const candidateUrl of buildCandidateUrls(
+      backendUrl,
+      companyId,
+      take,
+    )) {
       const response = await fetch(candidateUrl, {
         method: "GET",
         cache: "no-store",
@@ -174,7 +181,9 @@ export async function GET(
       if (!response.ok) {
         return NextResponse.json(
           {
-            ...(payload && typeof payload === "object" && !Array.isArray(payload)
+            ...(payload &&
+            typeof payload === "object" &&
+            !Array.isArray(payload)
               ? payload
               : {}),
             message: extractMessage(
@@ -191,7 +200,7 @@ export async function GET(
       }
 
       return NextResponse.json(
-        { message: "FinancialService не вернул историю загрузок." },
+        { message: "Не удалось загрузить историю отчетов." },
         { status: lastNotFoundResponse?.status ?? 502 },
       );
     }
@@ -202,7 +211,7 @@ export async function GET(
     );
   } catch {
     return NextResponse.json(
-      { message: "FinancialService не смог получить историю загрузок WB." },
+      { message: "Не удалось загрузить историю отчетов WB." },
       { status: 502 },
     );
   }

@@ -50,33 +50,31 @@ export default function Wildberries() {
   const handleChange = (
     _: string,
     field: keyof ApiKeysDataWb,
-    value: string
+    value: string,
   ) => {
     setData((prev) => (prev ? { ...prev, [field]: value } : prev));
     setIsChanged(true);
   };
 
-const handleDelete = async () => {
-  if (!data) return;
+  const handleDelete = async () => {
+    if (!data) return;
 
-  setIsLoading(true);
+    setIsLoading(true);
 
-  try {
-    await sendApiKeysData([
-      {
-        ...data,
-        isDeleted: true,
-      },
-    ]);
+    try {
+      await sendApiKeysData([
+        {
+          ...data,
+          isDeleted: true,
+        },
+      ]);
 
-    await load(); // перечитываем с сервера
-    setIsChanged(false);
-  } finally {
-    setIsLoading(false);
-  }
-};
-
-
+      await load(); // перечитываем с сервера
+      setIsChanged(false);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleSave = async () => {
     if (!data) return;
@@ -91,21 +89,17 @@ const handleDelete = async () => {
     }
   };
 
-
   if (isLoading) {
     return (
-      <div className="py-10 text-center text-muted-foreground">
-        Загрузка...
-      </div>
+      <div className="py-10 text-center text-muted-foreground">Загрузка...</div>
     );
   }
-
 
   if (!data) {
     return (
       <ApiKeyCard<keyof ApiKeysDataWb>
         id="wb"
-        cardTitle="Wildberries API"
+        cardTitle="Wildberries"
         onAdd={handleAdd}
         onChange={() => {}}
         disableAdd={false}
@@ -118,7 +112,7 @@ const handleDelete = async () => {
     <ApiKeyCard<keyof ApiKeysDataWb>
       key={data.id}
       id={data.id}
-      cardTitle="Wildberries API"
+      cardTitle="Wildberries"
       onChange={handleChange}
       onDelete={handleDelete}
       onAdd={handleAdd}
@@ -133,12 +127,12 @@ const handleDelete = async () => {
         },
         {
           key: "token",
-          label: "Токен Wildberries",
+          label: "Ключ доступа Wildberries",
           value: data.token,
         },
         {
           key: "expiryDate",
-          label: "Срок действия токена",
+          label: "Действует до",
           value: data.expiryDate ?? "—",
           readOnly: true,
         },

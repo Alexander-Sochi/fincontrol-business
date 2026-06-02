@@ -425,9 +425,7 @@ export const fetchTransactionDataWithDate = async (
         "Журнал загружен, но синхронизация с Т-Банком не выполнена",
         {
           id: TOAST_IDS.bankSyncWarning,
-          description:
-            payload.bankSync.error ??
-            "Backend не вернул подробности ошибки синхронизации.",
+          description: payload.bankSync.error ?? "Причина не указана.",
         },
       );
     }

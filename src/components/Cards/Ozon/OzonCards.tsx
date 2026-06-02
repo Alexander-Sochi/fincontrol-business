@@ -9,7 +9,7 @@ interface Props {
   onAcceptChange: (
     id: string,
     field: keyof ApiKeysDataOzon,
-    value: string
+    value: string,
   ) => void;
 }
 
@@ -24,7 +24,7 @@ export default function OzonCards({
         <ApiKeyCard<keyof ApiKeysDataOzon>
           key={item.id}
           id={item.id}
-          cardTitle={item.name || "Ozon API"}
+          cardTitle={item.name || "Ozon"}
           onDelete={onDeleteKey}
           onChange={onAcceptChange}
           fields={[
@@ -35,12 +35,12 @@ export default function OzonCards({
             },
             {
               key: "clientId",
-              label: "Client ID",
+              label: "Номер кабинета",
               value: item.clientId,
             },
             {
               key: "key",
-              label: "API ключ",
+              label: "Ключ доступа",
               value: item.key,
             },
           ]}

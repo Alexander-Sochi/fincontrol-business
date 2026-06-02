@@ -12,8 +12,6 @@ import {
   CheckCircle2,
   Clock3,
   ExternalLink,
-  KeyRound,
-  Link2,
   Loader2,
   RefreshCw,
   ShieldCheck,
@@ -321,7 +319,7 @@ export default function ApiBankIntegration() {
         typeof payload.authUrl === "string" ? payload.authUrl : null;
 
       if (!authUrl) {
-        throw new Error("Backend не вернул ссылку авторизации Т-Банка");
+        throw new Error("Не удалось открыть страницу подключения Т-Банка");
       }
 
       window.location.href = authUrl;
@@ -378,15 +376,15 @@ export default function ApiBankIntegration() {
 
               <div className="max-w-2xl">
                 <Badge className="rounded-full border-amber-200 bg-amber-50 px-3 py-1 text-[11px] uppercase tracking-[0.22em] text-amber-700">
-                  OAuth / T-Business ID
+                  Прямое подключение
                 </Badge>
                 <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950">
                   Т-Банк
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-slate-600">
-                  Подключите Т-Банк через защищенную авторизацию. Access token и
-                  refresh token сохраняются только на backend и не попадают в
-                  браузер.
+                  Подключите банк, чтобы операции из выписок подтягивались в
+                  журнал за выбранный период. Вход и разрешение доступа проходят
+                  на стороне Т-Банка.
                 </p>
               </div>
             </div>
@@ -404,18 +402,17 @@ export default function ApiBankIntegration() {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <div className="text-base font-semibold text-slate-950">
-                  Подключение через T-Business ID
+                  Подключение Т-Банка
                 </div>
                 <p className="mt-1 text-sm leading-6 text-slate-600">
-                  Нажмите кнопку подключения, авторизуйтесь на стороне Т-Банка,
-                  затем вернитесь в FinTandem. Ссылку авторизации формирует
-                  backend.
+                  Нажмите кнопку, войдите в Т-Банк и разрешите доступ FinTandem.
+                  После возврата статус обновится автоматически.
                 </p>
               </div>
 
               <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600">
                 <ShieldCheck className="h-4 w-4 text-blue-600" />
-                Без хранения токенов
+                Без ручной настройки
               </div>
             </div>
 
@@ -478,17 +475,10 @@ export default function ApiBankIntegration() {
               loading={isLoading}
             />
             <InfoTile
-              icon={<Link2 className="h-4 w-4" />}
-              label="Источник"
-              value={status?.connectionSource || "—"}
+              icon={<ShieldCheck className="h-4 w-4" />}
+              label="Доступ"
+              value={isConnected ? "Выписки доступны" : "Не подключен"}
               loading={isLoading}
-            />
-            <InfoTile
-              icon={<KeyRound className="h-4 w-4" />}
-              label="Токен"
-              value={status?.maskedAccessToken || "Хранится на backend"}
-              loading={isLoading}
-              monospace={Boolean(status?.maskedAccessToken)}
             />
             <InfoTile
               icon={<Clock3 className="h-4 w-4" />}
@@ -498,8 +488,8 @@ export default function ApiBankIntegration() {
             />
             <InfoTile
               icon={<Clock3 className="h-4 w-4" />}
-              label="Истекает"
-              value={formatDateTime(status?.expiresAt)}
+              label="Обновлено"
+              value={formatDateTime(status?.updatedAt)}
               loading={isLoading}
             />
           </div>
@@ -507,8 +497,8 @@ export default function ApiBankIntegration() {
 
         <div className="flex flex-col gap-4 border-t border-slate-200 bg-white px-6 py-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="text-xs leading-5 text-slate-500">
-            Журнал операций продолжает загружаться через SyncAndGetDate.
-            Отдельную синхронизацию выписок на фронте запускать не нужно.
+            После подключения журнал операций сможет получать банковские выписки
+            за выбранный период. Дополнительных действий запускать не нужно.
           </div>
 
           <Button
@@ -539,8 +529,8 @@ export default function ApiBankIntegration() {
                 Отключить Т-Банк?
               </DialogTitle>
               <DialogDescription className="pt-2 leading-6 text-slate-600">
-                Доступ через OAuth будет отозван для FinTandem. Повторное
-                подключение можно будет выполнить этой же кнопкой.
+                FinTandem перестанет получать выписки из Т-Банка. Подключить
+                банк снова можно этой же кнопкой.
               </DialogDescription>
             </DialogHeader>
           </div>

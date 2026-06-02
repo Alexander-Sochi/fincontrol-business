@@ -54,7 +54,7 @@ export async function POST(req: Request) {
     return NextResponse.json<RegistrationApiResponse>(
       {
         success: false,
-        message: "URL_BACK не задан",
+        message: "Сервис регистрации временно недоступен. Попробуйте позже.",
       },
       { status: 500 },
     );
@@ -64,20 +64,23 @@ export async function POST(req: Request) {
     parsedBody.data;
 
   try {
-    const res = await fetch(`${process.env.URL_BACK}/auth/CreateAccount/Register`, {
-      method: "POST",
-      body: JSON.stringify({
-        email,
-        firstName,
-        lastName,
-        companyName,
-        phoneNumber,
-        password,
-      }),
-      headers: {
-        "Content-Type": "application/json",
+    const res = await fetch(
+      `${process.env.URL_BACK}/auth/CreateAccount/Register`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          email,
+          firstName,
+          lastName,
+          companyName,
+          phoneNumber,
+          password,
+        }),
+        headers: {
+          "Content-Type": "application/json",
+        },
       },
-    });
+    );
 
     if (!res.ok) {
       const rawPayload = await res.text();

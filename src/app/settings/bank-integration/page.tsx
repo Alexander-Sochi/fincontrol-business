@@ -48,7 +48,7 @@ export default function BankConnectionsHub() {
         <ReportMetricCard
           label="Прямые подключения"
           value="1"
-          description="Т-Банк подключается через T-Business ID."
+          description="Т-Банк подключается через личный кабинет банка."
           icon={<Landmark className="h-5 w-5" />}
           tone="amber"
         />

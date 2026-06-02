@@ -58,7 +58,7 @@ export async function POST(
 
     if (!process.env.URL_BACK) {
       return NextResponse.json(
-        { error: "Не настроен адрес backend" },
+        { error: "Сервис журнала операций временно недоступен." },
         { status: 500 },
       );
     }

@@ -184,17 +184,15 @@ function buildInitialContext(searchParams: ReturnType<typeof useSearchParams>) {
   }
 
   if (queryContext === "abc") {
-    const abcDefaultRange = queryDateFrom && queryDateTo
-      ? defaultRange
-      : getLastFullMonthRange();
+    const abcDefaultRange =
+      queryDateFrom && queryDateTo ? defaultRange : getLastFullMonthRange();
 
     return {
       type: "abc",
       dateFrom: queryDateFrom ?? abcDefaultRange.dateFrom,
       dateTo: queryDateTo ?? abcDefaultRange.dateTo,
       reportType:
-        queryABCReportType === "Article" ||
-        queryABCReportType === "ProductType"
+        queryABCReportType === "Article" || queryABCReportType === "ProductType"
           ? queryABCReportType
           : "Barcode",
       tax: normalizePercentInput(queryTax ?? "0"),
@@ -216,7 +214,9 @@ function buildInitialContext(searchParams: ReturnType<typeof useSearchParams>) {
   } satisfies AiChatContextRequest;
 }
 
-function createWelcomeMessage(context: AiChatContextRequest): ClientChatMessage {
+function createWelcomeMessage(
+  context: AiChatContextRequest,
+): ClientChatMessage {
   const reportLabel = getReportLabel(context.type);
   const secondaryLabel =
     context.type === "profit-and-loss"
@@ -405,10 +405,7 @@ export default function AssistantChat() {
     const nextValue = value.replace(",", ".");
     const parsed = Number(nextValue);
 
-    if (
-      nextValue &&
-      (!Number.isFinite(parsed) || parsed < 0 || parsed > 100)
-    ) {
+    if (nextValue && (!Number.isFinite(parsed) || parsed < 0 || parsed > 100)) {
       return;
     }
 
@@ -543,7 +540,7 @@ export default function AssistantChat() {
         <CardHeader className="space-y-4 p-5">
           <div className="flex flex-wrap items-center gap-2">
             <Badge className="rounded-full bg-blue-100 px-2.5 py-1 text-blue-700 hover:bg-blue-100">
-              MVP
+              AI-анализ
             </Badge>
             <Badge
               variant="outline"
@@ -555,7 +552,7 @@ export default function AssistantChat() {
 
           <div className="space-y-2">
             <CardTitle className="text-xl text-slate-900">
-              Контекст для AI
+              Что анализируем
             </CardTitle>
             <p className="text-sm leading-6 text-slate-500">
               {getContextDescription(context)}
@@ -658,7 +655,9 @@ export default function AssistantChat() {
                 type="date"
                 value={context.dateFrom}
                 className="h-11 rounded-2xl border-slate-200 bg-white"
-                onChange={(event) => handleDateChange("dateFrom", event.target.value)}
+                onChange={(event) =>
+                  handleDateChange("dateFrom", event.target.value)
+                }
               />
             </div>
 
@@ -670,7 +669,9 @@ export default function AssistantChat() {
                 type="date"
                 value={context.dateTo}
                 className="h-11 rounded-2xl border-slate-200 bg-white"
-                onChange={(event) => handleDateChange("dateTo", event.target.value)}
+                onChange={(event) =>
+                  handleDateChange("dateTo", event.target.value)
+                }
               />
             </div>
           </div>
@@ -739,7 +740,9 @@ export default function AssistantChat() {
           <div className="rounded-[22px] border border-blue-100 bg-blue-50/80 p-4 text-sm text-blue-900">
             <div className="flex items-center gap-2 font-semibold">
               <CalendarRange className="h-4 w-4 shrink-0" />
-              <span className="min-w-0 break-words">{getPeriodLabel(context)}</span>
+              <span className="min-w-0 break-words">
+                {getPeriodLabel(context)}
+              </span>
             </div>
             <p className="mt-2 text-sm leading-6 text-blue-800/90">
               {getContextAccentText(context)}
@@ -813,7 +816,9 @@ export default function AssistantChat() {
               />
             ))}
 
-            {loading ? <ChatMessage role="assistant" content="" loading /> : null}
+            {loading ? (
+              <ChatMessage role="assistant" content="" loading />
+            ) : null}
           </div>
         </ScrollArea>
 
@@ -835,7 +840,7 @@ export default function AssistantChat() {
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <p className="max-w-2xl text-xs leading-5 text-slate-500">
-                Сейчас AI не видит документы и базу знаний. Это следующий шаг после MVP.
+                Ассистент отвечает по данным выбранного отчета и периода.
               </p>
 
               <Button

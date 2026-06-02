@@ -16,11 +16,7 @@ import { useEffect, useState } from "react";
 
 import { PAGES_HEADER } from "../../data/pages";
 import { Button } from "../ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "../ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 
 import { whatsNewEntries } from "@/data/whatsNew";
 import { fetchCurrentAccountsBalance } from "@/lib/balances";
@@ -248,7 +244,7 @@ export default function Header() {
                         Обновления и уведомления
                       </p>
                       <p className="text-xs text-slate-500">
-                        Сначала новое в платформе, ниже технические сообщения.
+                        Сначала новое в платформе, ниже служебные сообщения.
                       </p>
                     </div>
 
@@ -326,10 +322,10 @@ export default function Header() {
                       <div className="mb-3 flex items-start justify-between gap-3">
                         <div>
                           <p className="text-sm font-semibold text-slate-900">
-                            Технические уведомления
+                            Системные уведомления
                           </p>
                           <p className="text-xs text-slate-500">
-                            Здесь сохраняются ошибки из toast-уведомлений.
+                            Здесь сохраняются важные сообщения о работе сервиса.
                           </p>
                         </div>
 
@@ -391,7 +387,9 @@ export default function Header() {
                                 </div>
 
                                 <p className="mt-2 text-[11px] font-medium text-slate-400">
-                                  {formatNotificationTime(notification.createdAt)}
+                                  {formatNotificationTime(
+                                    notification.createdAt,
+                                  )}
                                 </p>
                               </div>
                             </div>

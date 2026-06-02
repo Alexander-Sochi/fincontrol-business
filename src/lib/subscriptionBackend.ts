@@ -101,7 +101,7 @@ const buildBackendUrl = (baseUrl: string, path: string) =>
   `${baseUrl.replace(/\/+$/, "")}${path}`;
 
 const createBackendConfigurationError = () =>
-  new Error("URL_BACK is not configured.");
+  new Error("Сервис оплаты временно недоступен. Попробуйте позже.");
 
 export const getSubscriptionPlansBackendPaths = () =>
   uniquePaths([
@@ -134,7 +134,7 @@ export const fetchSubscriptionBackend = async ({
   }
 
   if (!pathCandidates.length) {
-    throw new Error("No subscription backend paths configured.");
+    throw new Error("Сервис оплаты временно недоступен. Попробуйте позже.");
   }
 
   const attempts: SubscriptionBackendAttempt[] = [];
@@ -164,7 +164,7 @@ export const fetchSubscriptionBackend = async ({
   }
 
   if (!lastResult) {
-    throw new Error("Subscription backend request failed before any attempt.");
+    throw new Error("Не удалось обратиться к сервису оплаты.");
   }
 
   return lastResult;

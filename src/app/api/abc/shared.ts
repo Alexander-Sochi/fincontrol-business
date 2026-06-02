@@ -11,13 +11,12 @@ import type {
 } from "@/types/types";
 
 const ERRORS = {
-  missingDates:
-    "\u041d\u0435 \u0443\u043a\u0430\u0437\u0430\u043d\u044b \u043e\u0431\u044f\u0437\u0430\u0442\u0435\u043b\u044c\u043d\u044b\u0435 \u043f\u0430\u0440\u0430\u043c\u0435\u0442\u0440\u044b dateFrom/dateTo",
+  missingDates: "Выберите период для отчета.",
   notAuthorized:
     "\u041d\u0435 \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u043e\u0432\u0430\u043d",
   abcData:
     "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u0434\u0430\u043d\u043d\u044b\u0435 ABC",
-  backendUrl: "Backend URL not defined",
+  backendUrl: "Сервис отчета временно недоступен.",
   server:
     "\u0412\u043d\u0443\u0442\u0440\u0435\u043d\u043d\u044f\u044f \u043e\u0448\u0438\u0431\u043a\u0430 \u0441\u0435\u0440\u0432\u0435\u0440\u0430",
 } as const;
@@ -82,8 +81,6 @@ function parseDateOnly(value: string) {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-
-
 async function readBackendPayload(response: Response): Promise<BackendPayload> {
   const rawText = (await response.text()).trim();
 
@@ -104,7 +101,9 @@ async function readBackendPayload(response: Response): Promise<BackendPayload> {
   }
 }
 
-function getBackendErrorText(result: Pick<BackendResult, "payload" | "rawText">) {
+function getBackendErrorText(
+  result: Pick<BackendResult, "payload" | "rawText">,
+) {
   if (typeof result.payload === "string") {
     return result.payload;
   }
@@ -120,7 +119,6 @@ function getBackendErrorText(result: Pick<BackendResult, "payload" | "rawText">)
 
   return result.rawText;
 }
-
 
 function extractItems(payload: unknown): Abc[] {
   if (Array.isArray(payload)) {
@@ -159,10 +157,6 @@ function getTotalValue(
 ) {
   return toNumber(totals[legacyKey] ?? totals[backendKey]);
 }
-
-
-
-
 
 const buildBackendUrl = (
   reportType: ABCReportType,
@@ -255,11 +249,7 @@ function buildABCErrorResponse(
   );
 }
 
-
-export async function proxyABCReport(
-  req: Request,
-  reportType: ABCReportType,
-) {
+export async function proxyABCReport(req: Request, reportType: ABCReportType) {
   try {
     // Log incoming headers for debugging
     console.log("[API ABC] Incoming headers:", {
@@ -267,9 +257,11 @@ export async function proxyABCReport(
       dateTo: req.headers.get("dateTo") || req.headers.get("dateto"),
     });
 
-    const dateFrom = getRequiredHeader(req.headers, "dateFrom") ||
+    const dateFrom =
+      getRequiredHeader(req.headers, "dateFrom") ||
       getRequiredHeader(req.headers, "datefrom");
-    const dateTo = getRequiredHeader(req.headers, "dateTo") ||
+    const dateTo =
+      getRequiredHeader(req.headers, "dateTo") ||
       getRequiredHeader(req.headers, "dateto");
 
     if (!dateFrom || !dateTo) {
@@ -280,7 +272,10 @@ export async function proxyABCReport(
     const token = (await cookies()).get(COOKIE_NAMES.ACCESS)?.value;
 
     if (!token) {
-      return NextResponse.json({ error: ERRORS.notAuthorized }, { status: 401 });
+      return NextResponse.json(
+        { error: ERRORS.notAuthorized },
+        { status: 401 },
+      );
     }
 
     const backendHeaders: HeadersInit = {

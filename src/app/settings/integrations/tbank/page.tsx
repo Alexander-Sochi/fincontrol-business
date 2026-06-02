@@ -3,7 +3,7 @@ import {
   ReportHero,
   ReportPill,
 } from "@/components/Reports/FintechReportChrome";
-import { ExternalLink, ShieldCheck } from "lucide-react";
+import { Landmark, ShieldCheck } from "lucide-react";
 
 import ApiBankIntegration from "../../bank-integration/ApiBankIntegration";
 
@@ -17,16 +17,16 @@ export default function TBankIntegrationPage() {
       <ReportHero
         eyebrow="Интеграции с банками"
         title="Т-Банк"
-        description="Подключение Т-Банка через OAuth / T-Business ID."
+        description="Подключите банк, чтобы быстрее переносить операции из выписок в журнал."
         pills={
           <>
             <ReportPill
-              icon={<ExternalLink className="h-4 w-4" />}
-              label="OAuth redirect"
+              icon={<Landmark className="h-4 w-4" />}
+              label="Прямое подключение"
             />
             <ReportPill
               icon={<ShieldCheck className="h-4 w-4" />}
-              label="Токены хранятся на backend"
+              label="Доступ под контролем"
               accent="blue"
             />
           </>

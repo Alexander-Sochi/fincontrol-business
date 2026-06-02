@@ -1,7 +1,10 @@
 import { BrainCircuit, FileBarChart2, ShieldCheck } from "lucide-react";
 
 import AssistantChat from "@/components/AssistantChat";
-import { ReportHero, ReportPill } from "@/components/Reports/FintechReportChrome";
+import {
+  ReportHero,
+  ReportPill,
+} from "@/components/Reports/FintechReportChrome";
 
 export default function AIFinancierPage() {
   return (
@@ -9,7 +12,7 @@ export default function AIFinancierPage() {
       <ReportHero
         eyebrow="AI-финансист"
         title="Чат-ассистент для анализа отчетов"
-        description="MVP уже подключен к ОПиУ, ДДС и ABC: можно задавать вопросы по выбранному периоду, разбирать прибыль, движение денег, ассортимент и формировать выводы по отчетам."
+        description="Задавайте вопросы по отчетам за выбранный период: ассистент поможет разобраться в прибыли, движении денег и ассортименте."
         pills={
           <>
             <ReportPill

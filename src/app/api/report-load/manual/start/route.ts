@@ -65,7 +65,9 @@ async function readPayload(response: Response) {
 
   if (contentType.includes("application/json")) {
     try {
-      return (await response.json()) as ApiErrorPayload | Record<string, unknown>;
+      return (await response.json()) as
+        | ApiErrorPayload
+        | Record<string, unknown>;
     } catch {
       return null;
     }
@@ -125,7 +127,7 @@ export async function POST(request: NextRequest) {
 
   if (!authorizationHeader) {
     return NextResponse.json(
-      { message: "Не удалось определить токен авторизации." },
+      { message: "Сессия истекла. Войдите снова." },
       { status: 401 },
     );
   }
@@ -134,7 +136,7 @@ export async function POST(request: NextRequest) {
 
   if (!backendUrl) {
     return NextResponse.json(
-      { message: "Не настроен адрес FinancialService." },
+      { message: "Сервис загрузки отчетов временно недоступен." },
       { status: 500 },
     );
   }
@@ -212,7 +214,10 @@ export async function POST(request: NextRequest) {
       }
 
       if (typeof payload === "string") {
-        return NextResponse.json({ jobId: payload }, { status: response.status });
+        return NextResponse.json(
+          { jobId: payload },
+          { status: response.status },
+        );
       }
 
       if (payload && typeof payload === "object") {
@@ -220,7 +225,7 @@ export async function POST(request: NextRequest) {
       }
 
       return NextResponse.json(
-        { message: "FinancialService не вернул данные о задаче загрузки." },
+        { message: "Не удалось запустить загрузку отчетов." },
         { status: 502 },
       );
     }
@@ -228,12 +233,12 @@ export async function POST(request: NextRequest) {
     const fallbackStatus = lastNotFoundResponse?.status ?? 502;
 
     return NextResponse.json(
-      { message: "Не удалось найти endpoint запуска ручной загрузки отчётов." },
+      { message: "Не удалось запустить загрузку отчетов." },
       { status: fallbackStatus === 404 ? 502 : fallbackStatus },
     );
   } catch {
     return NextResponse.json(
-      { message: "FinancialService не смог обратиться к сервису загрузки WB." },
+      { message: "Не удалось обратиться к загрузке отчетов WB." },
       { status: 502 },
     );
   }

@@ -5,10 +5,8 @@ import { COOKIE_NAMES } from "@/lib/cookieNames";
 import { fetchAndSyncCurrentUserInfo } from "@/lib/currentUserInfo";
 
 const MESSAGES = {
-  missingRefreshToken:
-    "\u041d\u0435 \u043d\u0430\u0439\u0434\u0435\u043d refresh token",
-  refreshFailed:
-    "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0431\u043d\u043e\u0432\u0438\u0442\u044c \u0442\u043e\u043a\u0435\u043d",
+  missingRefreshToken: "Сессия истекла. Войдите снова.",
+  refreshFailed: "Сессия истекла. Войдите снова.",
 } as const;
 
 const getCookieOptions = (maxAge?: number) => ({

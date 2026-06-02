@@ -25,11 +25,11 @@ const formSchemaName = z.object({
 });
 
 const formSchemaToken = z.object({
-  token: z.string().trim().min(1, "API ключ обязателен"),
+  token: z.string().trim().min(1, "Ключ доступа обязателен"),
 });
 
 const formSchemaClientId = z.object({
-  clientId: z.string().trim().min(1, "Client ID обязателен"),
+  clientId: z.string().trim().min(1, "Номер кабинета обязателен"),
 });
 
 const schemaMap: Record<FieldNames, FieldSchema> = {
@@ -99,7 +99,16 @@ export function ApiKeyForm({
       setIsSubmitting(false);
       if (!isNewRecord) onCancel();
     });
-  }, [form, field, id, onSubmit, onCancel, isSubmitting, initialValue, isNewRecord]);
+  }, [
+    form,
+    field,
+    id,
+    onSubmit,
+    onCancel,
+    isSubmitting,
+    initialValue,
+    isNewRecord,
+  ]);
 
   const handleChange = (value: string) => {
     form.setValue(field, value, { shouldValidate: true });
@@ -129,7 +138,7 @@ export function ApiKeyForm({
   return (
     <div
       ref={formRef}
-      className="flex w-full items-center absolute inset-0 min-w-[98px]"
+      className="absolute inset-0 flex w-full min-w-[98px] items-center"
     >
       <Form {...form}>
         <form

@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { COOKIE_NAMES } from '@/lib/cookieNames';
+import { COOKIE_NAMES } from "@/lib/cookieNames";
 import { NextResponse } from "next/server";
 
 import { fetchAndSyncCurrentUserInfo } from "@/lib/currentUserInfo";
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
   if (!process.env.URL_BACK) {
     return NextResponse.json({
       success: false,
-      message: "URL_BACK не задан",
+      message: "Сервис авторизации временно недоступен. Попробуйте позже.",
     });
   }
 
@@ -49,16 +49,13 @@ export async function POST(req: Request) {
       password,
     });
 
-    const res = await fetch(
-      `${process.env.URL_BACK}/auth/connect/token`,
-      {
-        method: "POST",
-        body: params,
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
-      }
-    );
+    const res = await fetch(`${process.env.URL_BACK}/auth/connect/token`, {
+      method: "POST",
+      body: params,
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+    });
 
     const text = await res.text();
     const data: OpenIdTokenResponse = text ? JSON.parse(text) : {};
@@ -69,13 +66,12 @@ export async function POST(req: Request) {
       }
 
       throw new Error(
-        data.error_description ||
-          `Ошибка авторизации (${res.status})`
+        data.error_description || `Ошибка авторизации (${res.status})`,
       );
     }
 
     if (!data.access_token || !data.expires_in) {
-      throw new Error("Бекенд вернул некорректный токен");
+      throw new Error("Не удалось войти. Попробуйте снова.");
     }
 
     // 🍪 Cookies
@@ -102,8 +98,7 @@ export async function POST(req: Request) {
   } catch (error) {
     return NextResponse.json({
       success: false,
-      message:
-        error instanceof Error ? error.message : "Неизвестная ошибка",
+      message: error instanceof Error ? error.message : "Неизвестная ошибка",
     });
   }
 }

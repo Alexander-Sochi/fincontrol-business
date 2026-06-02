@@ -2,10 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { ApiKeysDataOzon } from "@/types/types";
-import {
-  fetchApiKeysOzonData,
-  sendApiKeysOzonData,
-} from "@/lib/apiKeysOzon";
+import { fetchApiKeysOzonData, sendApiKeysOzonData } from "@/lib/apiKeysOzon";
 import { ApiKeyCard } from "@/components/Cards/ApiKeyCard";
 
 /* =======================
@@ -17,16 +14,16 @@ function normalizeOzon(item: ApiKeysDataOzon): ApiKeysDataOzon {
     name: item.name ?? "",
     key:
       "key" in item
-        ? item.key ?? ""
+        ? (item.key ?? "")
         : "apiKey" in item
-        ? (item as { apiKey?: string }).apiKey ?? ""
-        : "",
+          ? ((item as { apiKey?: string }).apiKey ?? "")
+          : "",
     clientId:
       "clientId" in item
-        ? item.clientId ?? ""
+        ? (item.clientId ?? "")
         : "client_id" in item
-        ? (item as { client_id?: string }).client_id ?? ""
-        : "",
+          ? ((item as { client_id?: string }).client_id ?? "")
+          : "",
     isDeleted: item.isDeleted ?? false,
   };
 }
@@ -76,7 +73,7 @@ export default function Ozon() {
   const handleChange = (
     _: string,
     field: keyof ApiKeysDataOzon,
-    value: string
+    value: string,
   ) => {
     setData((prev) => (prev ? { ...prev, [field]: value } : prev));
     setIsChanged(true);
@@ -119,9 +116,7 @@ export default function Ozon() {
   ======================= */
   if (isLoading) {
     return (
-      <div className="py-10 text-center text-muted-foreground">
-        Загрузка...
-      </div>
+      <div className="py-10 text-center text-muted-foreground">Загрузка...</div>
     );
   }
 
@@ -129,7 +124,7 @@ export default function Ozon() {
     return (
       <ApiKeyCard<keyof ApiKeysDataOzon>
         id="ozon"
-        cardTitle="Ozon API"
+        cardTitle="Ozon"
         onAdd={handleAdd}
         onChange={() => {}}
         disableAdd={false}
@@ -142,7 +137,7 @@ export default function Ozon() {
     <ApiKeyCard<keyof ApiKeysDataOzon>
       key={data.id}
       id={data.id}
-      cardTitle="Ozon API"
+      cardTitle="Ozon"
       onAdd={handleAdd}
       onSave={handleSave}
       onDelete={handleDelete}
@@ -157,12 +152,12 @@ export default function Ozon() {
         },
         {
           key: "clientId",
-          label: "Client ID",
+          label: "Номер кабинета",
           value: data.clientId,
         },
         {
           key: "key",
-          label: "API ключ Ozon",
+          label: "Ключ доступа Ozon",
           value: data.key,
         },
       ]}

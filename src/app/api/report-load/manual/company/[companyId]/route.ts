@@ -51,7 +51,9 @@ async function readPayload(response: Response) {
 
   if (contentType.includes("application/json")) {
     try {
-      return (await response.json()) as ApiErrorPayload | Record<string, unknown>;
+      return (await response.json()) as
+        | ApiErrorPayload
+        | Record<string, unknown>;
     } catch {
       return null;
     }
@@ -116,7 +118,7 @@ export async function GET(
 
   if (!authorizationHeader) {
     return NextResponse.json(
-      { message: "Не удалось определить токен авторизации." },
+      { message: "Сессия истекла. Войдите снова." },
       { status: 401 },
     );
   }
@@ -132,7 +134,7 @@ export async function GET(
 
   if (!backendUrl) {
     return NextResponse.json(
-      { message: "Не настроен адрес FinancialService." },
+      { message: "Сервис загрузки отчетов временно недоступен." },
       { status: 500 },
     );
   }
@@ -182,7 +184,7 @@ export async function GET(
       }
 
       return NextResponse.json(
-        { message: "FinancialService не вернул текущий статус загрузки." },
+        { message: "Не удалось получить текущий статус загрузки." },
         { status: 502 },
       );
     }
@@ -193,7 +195,7 @@ export async function GET(
     );
   } catch {
     return NextResponse.json(
-      { message: "FinancialService не смог получить текущий статус загрузки WB." },
+      { message: "Не удалось получить текущий статус загрузки WB." },
       { status: 502 },
     );
   }

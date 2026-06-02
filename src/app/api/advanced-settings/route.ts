@@ -50,7 +50,9 @@ async function readPayload(response: Response) {
 
   if (contentType.includes("application/json")) {
     try {
-      return (await response.json()) as ApiErrorPayload | Record<string, unknown>;
+      return (await response.json()) as
+        | ApiErrorPayload
+        | Record<string, unknown>;
     } catch {
       return null;
     }
@@ -122,7 +124,7 @@ export async function GET(request: NextRequest) {
 
   if (!authorizationHeader) {
     return NextResponse.json(
-      { message: "Не удалось определить токен авторизации." },
+      { message: "Сессия истекла. Войдите снова." },
       { status: 401 },
     );
   }
@@ -131,7 +133,7 @@ export async function GET(request: NextRequest) {
 
   if (!backendUrl) {
     return NextResponse.json(
-      { message: "Не настроен адрес FinancialService." },
+      { message: "Сервис настроек временно недоступен." },
       { status: 500 },
     );
   }
@@ -181,7 +183,7 @@ export async function GET(request: NextRequest) {
     );
   } catch {
     return NextResponse.json(
-      { message: "FinancialService не смог получить расширенные настройки." },
+      { message: "Не удалось загрузить настройки. Попробуйте позже." },
       { status: 502 },
     );
   }
@@ -192,7 +194,7 @@ export async function POST(request: NextRequest) {
 
   if (!authorizationHeader) {
     return NextResponse.json(
-      { message: "Не удалось определить токен авторизации." },
+      { message: "Сессия истекла. Войдите снова." },
       { status: 401 },
     );
   }
@@ -201,7 +203,7 @@ export async function POST(request: NextRequest) {
 
   if (!backendUrl) {
     return NextResponse.json(
-      { message: "Не настроен адрес FinancialService." },
+      { message: "Сервис настроек временно недоступен." },
       { status: 500 },
     );
   }
@@ -288,7 +290,7 @@ export async function POST(request: NextRequest) {
     );
   } catch {
     return NextResponse.json(
-      { message: "FinancialService не смог сохранить расширенные настройки." },
+      { message: "Не удалось сохранить настройки. Попробуйте позже." },
       { status: 502 },
     );
   }

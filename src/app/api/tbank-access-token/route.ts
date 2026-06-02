@@ -66,7 +66,7 @@ async function proxyTBankRequest(
 
   if (!process.env.URL_BACK) {
     return NextResponse.json(
-      { error: "Не настроен адрес backend" },
+      { error: "Сервис Т-Банка временно недоступен." },
       { status: 500 },
     );
   }
