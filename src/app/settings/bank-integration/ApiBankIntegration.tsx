@@ -1,21 +1,23 @@
 "use client";
 
 import {
-  type FormEvent,
   type ReactNode,
   useCallback,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
   Clock3,
+  ExternalLink,
   KeyRound,
+  Link2,
   Loader2,
-  LockKeyhole,
   RefreshCw,
-  Trash2,
+  ShieldCheck,
+  Unplug,
   XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -32,19 +34,22 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
-type TBankAccessTokenSettings = {
-  id: string;
+type TBankOAuthStatus = {
+  connected: boolean;
+  useSandbox: boolean;
   hasAccessToken: boolean;
+  hasRefreshToken: boolean;
+  accessTokenExpired: boolean;
+  connectionSource: string | null;
   maskedAccessToken: string | null;
-  createdAt: string | null;
+  connectedAt: string | null;
+  expiresAt: string | null;
   updatedAt: string | null;
 };
 
-type StatusTone = "emerald" | "blue" | "slate";
+type StatusTone = "emerald" | "blue" | "rose" | "slate";
 
 const dateTimeFormatter = new Intl.DateTimeFormat("ru-RU", {
   day: "2-digit",
@@ -54,28 +59,28 @@ const dateTimeFormatter = new Intl.DateTimeFormat("ru-RU", {
   minute: "2-digit",
 });
 
-function normalizeTBankPayload(
-  payload: unknown,
-): TBankAccessTokenSettings | null {
+function normalizeOAuthStatus(payload: unknown): TBankOAuthStatus | null {
   if (!payload || typeof payload !== "object") {
     return null;
   }
 
-  const candidate = payload as Partial<TBankAccessTokenSettings> & {
-    id?: string | number;
-  };
+  const data = payload as Partial<TBankOAuthStatus>;
 
   return {
-    id: candidate.id === undefined ? "" : String(candidate.id),
-    hasAccessToken: Boolean(candidate.hasAccessToken),
+    connected: Boolean(data.connected),
+    useSandbox: Boolean(data.useSandbox),
+    hasAccessToken: Boolean(data.hasAccessToken),
+    hasRefreshToken: Boolean(data.hasRefreshToken),
+    accessTokenExpired: Boolean(data.accessTokenExpired),
+    connectionSource:
+      typeof data.connectionSource === "string" ? data.connectionSource : null,
     maskedAccessToken:
-      typeof candidate.maskedAccessToken === "string"
-        ? candidate.maskedAccessToken
+      typeof data.maskedAccessToken === "string"
+        ? data.maskedAccessToken
         : null,
-    createdAt:
-      typeof candidate.createdAt === "string" ? candidate.createdAt : null,
-    updatedAt:
-      typeof candidate.updatedAt === "string" ? candidate.updatedAt : null,
+    connectedAt: typeof data.connectedAt === "string" ? data.connectedAt : null,
+    expiresAt: typeof data.expiresAt === "string" ? data.expiresAt : null,
+    updatedAt: typeof data.updatedAt === "string" ? data.updatedAt : null,
   };
 }
 
@@ -119,27 +124,34 @@ function getStatusClasses(tone: StatusTone) {
   return {
     emerald: "border-emerald-200 bg-emerald-50 text-emerald-700",
     blue: "border-blue-200 bg-blue-50 text-blue-700",
+    rose: "border-rose-200 bg-rose-50 text-rose-700",
     slate: "border-slate-200 bg-slate-50 text-slate-600",
   }[tone];
 }
 
 function StatusPill({
   isLoading,
-  hasConnection,
+  isConnected,
+  hasError,
 }: {
   isLoading: boolean;
-  hasConnection: boolean;
+  isConnected: boolean;
+  hasError: boolean;
 }) {
   const tone: StatusTone = isLoading
     ? "blue"
-    : hasConnection
-      ? "emerald"
-      : "slate";
+    : hasError
+      ? "rose"
+      : isConnected
+        ? "emerald"
+        : "slate";
   const label = isLoading
     ? "Проверяем"
-    : hasConnection
-      ? "Подключено"
-      : "Не подключено";
+    : hasError
+      ? "Ошибка подключения"
+      : isConnected
+        ? "Подключено"
+        : "Не подключено";
 
   return (
     <div
@@ -195,53 +207,48 @@ function InfoTile({
 }
 
 export default function ApiBankIntegration() {
-  const [settings, setSettings] = useState<TBankAccessTokenSettings | null>(
-    null,
-  );
-  const [accessToken, setAccessToken] = useState("");
+  const [status, setStatus] = useState<TBankOAuthStatus | null>(null);
+  const [connectionError, setConnectionError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [inlineError, setInlineError] = useState<string | null>(null);
+  const [isConnecting, setIsConnecting] = useState(false);
+  const [isDisconnecting, setIsDisconnecting] = useState(false);
+  const [disconnectDialogOpen, setDisconnectDialogOpen] = useState(false);
+  const handledOAuthReturnRef = useRef(false);
 
-  const hasConnection = Boolean(settings?.hasAccessToken);
-  const isBusy = isLoading || isSaving || isDeleting;
-  const updatedAt = settings?.updatedAt ?? settings?.createdAt ?? null;
+  const isConnected = Boolean(status?.connected);
+  const isBusy = isLoading || isConnecting || isDisconnecting;
+  const hasConnectionError = Boolean(connectionError);
 
-  const loadSettings = useCallback(async () => {
+  const loadStatus = useCallback(async () => {
     setIsLoading(true);
-    setInlineError(null);
 
     try {
-      const response = await fetch("/api/tbank-access-token", {
+      const response = await fetch("/api/tbank-oauth/status", {
         cache: "no-store",
       });
-
-      if (response.status === 204 || response.status === 404) {
-        setSettings(null);
-        return;
-      }
 
       if (!response.ok) {
         throw new Error(
           await readErrorMessage(
             response,
-            "Не удалось получить настройки токена Т-Банка",
+            "Не удалось получить статус подключения Т-Банка",
           ),
         );
       }
 
-      const normalized = normalizeTBankPayload(await response.json());
+      const normalized = normalizeOAuthStatus(await response.json());
+      setStatus(normalized);
 
-      setSettings(normalized);
+      if (normalized?.connected) {
+        setConnectionError(null);
+      }
     } catch (error) {
       const message =
         error instanceof Error
           ? error.message
-          : "Не удалось получить настройки токена Т-Банка";
+          : "Не удалось получить статус подключения Т-Банка";
 
-      setInlineError(message);
+      setConnectionError(message);
       toast.error(message);
     } finally {
       setIsLoading(false);
@@ -249,99 +256,113 @@ export default function ApiBankIntegration() {
   }, []);
 
   useEffect(() => {
-    void loadSettings();
-  }, [loadSettings]);
+    void loadStatus();
+  }, [loadStatus]);
 
-  async function handleSave(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    const trimmedAccessToken = accessToken.trim();
-
-    if (!trimmedAccessToken) {
-      const message = "Введите accessToken, чтобы сохранить изменения.";
-
-      setInlineError(message);
-      toast.warning("Введите токен Т-Банка");
+  useEffect(() => {
+    if (handledOAuthReturnRef.current || typeof window === "undefined") {
       return;
     }
 
-    setIsSaving(true);
-    setInlineError(null);
+    const searchParams = new URLSearchParams(window.location.search);
+    const oauthStatus = searchParams.get("status");
+
+    if (!oauthStatus) {
+      return;
+    }
+
+    handledOAuthReturnRef.current = true;
+
+    if (oauthStatus === "connected") {
+      toast.success("Т-Банк подключен");
+      setConnectionError(null);
+      void loadStatus();
+    }
+
+    if (oauthStatus === "error") {
+      const message =
+        searchParams.get("message") || "Не удалось подключить Т-Банк";
+
+      setConnectionError(message);
+      toast.error("Ошибка подключения Т-Банка", {
+        description: message,
+      });
+      void loadStatus();
+    }
+
+    searchParams.delete("status");
+    searchParams.delete("message");
+
+    const nextSearch = searchParams.toString();
+    const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
+    window.history.replaceState(null, "", nextUrl);
+  }, [loadStatus]);
+
+  async function handleConnect() {
+    setIsConnecting(true);
+    setConnectionError(null);
 
     try {
-      const response = await fetch("/api/tbank-access-token", {
-        method: hasConnection ? "PUT" : "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          accessToken: trimmedAccessToken,
-          useSandbox: false,
-        }),
+      const response = await fetch("/api/tbank-oauth/connect", {
+        cache: "no-store",
       });
 
       if (!response.ok) {
         throw new Error(
           await readErrorMessage(
             response,
-            "Не удалось сохранить токен Т-Банка",
+            "Не удалось начать подключение Т-Банка",
           ),
         );
       }
 
-      setAccessToken("");
-      toast.success(
-        hasConnection ? "Токен Т-Банка обновлен" : "Токен Т-Банка сохранен",
-      );
-      await loadSettings();
+      const payload = (await response.json()) as { authUrl?: unknown };
+      const authUrl =
+        typeof payload.authUrl === "string" ? payload.authUrl : null;
+
+      if (!authUrl) {
+        throw new Error("Backend не вернул ссылку авторизации Т-Банка");
+      }
+
+      window.location.href = authUrl;
     } catch (error) {
       const message =
         error instanceof Error
           ? error.message
-          : "Не удалось сохранить токен Т-Банка";
+          : "Не удалось начать подключение Т-Банка";
 
-      setInlineError(message);
+      setConnectionError(message);
       toast.error(message);
-    } finally {
-      setIsSaving(false);
+      setIsConnecting(false);
     }
   }
 
-  async function handleDelete() {
-    if (!hasConnection) {
-      setAccessToken("");
-      setDeleteDialogOpen(false);
-      return;
-    }
-
-    setIsDeleting(true);
-    setInlineError(null);
+  async function handleDisconnect() {
+    setIsDisconnecting(true);
+    setConnectionError(null);
 
     try {
-      const response = await fetch("/api/tbank-access-token", {
+      const response = await fetch("/api/tbank-oauth/disconnect", {
         method: "DELETE",
       });
 
       if (!response.ok) {
         throw new Error(
-          await readErrorMessage(response, "Не удалось удалить токен Т-Банка"),
+          await readErrorMessage(response, "Не удалось отключить Т-Банк"),
         );
       }
 
-      setAccessToken("");
-      toast.success("Токен Т-Банка удален");
-      setDeleteDialogOpen(false);
-      await loadSettings();
+      setDisconnectDialogOpen(false);
+      toast.success("Т-Банк отключен");
+      await loadStatus();
     } catch (error) {
       const message =
-        error instanceof Error
-          ? error.message
-          : "Не удалось удалить токен Т-Банка";
+        error instanceof Error ? error.message : "Не удалось отключить Т-Банк";
 
-      setInlineError(message);
+      setConnectionError(message);
       toast.error(message);
     } finally {
-      setIsDeleting(false);
+      setIsDisconnecting(false);
     }
   }
 
@@ -357,159 +378,169 @@ export default function ApiBankIntegration() {
 
               <div className="max-w-2xl">
                 <Badge className="rounded-full border-amber-200 bg-amber-50 px-3 py-1 text-[11px] uppercase tracking-[0.22em] text-amber-700">
-                  Прямое подключение
+                  OAuth / T-Business ID
                 </Badge>
                 <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950">
                   Т-Банк
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-slate-600">
-                  Управляйте access token для автоматической загрузки банковских
-                  операций. Полный токен показывается только в поле ввода и
-                  очищается после сохранения.
+                  Подключите Т-Банк через защищенную авторизацию. Access token и
+                  refresh token сохраняются только на backend и не попадают в
+                  браузер.
                 </p>
               </div>
             </div>
 
-            <StatusPill isLoading={isLoading} hasConnection={hasConnection} />
+            <StatusPill
+              isLoading={isLoading}
+              isConnected={isConnected}
+              hasError={hasConnectionError}
+            />
           </div>
         </div>
 
-        <form onSubmit={handleSave}>
-          <div className="grid gap-6 bg-[linear-gradient(180deg,rgba(248,250,252,0.9),rgba(241,245,249,0.64))] p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)]">
-            <div className="rounded-[28px] border border-white/80 bg-white/90 p-5 shadow-[0_18px_45px_-36px_rgba(15,23,42,0.24)]">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <div className="text-base font-semibold text-slate-950">
-                    Настройки токена
-                  </div>
-                  <p className="mt-1 text-sm leading-6 text-slate-600">
-                    Введите новый токен, чтобы подключить или заменить
-                    интеграцию с Т-Банком.
-                  </p>
+        <div className="grid gap-6 bg-[linear-gradient(180deg,rgba(248,250,252,0.9),rgba(241,245,249,0.64))] p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)]">
+          <div className="rounded-[28px] border border-white/80 bg-white/90 p-5 shadow-[0_18px_45px_-36px_rgba(15,23,42,0.24)]">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <div className="text-base font-semibold text-slate-950">
+                  Подключение через T-Business ID
                 </div>
-
-                <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600">
-                  <LockKeyhole className="h-4 w-4 text-blue-600" />
-                  Secret input
-                </div>
+                <p className="mt-1 text-sm leading-6 text-slate-600">
+                  Нажмите кнопку подключения, авторизуйтесь на стороне Т-Банка,
+                  затем вернитесь в FinTandem. Ссылку авторизации формирует
+                  backend.
+                </p>
               </div>
 
-              <div className="mt-5 space-y-5">
-                <div className="space-y-2">
-                  <Label
-                    htmlFor="tbank-access-token"
-                    className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400"
-                  >
-                    AccessToken
-                  </Label>
-                  <Input
-                    id="tbank-access-token"
-                    name="tbank-access-token"
-                    type="password"
-                    value={accessToken}
-                    onChange={(event) => setAccessToken(event.target.value)}
-                    placeholder={
-                      hasConnection
-                        ? "Введите новый токен, чтобы заменить текущий"
-                        : "Введите access token Т-Банка"
-                    }
-                    autoComplete="new-password"
-                    autoCorrect="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    disabled={isBusy}
-                    aria-invalid={Boolean(inlineError)}
-                    className="h-12 rounded-2xl border-slate-200 bg-slate-50/80 px-4 font-mono text-[13px] shadow-none transition focus-visible:border-blue-400 focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-blue-500/10"
-                  />
-                  <p className="text-xs leading-5 text-slate-500">
-                    Полный токен не сохраняется в браузере и не отображается
-                    после успешного сохранения.
-                  </p>
-                </div>
+              <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600">
+                <ShieldCheck className="h-4 w-4 text-blue-600" />
+                Без хранения токенов
+              </div>
+            </div>
 
-                {inlineError ? (
-                  <div className="flex gap-3 rounded-[20px] border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-5 text-rose-700">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                    <span>{inlineError}</span>
-                  </div>
+            <div className="mt-5 space-y-4">
+              {connectionError ? (
+                <div className="flex gap-3 rounded-[20px] border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-5 text-rose-700">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{connectionError}</span>
+                </div>
+              ) : null}
+
+              <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                <Button
+                  type="button"
+                  onClick={handleConnect}
+                  disabled={isBusy}
+                  className="h-11 rounded-2xl px-5"
+                >
+                  {isConnecting ? (
+                    <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <ExternalLink className="mr-2 h-4 w-4" />
+                  )}
+                  Подключить Т-Банк
+                </Button>
+
+                {isConnected ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={isBusy}
+                    onClick={() => setDisconnectDialogOpen(true)}
+                    className="h-11 rounded-2xl border-rose-200 px-5 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                  >
+                    <Unplug className="mr-2 h-4 w-4" />
+                    Отключить
+                  </Button>
                 ) : null}
               </div>
             </div>
-
-            <div className="space-y-4">
-              <InfoTile
-                icon={
-                  hasConnection ? (
-                    <CheckCircle2 className="h-4 w-4" />
-                  ) : (
-                    <XCircle className="h-4 w-4" />
-                  )
-                }
-                label="Состояние"
-                value={hasConnection ? "Токен подключен" : "Токен не добавлен"}
-                loading={isLoading}
-              />
-              <InfoTile
-                icon={<KeyRound className="h-4 w-4" />}
-                label="Текущий токен"
-                value={settings?.maskedAccessToken || "—"}
-                loading={isLoading}
-                monospace
-              />
-              <InfoTile
-                icon={<Clock3 className="h-4 w-4" />}
-                label="Последнее обновление"
-                value={formatDateTime(updatedAt)}
-                loading={isLoading}
-              />
-            </div>
           </div>
 
-          <div className="flex flex-col gap-4 border-t border-slate-200 bg-white px-6 py-5 lg:flex-row lg:items-center lg:justify-between">
-            <div className="text-xs leading-5 text-slate-500">
-              После успешной операции настройки обновляются повторным
-              GET-запросом.
-            </div>
-
-            <div className="flex flex-wrap gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={!hasConnection || isBusy}
-                onClick={() => setDeleteDialogOpen(true)}
-                className="h-11 rounded-2xl border-rose-200 px-5 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Удалить токен
-              </Button>
-
-              <Button
-                type="submit"
-                disabled={isBusy}
-                className="h-11 rounded-2xl px-5"
-              >
-                {isSaving ? (
-                  <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+          <div className="space-y-4">
+            <InfoTile
+              icon={
+                isConnected ? (
+                  <CheckCircle2 className="h-4 w-4" />
                 ) : (
-                  <KeyRound className="mr-2 h-4 w-4" />
-                )}
-                Сохранить
-              </Button>
-            </div>
+                  <XCircle className="h-4 w-4" />
+                )
+              }
+              label="Статус"
+              value={
+                hasConnectionError
+                  ? "Ошибка подключения"
+                  : isConnected
+                    ? "Подключено"
+                    : "Не подключено"
+              }
+              loading={isLoading}
+            />
+            <InfoTile
+              icon={<Link2 className="h-4 w-4" />}
+              label="Источник"
+              value={status?.connectionSource || "—"}
+              loading={isLoading}
+            />
+            <InfoTile
+              icon={<KeyRound className="h-4 w-4" />}
+              label="Токен"
+              value={status?.maskedAccessToken || "Хранится на backend"}
+              loading={isLoading}
+              monospace={Boolean(status?.maskedAccessToken)}
+            />
+            <InfoTile
+              icon={<Clock3 className="h-4 w-4" />}
+              label="Подключено"
+              value={formatDateTime(status?.connectedAt)}
+              loading={isLoading}
+            />
+            <InfoTile
+              icon={<Clock3 className="h-4 w-4" />}
+              label="Истекает"
+              value={formatDateTime(status?.expiresAt)}
+              loading={isLoading}
+            />
           </div>
-        </form>
+        </div>
+
+        <div className="flex flex-col gap-4 border-t border-slate-200 bg-white px-6 py-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="text-xs leading-5 text-slate-500">
+            Журнал операций продолжает загружаться через SyncAndGetDate.
+            Отдельную синхронизацию выписок на фронте запускать не нужно.
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={loadStatus}
+            disabled={isBusy}
+            className="h-11 rounded-2xl border-slate-200 px-5 text-slate-600"
+          >
+            {isLoading ? (
+              <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <RefreshCw className="mr-2 h-4 w-4" />
+            )}
+            Обновить статус
+          </Button>
+        </div>
       </Card>
 
-      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+      <Dialog
+        open={disconnectDialogOpen}
+        onOpenChange={setDisconnectDialogOpen}
+      >
         <DialogContent className="rounded-[24px] border-slate-200 bg-white p-0 shadow-[0_30px_90px_-50px_rgba(15,23,42,0.45)] sm:max-w-md">
           <div className="border-b border-slate-200 px-6 py-5">
             <DialogHeader>
               <DialogTitle className="text-xl text-slate-950">
-                Удалить токен Т-Банка?
+                Отключить Т-Банк?
               </DialogTitle>
               <DialogDescription className="pt-2 leading-6 text-slate-600">
-                Интеграция перестанет получать данные по прямому подключению,
-                пока вы не добавите новый accessToken.
+                Доступ через OAuth будет отозван для FinTandem. Повторное
+                подключение можно будет выполнить этой же кнопкой.
               </DialogDescription>
             </DialogHeader>
           </div>
@@ -519,7 +550,7 @@ export default function ApiBankIntegration() {
               <Button
                 type="button"
                 variant="outline"
-                disabled={isDeleting}
+                disabled={isDisconnecting}
                 className="h-11 rounded-2xl border-slate-200 px-5"
               >
                 Отмена
@@ -528,16 +559,16 @@ export default function ApiBankIntegration() {
             <Button
               type="button"
               variant="destructive"
-              disabled={isDeleting}
-              onClick={handleDelete}
+              disabled={isDisconnecting}
+              onClick={handleDisconnect}
               className="h-11 rounded-2xl px-5"
             >
-              {isDeleting ? (
+              {isDisconnecting ? (
                 <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
               ) : (
-                <Trash2 className="mr-2 h-4 w-4" />
+                <Unplug className="mr-2 h-4 w-4" />
               )}
-              Удалить
+              Отключить
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -24,7 +24,7 @@ export enum PagesPaths {
   "report-settings" = "report-settings",
   "data-monitoring" = "data-monitoring",
   "desktop" = "desktop",
-  "bank-integration" = "bank-integration",
+  "bank-integration" = "integrations/tbank",
   "automation-rules" = "automation-rules",
   "platform-details" = "platform-details",
   "payment-calendar" = "payment-calendar",
