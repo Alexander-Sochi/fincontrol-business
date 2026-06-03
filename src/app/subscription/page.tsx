@@ -391,28 +391,28 @@ function SubscriptionStatusCard({
 
   return (
     <div
-      className={`rounded-[24px] border px-5 py-5 shadow-[0_22px_50px_-42px_rgba(15,23,42,0.24)] ${accentStyles.wrap}`}
+      className={`rounded-[18px] border px-4 py-4 shadow-[0_18px_42px_-36px_rgba(15,23,42,0.24)] lg:px-5 ${accentStyles.wrap}`}
     >
       <div className="flex items-center gap-3">
         <div
-          className={`flex h-10 w-10 items-center justify-center rounded-[14px] ${accentStyles.icon}`}
+          className={`flex h-9 w-9 items-center justify-center rounded-xl ${accentStyles.icon}`}
         >
           {icon}
         </div>
         <div className="text-sm font-semibold text-slate-950">{title}</div>
       </div>
 
-      <div className="mt-4 text-xl font-semibold tracking-tight text-slate-950">
-        {value}
-      </div>
-      <p className="mt-2 text-sm leading-6 text-slate-600">{description}</p>
+      <div className="mt-3 text-lg font-semibold text-slate-950">{value}</div>
+      <p className="mt-1.5 text-xs leading-5 text-slate-600 lg:text-sm">
+        {description}
+      </p>
     </div>
   );
 }
 
 function TariffCardSkeleton() {
   return (
-    <div className="flex min-h-[700px] w-full max-w-[380px] flex-col rounded-[30px] border border-slate-200 bg-white p-7 shadow-[0_22px_50px_-42px_rgba(15,23,42,0.28)]">
+    <div className="flex min-h-[560px] w-full min-w-0 flex-col rounded-[24px] border border-slate-200 bg-white p-5 shadow-[0_18px_44px_-38px_rgba(15,23,42,0.28)] lg:min-h-[620px] xl:p-6">
       <div className="flex items-start justify-between gap-4">
         <div className="space-y-3">
           <Skeleton className="h-5 w-24" />
@@ -423,27 +423,27 @@ function TariffCardSkeleton() {
         <Skeleton className="h-11 w-11 rounded-[16px]" />
       </div>
 
-      <div className="mt-7">
-        <Skeleton className="h-11 w-40" />
+      <div className="mt-4">
+        <Skeleton className="h-9 w-36" />
         <Skeleton className="mt-2 h-4 w-28" />
       </div>
 
-      <div className="mt-6 space-y-2">
+      <div className="mt-4 grid gap-2 md:grid-cols-2">
         {Array.from({ length: 4 }).map((_, index) => (
-          <Skeleton key={index} className="h-[74px] rounded-[20px]" />
+          <Skeleton key={index} className="h-[66px] rounded-[18px]" />
         ))}
       </div>
 
-      <div className="mt-7 space-y-3">
+      <div className="mt-4 grid gap-2 md:grid-cols-2">
         {Array.from({ length: 4 }).map((_, index) => (
           <div key={index} className="flex items-start gap-3">
-            <Skeleton className="mt-0.5 h-5 w-5 rounded-full" />
+            <Skeleton className="mt-0.5 h-4 w-4 rounded-full" />
             <Skeleton className="h-4 w-full" />
           </div>
         ))}
       </div>
 
-      <Skeleton className="mt-auto h-11 rounded-xl" />
+      <Skeleton className="mt-auto h-10 rounded-xl" />
     </div>
   );
 }
@@ -518,19 +518,19 @@ function TariffCard({
 
   return (
     <article
-      className={`flex min-h-[700px] w-full max-w-[380px] flex-col overflow-hidden rounded-[30px] border bg-white ${accentStyles.featuredWrap}`}
+      className={`flex w-full min-w-0 flex-col overflow-hidden rounded-[24px] border bg-white lg:min-h-[620px] 2xl:min-h-[660px] ${accentStyles.featuredWrap}`}
     >
       {presentation.featured ? (
-        <div className="bg-[linear-gradient(90deg,#2563eb_0%,#3b82f6_60%,#60a5fa_100%)] px-5 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.22em] text-white">
+        <div className="bg-[linear-gradient(90deg,#2563eb_0%,#3b82f6_60%,#60a5fa_100%)] px-4 py-1.5 text-center text-[10px] font-semibold uppercase tracking-[0.18em] text-white">
           Лучшее предложение
         </div>
       ) : (
-        <div className="h-[38px]" />
+        <div className="h-[29px]" />
       )}
 
-      <div className="flex h-full flex-col px-6 pb-6 pt-5 sm:px-7 sm:pb-7">
-        <div className="flex items-start justify-between gap-4 sm:min-h-[216px]">
-          <div>
+      <div className="flex h-full flex-col px-4 pb-4 pt-4 sm:px-5 sm:pb-5 2xl:px-6 2xl:pb-6">
+        <div className="flex items-start justify-between gap-3 lg:min-h-[112px] 2xl:min-h-[126px]">
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <Badge
                 className={`rounded-full px-3 py-1 text-[11px] ${accentStyles.badge}`}
@@ -551,26 +551,26 @@ function TariffCard({
               ) : null}
             </div>
 
-            <h2 className="mt-3 text-[1.8rem] font-semibold tracking-tight text-slate-950">
+            <h2 className="mt-2 text-[1.45rem] font-semibold text-slate-950 2xl:text-[1.6rem]">
               {plan.name}
             </h2>
-            <p className="mt-3 max-w-[290px] text-[14px] leading-6 text-slate-600">
+            <p className="mt-2 max-w-none text-[13px] leading-5 text-slate-600 2xl:text-sm 2xl:leading-6">
               {presentation.description}
             </p>
           </div>
 
           <div
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] ${accentStyles.icon}`}
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] ${accentStyles.icon}`}
           >
             {presentation.icon}
           </div>
         </div>
 
-        <div className="mt-7 sm:min-h-[86px]">
-          <div className="text-[2.65rem] font-semibold leading-none tracking-[-0.04em] text-slate-950">
+        <div className="mt-3 lg:min-h-[54px]">
+          <div className="text-[1.85rem] font-semibold leading-none tracking-normal text-slate-950 2xl:text-[2rem]">
             {formatCurrency(selectedMonthlyPrice)}
           </div>
-          <div className="mt-2 text-sm text-slate-500">
+          <div className="mt-1.5 text-xs text-slate-500 2xl:text-sm">
             {isFreePlan
               ? "без оплаты"
               : selectedPeriod
@@ -581,13 +581,13 @@ function TariffCard({
 
         {monthlySavings > 0 && selectedPeriod ? (
           <div
-            className={`mt-5 rounded-[22px] border px-4 py-4 ${accentStyles.panel}`}
+            className={`mt-3 rounded-[18px] border px-3 py-2.5 ${accentStyles.panel}`}
           >
-            <div className="flex items-center gap-2 text-sm font-semibold text-slate-950">
+            <div className="flex items-center gap-2 text-xs font-semibold text-slate-950 2xl:text-sm">
               <TrendingDown className="h-4 w-4" />
               Чем дольше срок, тем дешевле месяц
             </div>
-            <div className="mt-2 text-sm leading-6 text-slate-600">
+            <div className="mt-1.5 text-xs leading-5 text-slate-600 2xl:text-sm 2xl:leading-6">
               При оплате на {formatMonthsLabel(selectedPeriod.months)} стоимость
               месяца ниже на{" "}
               <span className="font-semibold text-slate-900">
@@ -598,12 +598,12 @@ function TariffCard({
           </div>
         ) : null}
 
-        <div className="mt-6">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+        <div className="mt-3">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
             Выберите срок оплаты
           </div>
 
-          <div className="mt-3 space-y-2">
+          <div className="mt-2 grid gap-2 md:grid-cols-2">
             {plan.periods.map((period) => {
               const isSelected = selectedPeriod?.months === period.months;
               const isBestDeal =
@@ -615,13 +615,13 @@ function TariffCard({
                 <button
                   key={period.months}
                   type="button"
-                  className={`w-full rounded-[22px] border px-4 py-4 text-left transition ${
+                  className={`min-h-[58px] w-full rounded-[18px] border px-3 py-2.5 text-left transition ${
                     isSelected ? accentStyles.periodActive : accentStyles.period
                   }`}
                   onClick={() => onSelectMonths(plan.planCode, period.months)}
                 >
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
+                  <div className="grid h-full grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1">
+                    <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-semibold">
                           {formatMonthsLabel(period.months)}
@@ -629,7 +629,7 @@ function TariffCard({
 
                         {isBestDeal ? (
                           <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                            className={`rounded-full px-2 py-0.5 text-[9px] font-semibold 2xl:text-[10px] ${
                               isSelected
                                 ? "bg-white/15 text-white"
                                 : accentStyles.support
@@ -641,7 +641,7 @@ function TariffCard({
                       </div>
 
                       <div
-                        className={`mt-1 text-xs ${
+                        className={`mt-1 whitespace-nowrap text-[11px] leading-4 ${
                           isSelected ? "text-white/80" : "text-slate-500"
                         }`}
                       >
@@ -649,13 +649,13 @@ function TariffCard({
                       </div>
                     </div>
 
-                    <div className="text-right">
-                      <div className="text-sm font-semibold">
+                    <div className="shrink-0 text-right">
+                      <div className="whitespace-nowrap text-[13px] font-semibold leading-4">
                         {formatCurrency(period.totalAmount)}
                       </div>
                       {period.discountAmount > 0 ? (
                         <div
-                          className={`mt-1 text-xs ${
+                          className={`mt-1 whitespace-nowrap text-[11px] leading-4 ${
                             isSelected ? "text-white/80" : "text-emerald-600"
                           }`}
                         >
@@ -671,11 +671,11 @@ function TariffCard({
         </div>
 
         {selectedPeriod ? (
-          <div className="mt-6 rounded-[22px] border border-slate-200 bg-slate-50/80 px-4 py-4">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+          <div className="mt-3 rounded-[18px] border border-slate-200 bg-slate-50/80 px-3 py-2.5">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
               После оплаты
             </div>
-            <div className="mt-2 text-sm leading-6 text-slate-700">
+            <div className="mt-1 text-xs leading-5 text-slate-700 2xl:text-sm 2xl:leading-6">
               Лицензия будет активна до{" "}
               <span className="font-semibold text-slate-950">
                 {getProjectedLicenseEndDate(licenseStop, selectedPeriod.months)}
@@ -685,29 +685,29 @@ function TariffCard({
           </div>
         ) : null}
 
-        <div className="mt-7 space-y-3">
+        <div className="mt-3 grid gap-2 md:grid-cols-2">
           {presentation.features.map((feature) => (
-            <div key={feature} className="flex items-start gap-3">
+            <div key={feature} className="flex items-start gap-2">
               <div
-                className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
+                className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${
                   presentation.featured
                     ? "bg-blue-50 text-blue-700"
                     : "bg-emerald-50 text-emerald-600"
                 }`}
               >
-                <Check className="h-3.5 w-3.5" />
+                <Check className="h-3 w-3" />
               </div>
-              <span className="text-[14px] leading-6 text-slate-700">
+              <span className="text-xs leading-5 text-slate-700 2xl:text-[13px]">
                 {feature}
               </span>
             </div>
           ))}
         </div>
 
-        <div className="mt-auto border-t border-slate-200 pt-6">
+        <div className="mt-auto border-t border-slate-200 pt-3">
           <Button
             type="button"
-            className={`h-11 w-full rounded-xl px-5 text-sm ${accentStyles.button}`}
+            className={`h-10 w-full rounded-xl px-5 text-sm ${accentStyles.button}`}
             disabled={!selectedPeriod || isPendingCheckout || isFreePlan}
             onClick={() => onCheckout(plan)}
           >
@@ -915,7 +915,7 @@ export default function SubscriptionPage() {
 
   return (
     <div className="min-h-screen w-full bg-[linear-gradient(180deg,#f8fbff_0%,#eef6ff_24%,#ffffff_100%)]">
-      <div className="w-full px-4 pt-6 sm:px-6 lg:px-8">
+      <div className="w-full px-4 pt-4 sm:px-5 lg:px-6 2xl:px-8">
         <div className="flex w-full items-center justify-start">
           <Button
             asChild
@@ -930,7 +930,7 @@ export default function SubscriptionPage() {
         </div>
       </div>
 
-      <div className="w-full px-4 pt-6 sm:px-6 lg:px-8">
+      <div className="w-full px-4 pt-4 sm:px-5 lg:px-6 2xl:px-8">
         <ReportHero
           eyebrow="Подписка"
           title="Выберите тариф и срок оплаты"
@@ -956,9 +956,9 @@ export default function SubscriptionPage() {
         />
       </div>
 
-      <section className="w-full px-4 pb-16 pt-10 sm:px-6 lg:px-8">
-        <div className="w-full rounded-[34px] border border-slate-200/80 bg-[radial-gradient(circle_at_top,_rgba(59,130,246,0.06),_transparent_28%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.96))] p-4 shadow-[0_30px_80px_-56px_rgba(15,23,42,0.28)] sm:p-6 lg:p-8">
-          <div className="grid w-full gap-4 xl:grid-cols-3">
+      <section className="w-full px-4 pb-8 pt-5 sm:px-5 lg:px-6 2xl:px-8">
+        <div className="w-full">
+          <div className="grid w-full gap-3 min-[1180px]:grid-cols-3">
             <SubscriptionStatusCard
               title="Текущий тариф"
               value={currentPlan}
@@ -982,7 +982,7 @@ export default function SubscriptionPage() {
           </div>
 
           {plansError ? (
-            <div className="mt-8 flex flex-col gap-3 rounded-[26px] border border-amber-200 bg-amber-50/80 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mt-5 flex flex-col gap-3 rounded-[18px] border border-amber-200 bg-amber-50/80 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="max-w-[860px] text-sm leading-6 text-amber-900">
                 {isUsingFallbackPlans
                   ? `${plansError} Сейчас показаны резервные тарифы.`
@@ -1000,9 +1000,9 @@ export default function SubscriptionPage() {
             </div>
           ) : null}
 
-          <div className="mt-8 flex flex-wrap justify-center gap-6 xl:gap-7">
+          <div className="mt-5 grid w-full grid-cols-1 gap-4 min-[1180px]:grid-cols-2 2xl:gap-5">
             {isLoadingPlans
-              ? Array.from({ length: 3 }).map((_, index) => (
+              ? Array.from({ length: 2 }).map((_, index) => (
                   <TariffCardSkeleton key={index} />
                 ))
               : orderedPlans.map((plan) => (
