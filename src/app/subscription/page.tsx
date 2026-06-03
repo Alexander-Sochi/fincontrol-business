@@ -1,9 +1,5 @@
 "use client";
 
-import {
-  ReportHero,
-  ReportPill,
-} from "@/components/Reports/FintechReportChrome";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,7 +8,7 @@ import {
   fetchSubscriptionPlans,
   getApiErrorMessage,
 } from "@/lib/subscription";
-import { formatCurrency } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 import { useStore } from "@/store/store";
 import type {
   SubscriptionPlan,
@@ -20,11 +16,13 @@ import type {
 } from "@/types/subscription";
 import {
   ArrowLeft,
+  ArrowRight,
   CalendarClock,
   Check,
   CreditCard,
   LayoutDashboard,
   LoaderCircle,
+  RefreshCw,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
@@ -372,38 +370,55 @@ function SubscriptionStatusCard({
 }: StatusCard) {
   const accentStyles = {
     default: {
-      wrap: "border-slate-200 bg-white/96",
+      wrap: "border-slate-200 bg-white",
       icon: "bg-slate-100 text-slate-700",
+      line: "bg-slate-300",
     },
     amber: {
-      wrap: "border-amber-200 bg-amber-50/80",
+      wrap: "border-amber-200 bg-[linear-gradient(180deg,#fffbeb_0%,#ffffff_100%)]",
       icon: "bg-amber-100 text-amber-700",
+      line: "bg-amber-400",
     },
     blue: {
-      wrap: "border-blue-200 bg-[linear-gradient(180deg,rgba(239,246,255,0.98),rgba(255,255,255,0.98))]",
+      wrap: "border-blue-200 bg-[linear-gradient(180deg,#eff6ff_0%,#ffffff_100%)]",
       icon: "bg-blue-100 text-blue-700",
+      line: "bg-blue-500",
     },
     emerald: {
-      wrap: "border-emerald-200 bg-emerald-50/80",
+      wrap: "border-emerald-200 bg-[linear-gradient(180deg,#ecfdf5_0%,#ffffff_100%)]",
       icon: "bg-emerald-100 text-emerald-700",
+      line: "bg-emerald-500",
     },
   }[accent];
 
   return (
     <div
-      className={`rounded-[18px] border px-4 py-4 shadow-[0_18px_42px_-36px_rgba(15,23,42,0.24)] lg:px-5 ${accentStyles.wrap}`}
+      className={cn(
+        "relative overflow-hidden rounded-[22px] border px-4 py-4 shadow-[0_24px_64px_-48px_rgba(15,23,42,0.42)] lg:px-5",
+        accentStyles.wrap,
+      )}
     >
-      <div className="flex items-center gap-3">
+      <div className={cn("absolute inset-x-0 top-0 h-1", accentStyles.line)} />
+
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+            {title}
+          </div>
+          <div className="mt-2 break-words text-xl font-semibold tracking-tight text-slate-950">
+            {value}
+          </div>
+        </div>
         <div
-          className={`flex h-9 w-9 items-center justify-center rounded-xl ${accentStyles.icon}`}
+          className={cn(
+            "flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px]",
+            accentStyles.icon,
+          )}
         >
           {icon}
         </div>
-        <div className="text-sm font-semibold text-slate-950">{title}</div>
       </div>
-
-      <div className="mt-3 text-lg font-semibold text-slate-950">{value}</div>
-      <p className="mt-1.5 text-xs leading-5 text-slate-600 lg:text-sm">
+      <p className="mt-3 text-xs leading-5 text-slate-600 lg:text-[13px]">
         {description}
       </p>
     </div>
@@ -412,38 +427,47 @@ function SubscriptionStatusCard({
 
 function TariffCardSkeleton() {
   return (
-    <div className="flex min-h-[560px] w-full min-w-0 flex-col rounded-[24px] border border-slate-200 bg-white p-5 shadow-[0_18px_44px_-38px_rgba(15,23,42,0.28)] lg:min-h-[620px] xl:p-6">
-      <div className="flex items-start justify-between gap-4">
-        <div className="space-y-3">
-          <Skeleton className="h-5 w-24" />
-          <Skeleton className="h-9 w-36" />
-          <Skeleton className="h-4 w-56" />
-          <Skeleton className="h-4 w-48" />
-        </div>
-        <Skeleton className="h-11 w-11 rounded-[16px]" />
-      </div>
-
-      <div className="mt-4">
-        <Skeleton className="h-9 w-36" />
-        <Skeleton className="mt-2 h-4 w-28" />
-      </div>
-
-      <div className="mt-4 grid gap-2 md:grid-cols-2">
-        {Array.from({ length: 4 }).map((_, index) => (
-          <Skeleton key={index} className="h-[66px] rounded-[18px]" />
-        ))}
-      </div>
-
-      <div className="mt-4 grid gap-2 md:grid-cols-2">
-        {Array.from({ length: 4 }).map((_, index) => (
-          <div key={index} className="flex items-start gap-3">
-            <Skeleton className="mt-0.5 h-4 w-4 rounded-full" />
-            <Skeleton className="h-4 w-full" />
+    <div className="flex min-h-[620px] w-full min-w-0 flex-col overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_28px_80px_-56px_rgba(15,23,42,0.36)]">
+      <Skeleton className="h-1.5 w-full rounded-none" />
+      <div className="flex h-full flex-col p-5 2xl:p-6">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0 space-y-3">
+            <Skeleton className="h-5 w-24" />
+            <Skeleton className="h-8 w-40" />
+            <Skeleton className="h-4 w-56" />
+            <Skeleton className="h-4 w-48" />
           </div>
-        ))}
-      </div>
+          <Skeleton className="h-12 w-12 rounded-[18px]" />
+        </div>
 
-      <Skeleton className="mt-auto h-10 rounded-xl" />
+        <div className="mt-5 rounded-[22px] border border-slate-100 bg-slate-50/80 p-4">
+          <Skeleton className="h-8 w-36" />
+          <Skeleton className="mt-2 h-4 w-32" />
+        </div>
+
+        <div className="mt-4 grid gap-2 md:grid-cols-2">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <Skeleton key={index} className="h-[86px] rounded-[20px]" />
+          ))}
+        </div>
+
+        <div className="mt-4 grid gap-2 sm:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <Skeleton key={index} className="h-[70px] rounded-[18px]" />
+          ))}
+        </div>
+
+        <div className="mt-4 grid gap-2 md:grid-cols-2">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <div key={index} className="flex items-start gap-2">
+              <Skeleton className="mt-0.5 h-4 w-4 rounded-full" />
+              <Skeleton className="h-4 w-full" />
+            </div>
+          ))}
+        </div>
+
+        <Skeleton className="mt-auto h-11 rounded-2xl" />
+      </div>
     </div>
   );
 }
@@ -479,57 +503,80 @@ function TariffCard({
   const accentStyles = {
     slate: {
       badge: "border-slate-200 bg-slate-100 text-slate-700",
-      icon: "bg-slate-900 text-white",
-      period: "border-slate-200 hover:border-slate-300 hover:bg-slate-50/80",
+      icon: "bg-slate-950 text-white",
+      card: "border-slate-200 shadow-[0_28px_80px_-56px_rgba(15,23,42,0.42)]",
+      header: "from-slate-50 via-white to-white",
+      rail: "from-slate-900 via-slate-600 to-slate-300",
+      pricePanel: "border-slate-200 bg-slate-50/80",
+      period: "border-slate-200 hover:border-slate-300 hover:bg-slate-50/90",
       periodActive:
-        "border-slate-900 bg-slate-900 text-white shadow-[0_24px_40px_-28px_rgba(15,23,42,0.45)]",
-      featuredWrap:
-        "border-slate-200 shadow-[0_22px_50px_-42px_rgba(15,23,42,0.28)]",
-      panel: "border-slate-200 bg-slate-50/80",
-      button: "bg-slate-900 text-white hover:bg-slate-800",
+        "border-slate-950 bg-slate-950 text-white shadow-[0_24px_44px_-30px_rgba(15,23,42,0.7)]",
+      summary: "border-slate-200 bg-slate-50/90",
+      button: "bg-slate-950 text-white hover:bg-slate-800",
       support: "bg-slate-100 text-slate-700",
+      dot: "bg-slate-500",
     },
     emerald: {
       badge: "border-emerald-200 bg-emerald-50 text-emerald-700",
       icon: "bg-emerald-100 text-emerald-700",
+      card: "border-emerald-200 shadow-[0_30px_84px_-58px_rgba(16,185,129,0.48)]",
+      header: "from-emerald-50 via-white to-white",
+      rail: "from-emerald-500 via-teal-400 to-blue-400",
+      pricePanel: "border-emerald-100 bg-emerald-50/70",
       period:
-        "border-emerald-100 hover:border-emerald-300 hover:bg-emerald-50/70",
+        "border-emerald-100 hover:border-emerald-300 hover:bg-emerald-50/80",
       periodActive:
-        "border-emerald-500 bg-emerald-500 text-white shadow-[0_24px_40px_-28px_rgba(16,185,129,0.45)]",
-      featuredWrap:
-        "border-emerald-200 shadow-[0_26px_60px_-44px_rgba(16,185,129,0.28)]",
-      panel: "border-emerald-100 bg-emerald-50/70",
+        "border-emerald-500 bg-[linear-gradient(135deg,#10b981_0%,#14b8a6_100%)] text-white shadow-[0_24px_44px_-30px_rgba(16,185,129,0.78)]",
+      summary: "border-emerald-100 bg-emerald-50/80",
       button: "bg-emerald-600 text-white hover:bg-emerald-700",
       support: "bg-emerald-100 text-emerald-700",
+      dot: "bg-emerald-500",
     },
     blue: {
       badge: "border-blue-200 bg-blue-50 text-blue-700",
       icon: "bg-blue-100 text-blue-700",
-      period: "border-blue-100 hover:border-blue-300 hover:bg-blue-50/70",
+      card: "border-blue-300 shadow-[0_34px_90px_-58px_rgba(37,99,235,0.5)]",
+      header: "from-blue-50 via-white to-white",
+      rail: "from-blue-600 via-sky-400 to-emerald-400",
+      pricePanel: "border-blue-100 bg-blue-50/70",
+      period: "border-blue-100 hover:border-blue-300 hover:bg-blue-50/80",
       periodActive:
-        "border-blue-600 bg-blue-600 text-white shadow-[0_24px_40px_-28px_rgba(37,99,235,0.5)]",
-      featuredWrap:
-        "border-blue-300 shadow-[0_32px_70px_-44px_rgba(59,130,246,0.32)]",
-      panel: "border-blue-100 bg-blue-50/70",
+        "border-blue-600 bg-[linear-gradient(135deg,#2563eb_0%,#3b82f6_100%)] text-white shadow-[0_24px_44px_-30px_rgba(37,99,235,0.78)]",
+      summary: "border-blue-100 bg-blue-50/80",
       button: "bg-blue-600 text-white hover:bg-blue-700",
       support: "bg-blue-100 text-blue-700",
+      dot: "bg-blue-500",
     },
   }[presentation.accent];
 
   return (
     <article
-      className={`flex w-full min-w-0 flex-col overflow-hidden rounded-[24px] border bg-white lg:min-h-[620px] 2xl:min-h-[660px] ${accentStyles.featuredWrap}`}
-    >
-      {presentation.featured ? (
-        <div className="bg-[linear-gradient(90deg,#2563eb_0%,#3b82f6_60%,#60a5fa_100%)] px-4 py-1.5 text-center text-[10px] font-semibold uppercase tracking-[0.18em] text-white">
-          Лучшее предложение
-        </div>
-      ) : (
-        <div className="h-[29px]" />
+      className={cn(
+        "group relative flex w-full min-w-0 flex-col overflow-hidden rounded-[28px] border bg-white transition duration-300 hover:-translate-y-0.5",
+        accentStyles.card,
       )}
+    >
+      <div
+        className={cn(
+          "h-1.5 w-full bg-[linear-gradient(90deg,var(--tw-gradient-stops))]",
+          accentStyles.rail,
+        )}
+      />
 
-      <div className="flex h-full flex-col px-4 pb-4 pt-4 sm:px-5 sm:pb-5 2xl:px-6 2xl:pb-6">
-        <div className="flex items-start justify-between gap-3 lg:min-h-[112px] 2xl:min-h-[126px]">
+      {presentation.featured ? (
+        <div className="absolute right-5 top-5 z-10 inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/95 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-700 shadow-[0_18px_40px_-30px_rgba(37,99,235,0.55)] backdrop-blur">
+          <Sparkles className="h-3.5 w-3.5" />
+          Лучший выбор
+        </div>
+      ) : null}
+
+      <div
+        className={cn(
+          "border-b border-slate-200 bg-[linear-gradient(180deg,var(--tw-gradient-stops))] px-4 py-4 2xl:px-5",
+          accentStyles.header,
+        )}
+      >
+        <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <Badge
@@ -551,56 +598,94 @@ function TariffCard({
               ) : null}
             </div>
 
-            <h2 className="mt-2 text-[1.45rem] font-semibold text-slate-950 2xl:text-[1.6rem]">
+            <h2 className="mt-2 text-[1.45rem] font-semibold tracking-tight text-slate-950 2xl:text-[1.65rem]">
               {plan.name}
             </h2>
-            <p className="mt-2 max-w-none text-[13px] leading-5 text-slate-600 2xl:text-sm 2xl:leading-6">
+            <p className="mt-1.5 max-w-[620px] text-[13px] leading-5 text-slate-600 2xl:text-sm">
               {presentation.description}
             </p>
           </div>
 
           <div
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] ${accentStyles.icon}`}
+            className={cn(
+              "flex h-10 w-10 shrink-0 items-center justify-center rounded-[16px] shadow-[0_18px_38px_-28px_rgba(15,23,42,0.55)]",
+              accentStyles.icon,
+            )}
           >
             {presentation.icon}
           </div>
         </div>
+      </div>
 
-        <div className="mt-3 lg:min-h-[54px]">
-          <div className="text-[1.85rem] font-semibold leading-none tracking-normal text-slate-950 2xl:text-[2rem]">
-            {formatCurrency(selectedMonthlyPrice)}
+      <div className="flex h-full flex-col p-4 2xl:p-5">
+        <div
+          className={cn("rounded-[22px] border p-3", accentStyles.pricePanel)}
+        >
+          <div className="flex flex-col gap-4 min-[720px]:flex-row min-[720px]:items-end min-[720px]:justify-between">
+            <div>
+              <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                Стоимость месяца
+              </div>
+              <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <span className="text-[1.8rem] font-semibold leading-none tracking-tight text-slate-950 2xl:text-[2rem]">
+                  {formatCurrency(selectedMonthlyPrice)}
+                </span>
+                <span className="text-xs font-medium text-slate-500">
+                  / мес
+                </span>
+              </div>
+            </div>
+
+            <div className="min-w-[150px] rounded-[16px] border border-white/80 bg-white/75 px-3 py-2 text-left shadow-sm min-[720px]:text-right">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+                К оплате
+              </div>
+              <div className="mt-1 text-sm font-semibold text-slate-950">
+                {isFreePlan
+                  ? "без оплаты"
+                  : selectedPeriod
+                    ? formatCurrency(selectedPeriod.totalAmount)
+                    : "в месяц"}
+              </div>
+            </div>
           </div>
-          <div className="mt-1.5 text-xs text-slate-500 2xl:text-sm">
-            {isFreePlan
-              ? "без оплаты"
-              : selectedPeriod
-                ? `${formatMonthsLabel(selectedPeriod.months)} · ${formatCurrency(selectedPeriod.totalAmount)}`
-                : "в месяц"}
-          </div>
+
+          {monthlySavings > 0 && selectedPeriod ? (
+            <div className="mt-3 flex items-start gap-2 rounded-[16px] border border-white/70 bg-white/70 px-3 py-2">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-600 shadow-sm">
+                <TrendingDown className="h-4 w-4" />
+              </div>
+              <div>
+                <div className="text-xs font-semibold text-slate-950">
+                  Чем дольше срок, тем дешевле месяц
+                </div>
+                <div className="mt-0.5 text-xs leading-5 text-slate-600 2xl:text-sm">
+                  При оплате на {formatMonthsLabel(selectedPeriod.months)} месяц
+                  дешевле на{" "}
+                  <span className="font-semibold text-slate-950">
+                    {formatCurrency(monthlySavings)}
+                  </span>
+                  .
+                </div>
+              </div>
+            </div>
+          ) : null}
         </div>
 
-        {monthlySavings > 0 && selectedPeriod ? (
-          <div
-            className={`mt-3 rounded-[18px] border px-3 py-2.5 ${accentStyles.panel}`}
-          >
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-950 2xl:text-sm">
-              <TrendingDown className="h-4 w-4" />
-              Чем дольше срок, тем дешевле месяц
+        <div className="mt-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                Матрица оплаты
+              </div>
+              <div className="mt-0.5 text-xs text-slate-500">
+                Выберите срок, итог и экономия пересчитаются сразу
+              </div>
             </div>
-            <div className="mt-1.5 text-xs leading-5 text-slate-600 2xl:text-sm 2xl:leading-6">
-              При оплате на {formatMonthsLabel(selectedPeriod.months)} стоимость
-              месяца ниже на{" "}
-              <span className="font-semibold text-slate-900">
-                {formatCurrency(monthlySavings)}
-              </span>
-              .
+            <div className="hidden items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-medium text-slate-500 sm:flex">
+              <span className={cn("h-2 w-2 rounded-full", accentStyles.dot)} />
+              Online checkout
             </div>
-          </div>
-        ) : null}
-
-        <div className="mt-3">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-            Выберите срок оплаты
           </div>
 
           <div className="mt-2 grid gap-2 md:grid-cols-2">
@@ -610,17 +695,26 @@ function TariffCard({
                 bestPeriod?.months === period.months &&
                 period.discountAmount > 0;
               const periodMonthlyPrice = getPeriodMonthlyPrice(period);
+              const periodScale = bestPeriod
+                ? Math.max(
+                    22,
+                    Math.min(100, (period.months / bestPeriod.months) * 100),
+                  )
+                : 100;
 
               return (
                 <button
                   key={period.months}
                   type="button"
-                  className={`min-h-[58px] w-full rounded-[18px] border px-3 py-2.5 text-left transition ${
-                    isSelected ? accentStyles.periodActive : accentStyles.period
-                  }`}
+                  className={cn(
+                    "relative min-h-[72px] w-full overflow-hidden rounded-[18px] border px-3 py-2.5 text-left transition duration-200",
+                    isSelected
+                      ? accentStyles.periodActive
+                      : accentStyles.period,
+                  )}
                   onClick={() => onSelectMonths(plan.planCode, period.months)}
                 >
-                  <div className="grid h-full grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1">
+                  <div className="relative z-10 grid h-full grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-semibold">
@@ -641,7 +735,7 @@ function TariffCard({
                       </div>
 
                       <div
-                        className={`mt-1 whitespace-nowrap text-[11px] leading-4 ${
+                        className={`mt-1.5 whitespace-nowrap text-[11px] leading-4 ${
                           isSelected ? "text-white/80" : "text-slate-500"
                         }`}
                       >
@@ -664,6 +758,21 @@ function TariffCard({
                       ) : null}
                     </div>
                   </div>
+
+                  <div
+                    className={cn(
+                      "absolute inset-x-3 bottom-2.5 h-1 overflow-hidden rounded-full",
+                      isSelected ? "bg-white/20" : "bg-slate-100",
+                    )}
+                  >
+                    <div
+                      className={cn(
+                        "h-full rounded-full",
+                        isSelected ? "bg-white/80" : accentStyles.dot,
+                      )}
+                      style={{ width: `${periodScale}%` }}
+                    />
+                  </div>
                 </button>
               );
             })}
@@ -671,16 +780,37 @@ function TariffCard({
         </div>
 
         {selectedPeriod ? (
-          <div className="mt-3 rounded-[18px] border border-slate-200 bg-slate-50/80 px-3 py-2.5">
-            <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-              После оплаты
+          <div className="mt-3 grid gap-2 sm:grid-cols-3">
+            <div
+              className={cn(
+                "rounded-[16px] border px-3 py-2",
+                accentStyles.summary,
+              )}
+            >
+              <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+                Срок
+              </div>
+              <div className="mt-1.5 text-sm font-semibold text-slate-950">
+                {formatMonthsLabel(selectedPeriod.months)}
+              </div>
             </div>
-            <div className="mt-1 text-xs leading-5 text-slate-700 2xl:text-sm 2xl:leading-6">
-              Лицензия будет активна до{" "}
-              <span className="font-semibold text-slate-950">
+
+            <div className="rounded-[16px] border border-slate-200 bg-slate-50/80 px-3 py-2">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+                Активно до
+              </div>
+              <div className="mt-1.5 text-sm font-semibold text-slate-950">
                 {getProjectedLicenseEndDate(licenseStop, selectedPeriod.months)}
-              </span>
-              .
+              </div>
+            </div>
+
+            <div className="rounded-[16px] border border-emerald-100 bg-emerald-50/80 px-3 py-2">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-700">
+                Экономия
+              </div>
+              <div className="mt-1.5 text-sm font-semibold text-emerald-700">
+                {formatCurrency(selectedPeriod.discountAmount)}
+              </div>
             </div>
           </div>
         ) : null}
@@ -704,10 +834,13 @@ function TariffCard({
           ))}
         </div>
 
-        <div className="mt-auto border-t border-slate-200 pt-3">
+        <div className="mt-auto pt-4">
           <Button
             type="button"
-            className={`h-10 w-full rounded-xl px-5 text-sm ${accentStyles.button}`}
+            className={cn(
+              "h-10 w-full rounded-2xl px-5 text-sm font-semibold shadow-[0_22px_48px_-34px_rgba(15,23,42,0.75)]",
+              accentStyles.button,
+            )}
             disabled={!selectedPeriod || isPendingCheckout || isFreePlan}
             onClick={() => onCheckout(plan)}
           >
@@ -723,7 +856,10 @@ function TariffCard({
                 "Бесплатный тариф"
               )
             ) : (
-              `Оплатить ${formatCurrency(selectedPeriod?.totalAmount ?? 0)}`
+              <>
+                Оплатить {formatCurrency(selectedPeriod?.totalAmount ?? 0)}
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </>
             )}
           </Button>
         </div>
@@ -912,95 +1048,207 @@ export default function SubscriptionPage() {
   const bestOfferDescription = bestOffer
     ? `${bestOffer.plan.name}: ${formatCurrency(getPeriodMonthlyPrice(bestOffer.period))} / мес при оплате на ${formatMonthsLabel(bestOffer.period.months)}`
     : "Гибкая оплата на удобный для вас срок.";
+  const plansCount = orderedPlans.length || fallbackPlans.length;
 
   return (
-    <div className="min-h-screen w-full bg-[linear-gradient(180deg,#f8fbff_0%,#eef6ff_24%,#ffffff_100%)]">
-      <div className="w-full px-4 pt-4 sm:px-5 lg:px-6 2xl:px-8">
-        <div className="flex w-full items-center justify-start">
+    <div className="min-h-screen w-full bg-[linear-gradient(180deg,#f6f9ff_0%,#f8fafc_38%,#ffffff_100%)]">
+      <div className="mx-auto w-full max-w-[var(--app-shell-max-width)] px-4 pb-10 pt-4 sm:px-5 lg:px-6 2xl:px-8">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <Button
             asChild
             variant="outline"
-            className="h-10 rounded-xl border-slate-300 bg-white px-4 text-sm"
+            className="h-10 w-fit rounded-xl border-slate-300 bg-white px-4 text-sm shadow-sm"
           >
             <Link href="/settings/profile">
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Назад в профиль
+              <ArrowLeft className="mr-2 h-4 w-4" />В профиль
             </Link>
           </Button>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-sm">
+              <CreditCard className="h-4 w-4 text-blue-600" />
+              <span className="min-w-0 truncate">
+                Текущий тариф: {currentPlan}
+              </span>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              className="h-10 rounded-xl border-slate-300 bg-white px-3 text-xs shadow-sm"
+              onClick={() => void handlePlansReload()}
+            >
+              <RefreshCw className="mr-2 h-4 w-4" />
+              Обновить
+            </Button>
+          </div>
         </div>
-      </div>
 
-      <div className="w-full px-4 pt-4 sm:px-5 lg:px-6 2xl:px-8">
-        <ReportHero
-          eyebrow="Подписка"
-          title="Выберите тариф и срок оплаты"
-          description="Чем длиннее период, тем ниже стоимость месяца. Выберите подходящий тариф и сразу переходите к оплате."
-          pills={
-            <>
-              <ReportPill
-                icon={<CreditCard className="h-4 w-4" />}
-                label={`Текущий тариф: ${currentPlan}`}
-              />
-              <ReportPill
-                icon={<TrendingDown className="h-4 w-4" />}
-                label={`Экономия ${bestOfferValue}`}
-                accent="emerald"
-              />
-              <ReportPill
-                icon={<Sparkles className="h-4 w-4" />}
-                label={`${orderedPlans.length || fallbackPlans.length} варианта подключения`}
-                accent="blue"
-              />
-            </>
-          }
-        />
-      </div>
+        <section className="mt-4 overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-[0_32px_90px_-62px_rgba(15,23,42,0.48)]">
+          <div className="grid min-[1180px]:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="app-hero-surface relative overflow-hidden p-4 text-white sm:p-5 2xl:p-6">
+              <div className="pointer-events-none absolute inset-0 opacity-30 [background-image:linear-gradient(rgba(255,255,255,0.28)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.22)_1px,transparent_1px)] [background-size:28px_28px]" />
 
-      <section className="w-full px-4 pb-8 pt-5 sm:px-5 lg:px-6 2xl:px-8">
-        <div className="w-full">
-          <div className="grid w-full gap-3 min-[1180px]:grid-cols-3">
-            <SubscriptionStatusCard
-              title="Текущий тариф"
-              value={currentPlan}
-              description="Все изменения подписки доступны сразу из этой страницы."
-              icon={<Wallet className="h-4 w-4" />}
-            />
-            <SubscriptionStatusCard
-              title="Лицензия активна до"
-              value={licenseEndDate}
-              description="При оплате новый срок будет добавлен к текущей дате окончания."
-              icon={<CalendarClock className="h-4 w-4" />}
-              accent="amber"
-            />
-            <SubscriptionStatusCard
-              title="Максимальная выгода"
-              value={bestOfferValue}
-              description={bestOfferDescription}
-              icon={<ShieldCheck className="h-4 w-4" />}
-              accent={bestOffer ? "emerald" : "blue"}
-            />
+              <div className="relative max-w-4xl">
+                <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-slate-900/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/95 backdrop-blur">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Billing cockpit
+                </div>
+
+                <h1 className="mt-3 text-[1.65rem] font-semibold leading-tight tracking-tight sm:text-[1.95rem] min-[1450px]:text-[2.25rem]">
+                  Управление тарифом и оплатой
+                </h1>
+                <p className="mt-2 max-w-2xl text-sm leading-6 text-blue-50/90 min-[1450px]:text-[15px]">
+                  Финансовый контур подписки: текущий доступ, срок лицензии,
+                  выгода периода и переход к оплате собраны в одном рабочем
+                  экране.
+                </p>
+
+                <div className="mt-4 grid gap-2 sm:grid-cols-3">
+                  <div className="border-white/18 bg-white/12 rounded-[16px] border px-3 py-2.5 backdrop-blur">
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-100">
+                      Тариф
+                    </div>
+                    <div className="mt-1.5 truncate text-sm font-semibold text-white">
+                      {currentPlan}
+                    </div>
+                  </div>
+                  <div className="border-white/18 bg-white/12 rounded-[16px] border px-3 py-2.5 backdrop-blur">
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-100">
+                      Лицензия до
+                    </div>
+                    <div className="mt-1.5 truncate text-sm font-semibold text-white">
+                      {licenseEndDate}
+                    </div>
+                  </div>
+                  <div className="bg-emerald-300/16 rounded-[16px] border border-emerald-200/40 px-3 py-2.5 backdrop-blur">
+                    <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-50">
+                      Выгода
+                    </div>
+                    <div className="mt-1.5 truncate text-sm font-semibold text-white">
+                      {bestOfferValue}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="border-t border-slate-800 bg-slate-950 p-4 text-white min-[1180px]:border-l min-[1180px]:border-t-0 2xl:p-5">
+              <div className="flex h-full flex-col justify-between gap-3">
+                <div>
+                  <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-300">
+                    <Wallet className="h-3.5 w-3.5 text-emerald-300" />
+                    Payment desk
+                  </div>
+
+                  <div className="mt-3 rounded-[22px] border border-white/10 bg-white/[0.06] p-3">
+                    <div className="flex items-center justify-between gap-4">
+                      <div>
+                        <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">
+                          Варианты
+                        </div>
+                        <div className="mt-1 text-2xl font-semibold tracking-tight">
+                          {plansCount}
+                        </div>
+                      </div>
+                      <div className="flex h-10 w-10 items-center justify-center rounded-[16px] bg-blue-500/20 text-blue-200">
+                        <ShieldCheck className="h-5 w-5" />
+                      </div>
+                    </div>
+
+                    <div className="mt-3 space-y-2">
+                      {[
+                        "Выбор периода",
+                        "Расчет продления",
+                        "Онлайн-оплата",
+                      ].map((item, index) => (
+                        <div
+                          key={item}
+                          className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-slate-900/60 px-3 py-2 text-sm"
+                        >
+                          <span className="flex items-center gap-2 text-slate-200">
+                            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-[11px] text-white">
+                              {index + 1}
+                            </span>
+                            {item}
+                          </span>
+                          <Check className="h-4 w-4 text-emerald-300" />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-[18px] border border-emerald-300/20 bg-emerald-400/10 px-3 py-2 text-sm leading-6 text-emerald-50">
+                  Максимальная экономия:{" "}
+                  <span className="font-semibold text-white">
+                    {bestOfferValue}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="mt-4 grid w-full gap-3 min-[1180px]:grid-cols-3">
+          <SubscriptionStatusCard
+            title="Текущий тариф"
+            value={currentPlan}
+            description="Все изменения подписки доступны сразу из этой страницы."
+            icon={<Wallet className="h-4 w-4" />}
+          />
+          <SubscriptionStatusCard
+            title="Лицензия активна до"
+            value={licenseEndDate}
+            description="При оплате новый срок будет добавлен к текущей дате окончания."
+            icon={<CalendarClock className="h-4 w-4" />}
+            accent="amber"
+          />
+          <SubscriptionStatusCard
+            title="Максимальная выгода"
+            value={bestOfferValue}
+            description={bestOfferDescription}
+            icon={<ShieldCheck className="h-4 w-4" />}
+            accent={bestOffer ? "emerald" : "blue"}
+          />
+        </section>
+
+        {plansError ? (
+          <div className="mt-5 flex flex-col gap-3 rounded-[22px] border border-amber-200 bg-amber-50/90 px-4 py-3 shadow-[0_22px_52px_-46px_rgba(180,83,9,0.55)] sm:flex-row sm:items-center sm:justify-between">
+            <div className="max-w-[860px] text-sm leading-6 text-amber-900">
+              {isUsingFallbackPlans
+                ? `${plansError} Сейчас показаны резервные тарифы.`
+                : plansError}
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              className="h-10 rounded-xl border-amber-300 bg-white text-amber-900 hover:bg-amber-100"
+              onClick={() => void handlePlansReload()}
+            >
+              Обновить тарифы
+            </Button>
+          </div>
+        ) : null}
+
+        <section className="mt-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500 shadow-sm">
+                <TrendingDown className="h-3.5 w-3.5 text-emerald-600" />
+                Тарифная матрица
+              </div>
+              <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950">
+                Выберите продуктовый контур
+              </h2>
+            </div>
+
+            <div className="text-sm leading-6 text-slate-500 sm:max-w-md sm:text-right">
+              {bestOfferDescription}
+            </div>
           </div>
 
-          {plansError ? (
-            <div className="mt-5 flex flex-col gap-3 rounded-[18px] border border-amber-200 bg-amber-50/80 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="max-w-[860px] text-sm leading-6 text-amber-900">
-                {isUsingFallbackPlans
-                  ? `${plansError} Сейчас показаны резервные тарифы.`
-                  : plansError}
-              </div>
-
-              <Button
-                type="button"
-                variant="outline"
-                className="h-10 rounded-xl border-amber-300 bg-white text-amber-900 hover:bg-amber-100"
-                onClick={() => void handlePlansReload()}
-              >
-                Обновить тарифы
-              </Button>
-            </div>
-          ) : null}
-
-          <div className="mt-5 grid w-full grid-cols-1 gap-4 min-[1180px]:grid-cols-2 2xl:gap-5">
+          <div className="mt-4 grid w-full grid-cols-1 gap-4 min-[1180px]:grid-cols-2 2xl:gap-5">
             {isLoadingPlans
               ? Array.from({ length: 2 }).map((_, index) => (
                   <TariffCardSkeleton key={index} />
@@ -1018,8 +1266,8 @@ export default function SubscriptionPage() {
                   />
                 ))}
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   );
 }
