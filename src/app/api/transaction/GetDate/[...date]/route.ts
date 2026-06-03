@@ -69,8 +69,7 @@ export async function POST(
       dateFrom?: unknown;
       dateTo?: unknown;
       syncBankStatements?: unknown;
-      operationStatus?: unknown;
-      bankSyncLimit?: unknown;
+      bankProviders?: unknown;
     };
 
     const rawDateFrom =
@@ -82,20 +81,31 @@ export async function POST(
       return NextResponse.json({ error: "Даты не указаны" }, { status: 400 });
     }
 
-    const payload = {
+    const syncBankStatements =
+      typeof body.syncBankStatements === "boolean"
+        ? body.syncBankStatements
+        : true;
+    const bankProviders = Array.isArray(body.bankProviders)
+      ? body.bankProviders.filter(
+          (provider): provider is string =>
+            typeof provider === "string" && provider.trim().length > 0,
+        )
+      : null;
+
+    const payload: {
+      dateFrom: string;
+      dateTo: string;
+      syncBankStatements: boolean;
+      bankProviders?: string[];
+    } = {
       dateFrom: toDateOnly(rawDateFrom),
       dateTo: toDateOnly(rawDateTo),
-      syncBankStatements:
-        typeof body.syncBankStatements === "boolean"
-          ? body.syncBankStatements
-          : true,
-      operationStatus:
-        typeof body.operationStatus === "string"
-          ? body.operationStatus
-          : "Transaction",
-      bankSyncLimit:
-        typeof body.bankSyncLimit === "number" ? body.bankSyncLimit : 1000,
+      syncBankStatements,
     };
+
+    if (syncBankStatements && bankProviders?.length) {
+      payload.bankProviders = bankProviders;
+    }
 
     const response = await fetch(SYNC_AND_GET_DATE_URL, {
       method: "POST",

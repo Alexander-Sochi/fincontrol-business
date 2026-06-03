@@ -219,7 +219,16 @@ const formatDateOnly = (date: Date) => {
   return `${year}-${month}-${day}`;
 };
 
-type BankSyncResult = {
+export type BankSyncProviderResult = {
+  provider: string | null;
+  providerName: string;
+  success: boolean;
+  operationsLoaded: number | null;
+  error: string | null;
+  accountsProcessed: number | null;
+};
+
+export type BankSyncResult = {
   enabled?: boolean;
   success?: boolean;
   accountsProcessed?: number;
@@ -227,11 +236,89 @@ type BankSyncResult = {
   error?: string | null;
   from?: string | null;
   to?: string | null;
+  providers?: BankSyncProviderResult[];
+};
+
+export type TransactionDateLoadResult = {
+  transactions: TransactionLogData[];
+  bankSync: BankSyncResult | null;
 };
 
 type SyncAndGetDateResponse = {
   bankSync?: BankSyncResult | null;
   transactions?: TransactionLogData[];
+};
+
+type FetchTransactionDateOptions = {
+  syncBankStatements?: boolean;
+  bankProviders?: string[];
+};
+
+const BANK_PROVIDER_LABELS: Record<string, string> = {
+  tbank: "Т-Банк",
+  sber: "СберБизнес",
+  alfa: "Альфа-Банк",
+};
+
+const getNumberOrNull = (value: unknown) =>
+  typeof value === "number" && Number.isFinite(value) ? value : null;
+
+const getStringOrNull = (value: unknown) =>
+  typeof value === "string" && value.trim() ? value : null;
+
+const normalizeBankSyncProviderResult = (
+  payload: unknown,
+): BankSyncProviderResult | null => {
+  if (!payload || typeof payload !== "object") {
+    return null;
+  }
+
+  const data = payload as {
+    provider?: unknown;
+    providerName?: unknown;
+    success?: unknown;
+    operationsLoaded?: unknown;
+    error?: unknown;
+    accountsProcessed?: unknown;
+  };
+  const provider = getStringOrNull(data.provider);
+  const providerName =
+    getStringOrNull(data.providerName) ??
+    (provider ? BANK_PROVIDER_LABELS[provider.toLowerCase()] : null) ??
+    "Банк";
+
+  return {
+    provider,
+    providerName,
+    success: Boolean(data.success),
+    operationsLoaded: getNumberOrNull(data.operationsLoaded),
+    error: getStringOrNull(data.error),
+    accountsProcessed: getNumberOrNull(data.accountsProcessed),
+  };
+};
+
+const normalizeBankSyncResult = (payload: unknown): BankSyncResult | null => {
+  if (!payload || typeof payload !== "object") {
+    return null;
+  }
+
+  const data = payload as BankSyncResult & { providers?: unknown };
+  const providers = Array.isArray(data.providers)
+    ? data.providers
+        .map(normalizeBankSyncProviderResult)
+        .filter((item): item is BankSyncProviderResult => Boolean(item))
+    : [];
+
+  return {
+    enabled: data.enabled,
+    success: data.success,
+    accountsProcessed: data.accountsProcessed,
+    operationsLoaded: data.operationsLoaded,
+    error: data.error,
+    from: data.from,
+    to: data.to,
+    providers,
+  };
 };
 
 const normalizeSyncAndGetDateResponse = (
@@ -248,10 +335,25 @@ const normalizeSyncAndGetDateResponse = (
   const data = payload as SyncAndGetDateResponse;
 
   return {
-    bankSync:
-      data.bankSync && typeof data.bankSync === "object" ? data.bankSync : null,
+    bankSync: normalizeBankSyncResult(data.bankSync),
     transactions: Array.isArray(data.transactions) ? data.transactions : [],
   };
+};
+
+const getBankSyncWarningDescription = (bankSync: BankSyncResult) => {
+  const failedProviders =
+    bankSync.providers?.filter((provider) => !provider.success) ?? [];
+
+  if (failedProviders.length) {
+    return failedProviders
+      .map(
+        (provider) =>
+          `${provider.providerName}: ${provider.error ?? "причина не указана"}`,
+      )
+      .join("\n");
+  }
+
+  return bankSync.error ?? "Причина не указана.";
 };
 
 type TransactionMutationOptions = {
@@ -390,10 +492,27 @@ export const fetchTransactionData = async () => {
 export const fetchTransactionDataWithDate = async (
   dateFrom: Date,
   dateTo: Date,
-) => {
+  options: FetchTransactionDateOptions = {},
+): Promise<TransactionDateLoadResult> => {
   try {
     const formattedDateFrom = formatDateOnly(dateFrom);
     const formattedDateTo = formatDateOnly(dateTo);
+    const syncBankStatements = options.syncBankStatements ?? true;
+    const bankProviders = options.bankProviders ?? ["tbank", "sber", "alfa"];
+    const requestBody: {
+      dateFrom: string;
+      dateTo: string;
+      syncBankStatements: boolean;
+      bankProviders?: string[];
+    } = {
+      dateFrom: formattedDateFrom,
+      dateTo: formattedDateTo,
+      syncBankStatements,
+    };
+
+    if (syncBankStatements && bankProviders.length) {
+      requestBody.bankProviders = bankProviders;
+    }
 
     const res = await fetch(
       `/api/transaction/GetDate/${formattedDateFrom}/${formattedDateTo}`,
@@ -402,13 +521,7 @@ export const fetchTransactionDataWithDate = async (
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          dateFrom: formattedDateFrom,
-          dateTo: formattedDateTo,
-          syncBankStatements: true,
-          operationStatus: "Transaction",
-          bankSyncLimit: 1000,
-        }),
+        body: JSON.stringify(requestBody),
       },
     );
 
@@ -421,16 +534,16 @@ export const fetchTransactionDataWithDate = async (
     const payload = normalizeSyncAndGetDateResponse(await res.json());
 
     if (payload.bankSync?.success === false) {
-      toast.warning(
-        "Журнал загружен, но синхронизация с Т-Банком не выполнена",
-        {
-          id: TOAST_IDS.bankSyncWarning,
-          description: payload.bankSync.error ?? "Причина не указана.",
-        },
-      );
+      toast.warning("Журнал загружен, но часть банков не обновилась", {
+        id: TOAST_IDS.bankSyncWarning,
+        description: getBankSyncWarningDescription(payload.bankSync),
+      });
     }
 
-    return payload.transactions ?? [];
+    return {
+      transactions: payload.transactions ?? [],
+      bankSync: payload.bankSync ?? null,
+    };
   } catch (error) {
     console.error("fetchTransactionDataWithDate error:", error);
 

@@ -47,8 +47,8 @@ export default function BankConnectionsHub() {
         />
         <ReportMetricCard
           label="Прямые подключения"
-          value="1"
-          description="Т-Банк подключается через личный кабинет банка."
+          value="3"
+          description="Т-Банк, СберБизнес и Альфа-Банк."
           icon={<Landmark className="h-5 w-5" />}
           tone="amber"
         />
