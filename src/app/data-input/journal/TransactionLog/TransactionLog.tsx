@@ -735,12 +735,6 @@ export default function TransactionLog() {
       <div className="space-y-2.5 min-[1450px]:space-y-3">
         <section className="overflow-hidden rounded-[20px] border border-slate-200/70 bg-white shadow-[0_28px_80px_-36px_rgba(15,23,42,0.35)] min-[1450px]:rounded-[24px]">
           <div className="app-hero-surface relative overflow-hidden px-3.5 py-3.5 md:px-4 md:py-4 min-[1366px]:px-[18px] min-[1366px]:py-[18px] min-[1450px]:px-5 min-[1450px]:py-5">
-            <div className="pointer-events-none absolute inset-0">
-              <div className="absolute -left-16 top-0 h-40 w-40 rounded-full bg-white/10 blur-3xl" />
-              <div className="absolute right-0 top-0 h-56 w-56 rounded-full bg-cyan-300/10 blur-3xl" />
-              <div className="absolute bottom-0 left-1/3 h-44 w-44 rounded-full bg-blue-400/10 blur-3xl" />
-            </div>
-
             <div className="relative flex flex-col gap-2.5 min-[1450px]:flex-row min-[1450px]:items-end min-[1450px]:justify-between min-[1450px]:gap-3">
               <div className="max-w-3xl">
                 <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/20 bg-slate-900/10 px-2 py-1 text-[10px] font-medium text-white/95 backdrop-blur">

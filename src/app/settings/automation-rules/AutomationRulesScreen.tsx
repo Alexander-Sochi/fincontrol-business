@@ -87,8 +87,7 @@ type SelectOption<T extends string> = {
 const UI = {
   heroBadge: "Журнал операций",
   title: "Правила автоматизации",
-  subtitle:
-    "Создайте правило, чтобы статья ДДС заполнялась автоматически.",
+  subtitle: "Создайте правило, чтобы статья ДДС заполнялась автоматически.",
   addRule: "Добавить правило",
   activeRules: "Активных правил",
   previewOps: "Найдено операций",
@@ -97,13 +96,10 @@ const UI = {
   rulesList: "Список правил",
   refresh: "Обновить",
   noRules: "Правил пока нет",
-  noRulesText:
-    "Добавьте первое правило для автозаполнения статьи ДДС.",
+  noRulesText: "Добавьте первое правило для автозаполнения статьи ДДС.",
   priorityHint: "Меньшее число сработает раньше.",
-  applyExistingHint:
-    "Применить правило к уже созданным операциям.",
-  overwriteHint:
-    "Может заменить уже выбранную статью ДДС.",
+  applyExistingHint: "Применить правило к уже созданным операциям.",
+  overwriteHint: "Может заменить уже выбранную статью ДДС.",
   preview: "Проверка",
   previewTitle: "Какие операции изменятся",
   found: "Найдено",
@@ -1081,7 +1077,7 @@ export default function AutomationRulesScreen() {
       ddsOptions.length &&
       !ddsOptions.some((item) => item.id === payload.actionValue)
     ) {
-        return "Выберите статью ДДС.";
+      return "Выберите статью ДДС.";
     }
 
     if (payload.conditionField === "payment_purpose") {
@@ -1244,12 +1240,6 @@ export default function AutomationRulesScreen() {
       <section className="duration-500 animate-in fade-in slide-in-from-bottom-4">
         <Card className="overflow-hidden rounded-[32px] border border-slate-200/70 bg-white shadow-[0_28px_80px_-36px_rgba(15,23,42,0.35)]">
           <div className="app-hero-surface relative overflow-hidden px-6 py-7 md:px-8 md:py-8">
-            <div className="pointer-events-none absolute inset-0">
-              <div className="absolute -left-16 top-0 h-40 w-40 rounded-full bg-white/10 blur-3xl" />
-              <div className="absolute right-0 top-0 h-56 w-56 rounded-full bg-cyan-300/10 blur-3xl" />
-              <div className="absolute bottom-0 left-1/3 h-44 w-44 rounded-full bg-blue-400/10 blur-3xl" />
-            </div>
-
             <div className="relative flex flex-col gap-6 2xl:flex-row 2xl:items-end 2xl:justify-between">
               <div className="max-w-3xl">
                 <Badge className="mb-3 inline-flex w-fit items-center gap-2 rounded-full border border-white/20 bg-slate-900/10 px-3 py-1.5 text-xs font-medium text-white/95 backdrop-blur">

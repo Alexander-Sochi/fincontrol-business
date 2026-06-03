@@ -21,15 +21,9 @@ export function ReportHero({
   return (
     <section className="overflow-hidden rounded-[20px] border border-slate-200/70 bg-white shadow-[0_28px_80px_-36px_rgba(15,23,42,0.35)] min-[1450px]:rounded-[22px] min-[1920px]:rounded-[28px]">
       <div className="app-hero-surface relative overflow-hidden px-3.5 py-3.5 sm:px-4 sm:py-4 min-[1366px]:px-5 min-[1366px]:py-5 min-[1450px]:px-6 min-[1450px]:py-6">
-        <div className="pointer-events-none absolute inset-0">
-          <div className="absolute -left-16 top-0 h-40 w-40 rounded-full bg-white/10 blur-3xl" />
-          <div className="absolute right-0 top-0 h-56 w-56 rounded-full bg-cyan-300/10 blur-3xl" />
-          <div className="absolute bottom-0 left-1/3 h-44 w-44 rounded-full bg-blue-400/10 blur-3xl" />
-        </div>
-
         <div className="relative flex flex-col gap-3 min-[1366px]:flex-row min-[1366px]:items-end min-[1366px]:justify-between min-[1450px]:gap-4">
           <div className="max-w-3xl">
-            <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/20 bg-slate-900/10 px-2 py-1 text-[10px] font-medium text-white/95 backdrop-blur min-[1450px]:mb-2.5 min-[1450px]:px-2.5 xl:text-[11px]">
+            <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/20 bg-slate-900/10 px-2 py-1 text-[10px] font-medium text-white/95 backdrop-blur xl:text-[11px] min-[1450px]:mb-2.5 min-[1450px]:px-2.5">
               {eyebrow}
             </div>
 
@@ -37,7 +31,7 @@ export function ReportHero({
               {title}
             </h1>
 
-            <p className="mt-2 max-w-2xl text-[11px] leading-5 text-blue-100/90 md:text-[12px] min-[1450px]:mt-2.5 min-[1450px]:text-[13px] xl:text-sm">
+            <p className="mt-2 max-w-2xl text-[11px] leading-5 text-blue-100/90 md:text-[12px] xl:text-sm min-[1450px]:mt-2.5 min-[1450px]:text-[13px]">
               {description}
             </p>
           </div>
@@ -70,7 +64,7 @@ export function ReportPill({
   return (
     <div
       className={cn(
-        "inline-flex max-w-full items-start gap-2 rounded-full border px-2 py-1 text-[10px] font-medium leading-4 sm:items-center min-[1450px]:px-2.5 xl:px-3 xl:text-[11px]",
+        "inline-flex max-w-full items-start gap-2 rounded-full border px-2 py-1 text-[10px] font-medium leading-4 sm:items-center xl:px-3 xl:text-[11px] min-[1450px]:px-2.5",
         tone,
       )}
     >
@@ -146,7 +140,7 @@ export function ReportMetricCard({
           >
             {label}
           </div>
-          <div className="mt-1 break-words text-[1rem] font-semibold tracking-tight min-[1450px]:mt-1.5 min-[1450px]:text-lg xl:text-xl">
+          <div className="mt-1 break-words text-[1rem] font-semibold tracking-tight xl:text-xl min-[1450px]:mt-1.5 min-[1450px]:text-lg">
             {value}
           </div>
           <div className="mt-1 break-words text-[10px] text-slate-500 xl:text-[11px]">
@@ -156,7 +150,7 @@ export function ReportMetricCard({
 
         <div
           className={cn(
-            "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl min-[1450px]:h-9 min-[1450px]:w-9 xl:h-10 xl:w-10",
+            "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl xl:h-10 xl:w-10 min-[1450px]:h-9 min-[1450px]:w-9",
             palette.icon,
           )}
         >

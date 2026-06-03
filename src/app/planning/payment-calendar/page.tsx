@@ -341,12 +341,6 @@ export default function PaymentCalendarPage() {
         {/* HERO / TOP SUMMARY */}
         <section className="mb-6 overflow-hidden rounded-[30px] border border-slate-200/70 bg-white shadow-[0_20px_70px_-30px_rgba(15,23,42,0.35)]">
           <div className="app-hero-surface relative overflow-hidden px-4 py-5 sm:px-6 sm:py-6 min-[1366px]:px-7 min-[1366px]:py-7">
-            <div className="pointer-events-none absolute inset-0">
-              <div className="absolute -left-16 top-0 h-40 w-40 rounded-full bg-white/10 blur-3xl" />
-              <div className="absolute right-0 top-0 h-56 w-56 rounded-full bg-cyan-300/10 blur-3xl" />
-              <div className="absolute bottom-0 left-1/3 h-40 w-40 rounded-full bg-blue-400/10 blur-3xl" />
-            </div>
-
             <div className="relative flex flex-col gap-5 min-[1366px]:flex-row min-[1366px]:items-end min-[1366px]:justify-between">
               <div className="max-w-2xl">
                 <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-slate-900/10 px-3 py-1.5 text-xs font-medium text-white/95 backdrop-blur">

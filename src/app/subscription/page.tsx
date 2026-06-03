@@ -1086,8 +1086,6 @@ export default function SubscriptionPage() {
         <section className="mt-4 overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-[0_32px_90px_-62px_rgba(15,23,42,0.48)]">
           <div className="grid min-[1180px]:grid-cols-[minmax(0,1fr)_360px]">
             <div className="app-hero-surface relative overflow-hidden p-4 text-white sm:p-5 2xl:p-6">
-              <div className="pointer-events-none absolute inset-0 opacity-30 [background-image:linear-gradient(rgba(255,255,255,0.28)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.22)_1px,transparent_1px)] [background-size:28px_28px]" />
-
               <div className="relative max-w-4xl">
                 <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-slate-900/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/95 backdrop-blur">
                   <Sparkles className="h-3.5 w-3.5" />
