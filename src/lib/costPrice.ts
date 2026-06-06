@@ -122,6 +122,7 @@ async function readResponsePayload(response: Response) {
 function unwrapNestedJsonPayload(payload: unknown): unknown {
   let currentPayload = payload;
 
+  // Cost price endpoints can return JSON encoded as a string inside JSON.
   for (let attempt = 0; attempt < 3; attempt += 1) {
     if (typeof currentPayload !== "string") {
       return currentPayload;
@@ -169,6 +170,7 @@ async function parseJsonResponse<T>(
 }
 
 export function formatCostPriceApiDate(date: Date) {
+  // Build the date from local parts to avoid UTC shifting the selected day.
   const year = date.getFullYear();
   const month = `${date.getMonth() + 1}`.padStart(2, "0");
   const day = `${date.getDate()}`.padStart(2, "0");
@@ -198,6 +200,7 @@ export function formatCostPriceDisplayDate(value: string | null | undefined) {
 export function mapCostPriceItemToRow(item: unknown): CostPriceRow {
   const source = (isObject(item) ? item : {}) as Partial<CostPriceItem>;
 
+  // Keep table-only fields local; the backend only receives the mapped payload.
   return {
     guid: normalizeString(source.guid) ?? crypto.randomUUID(),
     barcode: normalizeString(source.barcode),

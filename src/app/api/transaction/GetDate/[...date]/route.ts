@@ -6,6 +6,7 @@ import { COOKIE_NAMES } from "@/lib/cookieNames";
 const SYNC_AND_GET_DATE_URL = `${process.env.URL_BACK}/finapi/TransactionLog/SyncAndGetDate`;
 
 function toDateOnly(value: string) {
+  // The backend expects date-only values; strip time from date picker payloads.
   return value.includes("T") ? value.split("T")[0] : value;
 }
 
@@ -72,6 +73,7 @@ export async function POST(
       bankProviders?: unknown;
     };
 
+    // Keep route params for old callers, but prefer the request body for sync options.
     const rawDateFrom =
       typeof body.dateFrom === "string" ? body.dateFrom : rawParamDateFrom;
     const rawDateTo =
@@ -85,6 +87,7 @@ export async function POST(
       typeof body.syncBankStatements === "boolean"
         ? body.syncBankStatements
         : true;
+    // Empty provider list means "let backend use its defaults".
     const bankProviders = Array.isArray(body.bankProviders)
       ? body.bankProviders.filter(
           (provider): provider is string =>

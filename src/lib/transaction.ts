@@ -119,6 +119,7 @@ export const ensureNoDirectionId = async (): Promise<string | null> => {
     return existingId;
   }
 
+  // The backend requires a direction id, so create the shared fallback once.
   const nextDirections = [...directionsTree, createNoDirectionItem()];
   const isSaved = await saveDirections(
     nextDirections,
@@ -302,6 +303,7 @@ const normalizeBankSyncResult = (payload: unknown): BankSyncResult | null => {
     return null;
   }
 
+  // Bank sync is best-effort: normalize partial provider results for warnings.
   const data = payload as BankSyncResult & { providers?: unknown };
   const providers = Array.isArray(data.providers)
     ? data.providers
@@ -499,6 +501,7 @@ export const fetchTransactionDataWithDate = async (
     const formattedDateTo = formatDateOnly(dateTo);
     const syncBankStatements = options.syncBankStatements ?? true;
     const bankProviders = options.bankProviders ?? ["tbank", "sber", "alfa"];
+    // Dates stay in both URL and body while older clients are still supported.
     const requestBody: {
       dateFrom: string;
       dateTo: string;
@@ -665,6 +668,7 @@ export const sendTransactionData = async (
       .map((transaction) => transaction.id);
 
     if (changedTransactions.length) {
+      // Save in batches by status so the UI can keep optimistic rows consistent.
       const resPut = await fetch("/api/transaction", {
         method: "PUT",
         headers: {

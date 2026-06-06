@@ -52,6 +52,7 @@ function normalizeMessages(value: unknown): AssistantMessage[] {
     throw new ValidationError("Сообщения не переданы.");
   }
 
+  // Keep the prompt bounded before adding report context to the model request.
   const normalized = value
     .map((message) => {
       if (!message || typeof message !== "object") {

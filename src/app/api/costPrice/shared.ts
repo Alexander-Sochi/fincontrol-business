@@ -94,6 +94,7 @@ export async function readBackendPayload(
   }
 
   const contentType = response.headers.get("content-type") ?? "";
+  // Some backend methods send JSON as text/plain, so content-type is not enough.
   const looksLikeJson =
     contentType.includes("application/json") ||
     rawText.startsWith("{") ||
@@ -126,6 +127,7 @@ export async function readBackendPayload(
 export function unwrapNestedJsonPayload(payload: unknown): unknown {
   let currentPayload = payload;
 
+  // Several legacy endpoints double-encode JSON; unwrap a few safe levels only.
   for (let attempt = 0; attempt < 3; attempt += 1) {
     if (typeof currentPayload !== "string") {
       return currentPayload;

@@ -43,6 +43,7 @@ function isDateOnly(value: string) {
     return false;
   }
 
+  // Regex checks the shape; Date catches impossible calendar values.
   const parsedDate = new Date(`${value}T00:00:00Z`);
   return (
     !Number.isNaN(parsedDate.getTime()) &&
@@ -90,6 +91,7 @@ async function readBackendPayload(
   }
 
   const contentType = response.headers.get("content-type") ?? "";
+  // Backend sometimes returns JSON with a generic text content-type.
   const looksLikeJson =
     contentType.includes("application/json") ||
     rawText.startsWith("{") ||
@@ -145,6 +147,7 @@ function buildProxyErrorResponse(
   const message = extractMessage(payload, fallbackMessage);
   const body: Record<string, unknown> = { message };
 
+  // Preserve backend details for the UI, but always expose a predictable message.
   if (payload && typeof payload === "object" && !Array.isArray(payload)) {
     Object.assign(body, payload);
   } else if (typeof payload === "string" && payload.trim()) {

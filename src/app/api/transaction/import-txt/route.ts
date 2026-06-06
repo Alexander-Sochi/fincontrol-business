@@ -5,79 +5,128 @@ import { cookies } from "next/headers";
 import { COOKIE_NAMES } from "@/lib/cookieNames";
 import { NextRequest, NextResponse } from "next/server";
 
+function getFinapiBaseUrl() {
+  const backendUrl = (process.env.URL_BACK ?? "https://core.fintandem.ru")
+    .trim()
+    .replace(/\/+$/, "");
+
+  // URL_BACK is configured differently across environments; keep /finapi once.
+  return backendUrl.endsWith("/finapi") ? backendUrl : `${backendUrl}/finapi`;
+}
+
+async function readBackendPayload(response: Response) {
+  if (response.status === 204) {
+    return { payload: null, text: "" };
+  }
+
+  const contentType = response.headers.get("content-type") ?? "";
+
+  // Bank import can return either JSON or a raw gateway/error page.
+  if (contentType.includes("application/json")) {
+    return {
+      payload: await response.json().catch(() => null),
+      text: "",
+    };
+  }
+
+  const text = await response.text().catch(() => "");
+  return { payload: null, text };
+}
+
+function getBackendMessage(payload: unknown, text: string, fallback: string) {
+  if (payload && typeof payload === "object") {
+    const data = payload as {
+      error?: unknown;
+      message?: unknown;
+      title?: unknown;
+      detail?: unknown;
+    };
+
+    for (const value of [data.error, data.message, data.title, data.detail]) {
+      if (typeof value === "string" && value.trim()) {
+        return value;
+      }
+    }
+  }
+
+  const trimmedText = text.trim();
+
+  if (trimmedText) {
+    if (trimmedText.startsWith("<")) {
+      // Hide HTML error pages from the UI; users only need the import status.
+      return `${fallback}. Сервис временно недоступен.`;
+    }
+
+    return trimmedText;
+  }
+
+  return fallback;
+}
+
+function isBackendError(payload: unknown) {
+  if (!payload || typeof payload !== "object") {
+    return false;
+  }
+
+  const data = payload as { success?: unknown; error?: unknown };
+  return data.success === false || Boolean(data.error);
+}
+
 export async function POST(req: NextRequest) {
   try {
     const token = (await cookies()).get(COOKIE_NAMES.ACCESS)?.value;
 
     if (!token) {
-      return NextResponse.json(
-        { error: "Не авторизован" },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "Не авторизован" }, { status: 401 });
     }
 
     const formData = await req.formData();
     const file = formData.get("file");
 
     if (!(file instanceof File)) {
-      return NextResponse.json(
-        { error: "Файл не передан" },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Файл не передан" }, { status: 400 });
     }
 
     const backendFormData = new FormData();
-    backendFormData.append("file", file);
+    // Preserve the uploaded filename so the backend can keep extension-based checks.
+    backendFormData.append("file", file, file.name || "bank-statement.txt");
 
-    const backendBase = process.env.URL_BACK ?? "http://185.239.50.78";
-
-    const res = await fetch(`${backendBase}/finapi/BankStatement/upload`, {
+    const response = await fetch(`${getFinapiBaseUrl()}/BankStatement/upload`, {
       method: "POST",
+      cache: "no-store",
       headers: {
         Authorization: `Bearer ${token}`,
       },
       body: backendFormData,
     });
 
-    if (!res.ok) {
-      let errorMessage = "Ошибка импорта TXT";
+    const { payload, text } = await readBackendPayload(response);
 
-      const contentType = res.headers.get("content-type") ?? "";
-
-      if (contentType.includes("application/json")) {
-        const data = await res.json().catch(() => null);
-        errorMessage = data?.message || data?.error || errorMessage;
-      } else {
-        const text = await res.text().catch(() => "");
-        errorMessage = text || errorMessage;
-      }
-
-      return NextResponse.json(
-        { error: errorMessage },
-        { status: res.status }
-      );
-    }
-
-   const data = await res.json().catch(() => null);
-
-    if (!res.ok || data?.success === false || data?.error) {
+    if (!response.ok || isBackendError(payload)) {
       return NextResponse.json(
         {
-          error: data?.error ?? data?.message ?? "Ошибка импорта TXT",
+          error: getBackendMessage(payload, text, "Ошибка импорта TXT"),
         },
-        { status: res.ok ? 400 : res.status }
+        { status: response.ok ? 400 : response.status },
       );
     }
 
-    return NextResponse.json({
-      success: true,
-      message: data?.message ?? "TXT файл успешно импортирован",
-    });
+    const message = getBackendMessage(
+      payload,
+      text,
+      "TXT файл успешно импортирован",
+    );
+
+    return NextResponse.json(
+      payload && typeof payload === "object" && !Array.isArray(payload)
+        ? { ...payload, success: true, message }
+        : { success: true, message },
+    );
   } catch (error) {
     console.error("ImportTxt error:", error);
     return NextResponse.json(
       { error: "Внутренняя ошибка сервера" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

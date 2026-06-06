@@ -8,17 +8,16 @@
 - Environments: .env.local, .env
 
 ✓ Starting...
-✓ Ready in 1414ms
- GET /login?from=%2Freports%2Fabc 200 in 2.3s (compile: 1743ms, proxy.ts: 5ms, render: 505ms)
- GET /login?from=%2Freports%2Fprofit-and-loss 200 in 74ms (compile: 8ms, proxy.ts: 4ms, render: 62ms)
- GET /api/abc/Barcode?tax=1&kpiManager=2&view=Unit 401 in 419ms (compile: 404ms, render: 15ms)
- GET /api/abc/public/Barcode?tax=1&kpiManager=2&view=Unit 400 in 674ms (compile: 665ms, render: 9ms)
- GET /api/abc/public/Article?tax=1&kpiManager=2&view=Unit 401 in 176ms (compile: 8ms, render: 168ms)
- GET /api/abc/public/ProductType?tax=1&kpiManager=2&view=Unit 401 in 65ms (compile: 2ms, render: 63ms)
- GET /api/abc/public/Barcode?tax=1&kpiManager=2&view=Unit 401 in 118ms (compile: 7ms, render: 111ms)
- GET /api/abc/public/Article?tax=1&kpiManager=2&view=Unit 401 in 51ms (compile: 2ms, render: 49ms)
- GET /api/abc/public/ProductType?tax=1&kpiManager=2&view=Unit 401 in 44ms (compile: 2ms, render: 42ms)
- GET /api/abc/Barcode?tax=0&kpiManager=0&view=Default 401 in 842ms (compile: 812ms, render: 30ms)
- GET /api/opiu/2026-04-01/2026-04-30 401 in 1279ms (compile: 1271ms, render: 8ms)
- GET /api/abc/Barcode?tax=0&kpiManager=0&view=Default 401 in 550ms (compile: 453ms, render: 97ms)
- GET /api/abc/Barcode?tax=0&kpiManager=0&view=Default 401 in 474ms (compile: 426ms, render: 48ms)
+✓ Ready in 1703ms
+ GET / 200 in 3.3s (compile: 2.7s, proxy.ts: 147ms, render: 451ms)
+ POST /api/transaction/import-txt 401 in 312ms (compile: 295ms, render: 17ms)
+ GET /data-input/journal 200 in 477ms (compile: 284ms, proxy.ts: 6ms, render: 186ms)
+ GET /api/auth/user 200 in 679ms (compile: 33ms, render: 646ms)
+ GET /api/transaction 200 in 728ms (compile: 31ms, render: 698ms)
+ GET /api/accountsInformation/current 500 in 28.8s (compile: 36ms, render: 28.8s)
+ GET /api/accountsInformation 500 in 28.9s (compile: 36ms, render: 28.9s)
+ GET /api/DDSDirectory 502 in 98ms (compile: 32ms, render: 66ms)
+ GET /api/directions 500 in 150ms (compile: 30ms, render: 120ms)
+ GET /api/taxRate 500 in 140ms (compile: 28ms, render: 112ms)
+ GET /api/contractors 500 in 141ms (compile: 27ms, render: 115ms)
+ POST /api/transaction/import-txt 400 in 16ms (compile: 3ms, render: 13ms)

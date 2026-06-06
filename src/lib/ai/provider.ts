@@ -63,6 +63,7 @@ export function getConfiguredAiProviderLabel() {
 export { getConfiguredAiProviderId };
 
 function mapMessageContent(message: AssistantMessage) {
+  // Responses API separates user input and assistant output by content type.
   if (message.role === "assistant") {
     return [
       {
@@ -163,6 +164,7 @@ function resolveYandexConfig(): ResolvedAiProviderConfig {
     headers: {
       Authorization: `${authScheme} ${apiKey}`,
       "Content-Type": "application/json",
+      // Yandex's OpenAI-compatible endpoint expects the folder/project id here.
       "OpenAI-Project": projectId,
     },
   };

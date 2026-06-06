@@ -61,6 +61,7 @@ export const syncCurrentUserLicenseCookies = async (
   const licenseDateStop = normalizeCookieValue(currentUserInfo?.LicenseDateStop);
   const licenseTypeName = normalizeCookieValue(currentUserInfo?.LicenseTypeName);
 
+  // Middleware reads these cookies, so login/refresh keeps license checks cheap.
   if (licenseDateStop) {
     cookieStore.set(
       COOKIE_NAMES.EXPIRES,

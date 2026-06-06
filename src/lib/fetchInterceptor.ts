@@ -36,6 +36,7 @@ const getFetchInput = (input: RequestInfo | URL) =>
 
 async function refreshAccessToken(): Promise<boolean> {
   try {
+    // Use the original fetch here so the refresh call does not re-enter itself.
     const response = await originalFetch("/api/auth/refreshToken", {
       method: "GET",
       credentials: "same-origin",
@@ -91,6 +92,7 @@ const customFetch = async (
     return response;
   }
 
+  // Retry once after the cookie is refreshed; skipAuthRefresh prevents loops.
   const retryInit: CustomRequestInit = {
     ...requestInit,
     skipAuthRefresh: true,

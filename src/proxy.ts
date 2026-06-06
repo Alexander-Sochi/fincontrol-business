@@ -10,6 +10,7 @@ const protectedPages: string[] = [
   "/data-input",
   "/reports",
   "/knowledge-base",
+  "/ai-financier",
 ];
 
 const protectedPagesWithExpiredLicense: string[] = [
@@ -17,6 +18,7 @@ const protectedPagesWithExpiredLicense: string[] = [
   "/data-input",
   "/reports",
   "/knowledge-base",
+  "/ai-financier",
 ];
 
 const publicPaths = [
@@ -55,6 +57,7 @@ export async function proxy(req: NextRequest) {
   const licenseDateStop = req.cookies.get(COOKIE_NAMES.EXPIRES)?.value;
   const licenseTypeName = req.cookies.get(COOKIE_NAMES.LICENSE_TYPE)?.value;
 
+  // Auth pages should stay available even when the user has no valid cookies.
   const isPublicPath = publicPaths.some((path) =>
     req.nextUrl.pathname.startsWith(path),
   );
@@ -108,6 +111,7 @@ export async function proxy(req: NextRequest) {
       req.nextUrl.pathname.startsWith(page),
     )
   ) {
+    // Profile and subscription screens stay open so the user can renew access.
     return NextResponse.redirect(new URL("/subscription", req.url));
   }
 

@@ -3,12 +3,7 @@ import { NextResponse } from "next/server";
 
 import { COOKIE_NAMES } from "@/lib/cookieNames";
 import { getReportBackendBaseUrl } from "@/lib/reportBackend";
-import type {
-  ABCBackendGeneralTotals,
-  ABCGeneralTotals,
-  ABCReportType,
-  Abc,
-} from "@/types/types";
+import type { ABCReportType } from "@/types/types";
 
 const ERRORS = {
   missingDates: "Выберите период для отчета.",
@@ -35,53 +30,8 @@ type BackendResult = BackendPayload & {
   url: string;
 };
 
-type RawABCTotals = Partial<ABCGeneralTotals & ABCBackendGeneralTotals>;
-
-const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function toNumber(value: unknown) {
-  if (typeof value === "number" && Number.isFinite(value)) {
-    return value;
-  }
-
-  if (typeof value === "string") {
-    const parsed = Number(value.replace(",", ".").trim());
-
-    if (Number.isFinite(parsed)) {
-      return parsed;
-    }
-  }
-
-  return 0;
-}
-
-function roundMetric(value: number) {
-  return Math.round(value * 100) / 100;
-}
-
-function dividePercent(numerator: number, denominator: number) {
-  return denominator ? roundMetric((numerator / denominator) * 100) : 0;
-}
-
-function formatDateOnly(date: Date) {
-  return date.toISOString().slice(0, 10);
-}
-
-function parseDateOnly(value: string) {
-  if (!DATE_ONLY_PATTERN.test(value)) {
-    return null;
-  }
-
-  const date = new Date(`${value}T00:00:00Z`);
-
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
 async function readBackendPayload(response: Response): Promise<BackendPayload> {
+  // Backend errors may come as JSON or as plain text, so keep both forms.
   const rawText = (await response.text()).trim();
 
   if (!rawText) {
@@ -101,75 +51,15 @@ async function readBackendPayload(response: Response): Promise<BackendPayload> {
   }
 }
 
-function getBackendErrorText(
-  result: Pick<BackendResult, "payload" | "rawText">,
-) {
-  if (typeof result.payload === "string") {
-    return result.payload;
-  }
-
-  if (isRecord(result.payload)) {
-    const message =
-      result.payload.message ?? result.payload.error ?? result.payload.title;
-
-    if (typeof message === "string") {
-      return message;
-    }
-  }
-
-  return result.rawText;
-}
-
-function extractItems(payload: unknown): Abc[] {
-  if (Array.isArray(payload)) {
-    return payload as Abc[];
-  }
-
-  if (!isRecord(payload)) {
-    return [];
-  }
-
-  if (Array.isArray(payload.items)) {
-    return payload.items as Abc[];
-  }
-
-  if (Array.isArray(payload.Items)) {
-    return payload.Items as Abc[];
-  }
-
-  return [];
-}
-
-function extractTotals(payload: unknown): RawABCTotals | null {
-  if (!isRecord(payload)) {
-    return null;
-  }
-
-  const totals = payload.totals ?? payload.Totals;
-
-  return isRecord(totals) ? (totals as RawABCTotals) : null;
-}
-
-function getTotalValue(
-  totals: RawABCTotals,
-  legacyKey: keyof ABCGeneralTotals,
-  backendKey: keyof ABCBackendGeneralTotals,
-) {
-  return toNumber(totals[legacyKey] ?? totals[backendKey]);
-}
-
-const buildBackendUrl = (
-  reportType: ABCReportType,
-  req: Request,
-  dateFrom: string,
-  dateTo: string,
-) => {
+const buildBackendUrl = (reportType: ABCReportType, req: Request) => {
   const { searchParams } = new URL(req.url);
   const backendUrl = new URL(
     `/finapi/ABC/${reportType}`,
     getReportBackendBaseUrl(),
   );
 
+  // Dates are sent below as headers because this backend endpoint expects them
+  // outside of the query string; query params only toggle report options.
   backendUrl.searchParams.set("tax", searchParams.get("tax") ?? "0");
   backendUrl.searchParams.set(
     "kpiManager",
@@ -187,20 +77,7 @@ async function fetchABCBackend(
   dateTo: string,
   headers: HeadersInit,
 ): Promise<BackendResult> {
-  const backendUrl = buildBackendUrl(reportType, req, dateFrom, dateTo);
-  const loggedHeaders = new Headers(headers);
-
-  console.log(`[API ABC ${reportType}] Fetching from backend:`, {
-    url: backendUrl.toString(),
-    headers: {
-      dateFrom: loggedHeaders.get("dateFrom"),
-      dateTo: loggedHeaders.get("dateTo"),
-      accept: loggedHeaders.get("accept"),
-      Authorization: loggedHeaders.get("Authorization")
-        ? "Bearer ****"
-        : "missing",
-    },
-  });
+  const backendUrl = buildBackendUrl(reportType, req);
 
   const response = await fetch(backendUrl, {
     method: "GET",
@@ -208,12 +85,6 @@ async function fetchABCBackend(
     headers,
   });
   const backendPayload = await readBackendPayload(response);
-
-  console.log(`[API ABC ${reportType}] Backend response:`, {
-    status: response.status,
-    ok: response.ok,
-    payloadType: typeof backendPayload.payload,
-  });
 
   return {
     ok: response.ok,
@@ -251,12 +122,7 @@ function buildABCErrorResponse(
 
 export async function proxyABCReport(req: Request, reportType: ABCReportType) {
   try {
-    // Log incoming headers for debugging
-    console.log("[API ABC] Incoming headers:", {
-      dateFrom: req.headers.get("dateFrom") || req.headers.get("datefrom"),
-      dateTo: req.headers.get("dateTo") || req.headers.get("dateto"),
-    });
-
+    // Some clients/proxies lowercase custom headers, so accept both spellings.
     const dateFrom =
       getRequiredHeader(req.headers, "dateFrom") ||
       getRequiredHeader(req.headers, "datefrom");

@@ -64,6 +64,7 @@ export function normalizeAdvancedSettings(
     readRecord(rootCandidate.value),
   ].filter((candidate): candidate is Record<string, unknown> => candidate !== null);
 
+  // Different backend versions wrap settings under different envelope fields.
   for (const candidate of candidates) {
     const reportStartDate = readField(candidate, [
       "reportStartDate",
