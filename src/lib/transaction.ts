@@ -259,6 +259,8 @@ const BANK_PROVIDER_LABELS: Record<string, string> = {
   tbank: "Т-Банк",
   sber: "СберБизнес",
   alfa: "Альфа-Банк",
+  tochka: "Точка Банк",
+  vtb: "ВТБ",
 };
 
 const getNumberOrNull = (value: unknown) =>
@@ -500,7 +502,13 @@ export const fetchTransactionDataWithDate = async (
     const formattedDateFrom = formatDateOnly(dateFrom);
     const formattedDateTo = formatDateOnly(dateTo);
     const syncBankStatements = options.syncBankStatements ?? true;
-    const bankProviders = options.bankProviders ?? ["tbank", "sber", "alfa"];
+    const bankProviders = options.bankProviders ?? [
+      "tbank",
+      "sber",
+      "alfa",
+      "tochka",
+      "vtb",
+    ];
     // Dates stay in both URL and body while older clients are still supported.
     const requestBody: {
       dateFrom: string;

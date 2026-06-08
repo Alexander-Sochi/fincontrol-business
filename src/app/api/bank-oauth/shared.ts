@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 
 import { COOKIE_NAMES } from "@/lib/cookieNames";
 
-export type BankOAuthProvider = "tbank" | "sber" | "alfa";
+export type BankOAuthProvider = "tbank" | "sber" | "alfa" | "tochka" | "vtb";
 export type BankOAuthAction = "status" | "connect" | "disconnect";
 
 const BANK_OAUTH_CONFIG: Record<
@@ -13,6 +13,8 @@ const BANK_OAUTH_CONFIG: Record<
   tbank: { label: "Т-Банк", segment: "TBankOAuth" },
   sber: { label: "СберБизнес", segment: "SberOAuth" },
   alfa: { label: "Альфа-Банк", segment: "AlfaOAuth" },
+  tochka: { label: "Точка Банк", segment: "TochkaOAuth" },
+  vtb: { label: "ВТБ", segment: "VtbOAuth" },
 };
 
 const ACTION_SEGMENTS: Record<BankOAuthAction, string> = {
@@ -30,7 +32,11 @@ function getFinapiBaseUrl() {
 }
 
 function getProvider(value: string): BankOAuthProvider | null {
-  return value === "tbank" || value === "sber" || value === "alfa"
+  return value === "tbank" ||
+    value === "sber" ||
+    value === "alfa" ||
+    value === "tochka" ||
+    value === "vtb"
     ? value
     : null;
 }

@@ -36,7 +36,8 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
-type BankProvider = "tbank" | "sber" | "alfa";
+type SupportedBankProvider = "tbank" | "sber" | "alfa" | "tochka" | "vtb";
+type BankProvider = SupportedBankProvider;
 
 type BankOAuthStatus = {
   connected: boolean;
@@ -55,37 +56,67 @@ type StatusTone = "emerald" | "blue" | "rose" | "slate";
 
 type BankConfig = {
   id: BankProvider;
+  oauthProvider?: SupportedBankProvider;
   name: string;
-  logo: string;
   description: string;
   badgeClassName: string;
-  logoClassName: string;
+  logoSurfaceClassName: string;
+  glowClassName: string;
 };
 
 const BANKS: BankConfig[] = [
   {
     id: "tbank",
+    oauthProvider: "tbank",
     name: "Т-Банк",
-    logo: "Т",
-    description: "Подключение выписок Т-Банка к журналу операций.",
+    description:
+      "Расчетные счета, выписки и платежи Т-Банка в журнале операций.",
     badgeClassName: "border-amber-200 bg-amber-50 text-amber-700",
-    logoClassName: "bg-[#ffdd2d] text-black",
+    logoSurfaceClassName: "border-amber-200 bg-[#ffdd2d]",
+    glowClassName:
+      "bg-[radial-gradient(circle_at_top_left,rgba(255,221,45,0.32),transparent_54%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.92))]",
   },
   {
     id: "sber",
+    oauthProvider: "sber",
     name: "СберБизнес",
-    logo: "С",
-    description: "Автоматическая загрузка операций из СберБизнеса.",
+    description:
+      "Автоматическая синхронизация операций и остатков из СберБизнеса.",
     badgeClassName: "border-emerald-200 bg-emerald-50 text-emerald-700",
-    logoClassName: "bg-emerald-600 text-white",
+    logoSurfaceClassName: "border-emerald-200 bg-emerald-50",
+    glowClassName:
+      "bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.2),transparent_56%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.92))]",
   },
   {
     id: "alfa",
+    oauthProvider: "alfa",
     name: "Альфа-Банк",
-    logo: "А",
-    description: "Получение банковских операций из Альфа-Банка.",
+    description:
+      "Поступления, списания и комиссии Альфа-Банка без ручной загрузки.",
     badgeClassName: "border-rose-200 bg-rose-50 text-rose-700",
-    logoClassName: "bg-rose-600 text-white",
+    logoSurfaceClassName: "border-rose-200 bg-rose-50",
+    glowClassName:
+      "bg-[radial-gradient(circle_at_top_left,rgba(244,63,94,0.17),transparent_56%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.92))]",
+  },
+  {
+    id: "vtb",
+    oauthProvider: "vtb",
+    name: "ВТБ",
+    description: "Выписки и движение средств по счетам ВТБ в едином контуре.",
+    badgeClassName: "border-blue-200 bg-blue-50 text-blue-700",
+    logoSurfaceClassName: "border-blue-200 bg-blue-50",
+    glowClassName:
+      "bg-[radial-gradient(circle_at_top_left,rgba(37,99,235,0.18),transparent_56%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.92))]",
+  },
+  {
+    id: "tochka",
+    oauthProvider: "tochka",
+    name: "Точка Банк",
+    description: "Регулярная загрузка операций из Точки для контроля ДДС.",
+    badgeClassName: "border-lime-200 bg-lime-50 text-lime-700",
+    logoSurfaceClassName: "border-slate-800 bg-slate-950",
+    glowClassName:
+      "bg-[radial-gradient(circle_at_top_left,rgba(132,204,22,0.18),transparent_56%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.92))]",
   },
 ];
 
@@ -97,11 +128,33 @@ const dateTimeFormatter = new Intl.DateTimeFormat("ru-RU", {
   minute: "2-digit",
 });
 
-const createBankRecord = <T,>(value: T): Record<BankProvider, T> => ({
+const createBankRecord = <T,>(value: T): Record<SupportedBankProvider, T> => ({
   tbank: value,
   sber: value,
   alfa: value,
+  tochka: value,
+  vtb: value,
 });
+
+function isSupportedBank(bank: BankConfig): bank is BankConfig & {
+  oauthProvider: SupportedBankProvider;
+} {
+  return Boolean(bank.oauthProvider);
+}
+
+function isSupportedBankProvider(
+  provider: string | null,
+): provider is SupportedBankProvider {
+  return (
+    provider === "tbank" ||
+    provider === "sber" ||
+    provider === "alfa" ||
+    provider === "tochka" ||
+    provider === "vtb"
+  );
+}
+
+const SUPPORTED_BANKS = BANKS.filter(isSupportedBank);
 
 function getBankLabel(provider: string | null) {
   return BANKS.find((bank) => bank.id === provider)?.name ?? "Банк";
@@ -177,34 +230,191 @@ function getStatusClasses(tone: StatusTone) {
   }[tone];
 }
 
+function BankLogo({ bank }: { bank: BankConfig }) {
+  const label = `${bank.name} logo`;
+
+  if (bank.id === "tbank") {
+    return (
+      <svg
+        role="img"
+        aria-label={label}
+        viewBox="0 0 168 52"
+        className="h-12 w-full"
+      >
+        <rect width="168" height="52" rx="15" fill="#ffdd2d" />
+        <path d="M29 15h36v8H52v17H42V23H29v-8Z" fill="#111827" />
+        <text
+          x="76"
+          y="33"
+          fill="#111827"
+          fontFamily="Arial, sans-serif"
+          fontSize="17"
+          fontWeight="800"
+        >
+          Т-Банк
+        </text>
+      </svg>
+    );
+  }
+
+  if (bank.id === "sber") {
+    return (
+      <svg
+        role="img"
+        aria-label={label}
+        viewBox="0 0 168 52"
+        className="h-12 w-full"
+      >
+        <circle cx="30" cy="26" r="17" fill="#21A038" />
+        <path
+          d="M21 25.5 27.4 32 41 18"
+          fill="none"
+          stroke="#fff"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="4"
+        />
+        <text
+          x="55"
+          y="31"
+          fill="#107F38"
+          fontFamily="Arial, sans-serif"
+          fontSize="17"
+          fontWeight="800"
+        >
+          Сбер
+        </text>
+        <text
+          x="55"
+          y="43"
+          fill="#38A169"
+          fontFamily="Arial, sans-serif"
+          fontSize="9"
+          fontWeight="700"
+          letterSpacing="1.6"
+        >
+          БИЗНЕС
+        </text>
+      </svg>
+    );
+  }
+
+  if (bank.id === "alfa") {
+    return (
+      <svg
+        role="img"
+        aria-label={label}
+        viewBox="0 0 168 52"
+        className="h-12 w-full"
+      >
+        <rect x="13" y="11" width="31" height="30" rx="9" fill="#EF3124" />
+        <path
+          d="M28.5 17 38 36h-7.2l-1.3-3.5h-8L20.1 36H13l9.5-19h6Zm-4.9 10.4h3.8l-1.9-5.2-1.9 5.2Z"
+          fill="#fff"
+        />
+        <text
+          x="57"
+          y="33"
+          fill="#EF3124"
+          fontFamily="Arial, sans-serif"
+          fontSize="18"
+          fontWeight="900"
+        >
+          Альфа
+        </text>
+      </svg>
+    );
+  }
+
+  if (bank.id === "vtb") {
+    return (
+      <svg
+        role="img"
+        aria-label={label}
+        viewBox="0 0 168 52"
+        className="h-12 w-full"
+      >
+        <rect x="14" y="15" width="11" height="11" rx="2" fill="#0A46A0" />
+        <rect x="28" y="15" width="11" height="11" rx="2" fill="#1D5FD1" />
+        <rect x="42" y="15" width="11" height="11" rx="2" fill="#4F8DF7" />
+        <text
+          x="65"
+          y="34"
+          fill="#0A46A0"
+          fontFamily="Arial, sans-serif"
+          fontSize="24"
+          fontWeight="900"
+          letterSpacing="1"
+        >
+          ВТБ
+        </text>
+      </svg>
+    );
+  }
+
+  return (
+    <svg
+      role="img"
+      aria-label={label}
+      viewBox="0 0 168 52"
+      className="h-12 w-full"
+    >
+      <rect width="168" height="52" rx="15" fill="#0F172A" />
+      <circle cx="30" cy="26" r="9" fill="#A3E635" />
+      <text
+        x="52"
+        y="33"
+        fill="#fff"
+        fontFamily="Arial, sans-serif"
+        fontSize="20"
+        fontWeight="800"
+      >
+        Точка
+      </text>
+    </svg>
+  );
+}
+
 function StatusPill({
   isLoading,
   isConnected,
+  isExpired,
   hasError,
+  isUpcoming,
 }: {
   isLoading: boolean;
   isConnected: boolean;
+  isExpired: boolean;
   hasError: boolean;
+  isUpcoming: boolean;
 }) {
-  const tone: StatusTone = isLoading
+  const tone: StatusTone = isUpcoming
     ? "blue"
-    : hasError
-      ? "rose"
-      : isConnected
-        ? "emerald"
-        : "slate";
-  const label = isLoading
-    ? "Проверяем"
-    : hasError
-      ? "Ошибка подключения"
-      : isConnected
-        ? "Подключено"
-        : "Не подключено";
+    : isLoading
+      ? "blue"
+      : hasError
+        ? "rose"
+        : isExpired
+          ? "rose"
+          : isConnected
+            ? "emerald"
+            : "slate";
+  const label = isUpcoming
+    ? "Скоро"
+    : isLoading
+      ? "Проверяем"
+      : hasError
+        ? "Ошибка подключения"
+        : isExpired
+          ? "Токен истек"
+          : isConnected
+            ? "Подключено"
+            : "Не подключено";
 
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold uppercase tracking-[0.18em]",
+        "inline-flex shrink-0 items-center gap-2 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em]",
         getStatusClasses(tone),
       )}
     >
@@ -218,7 +428,7 @@ function StatusPill({
   );
 }
 
-function InfoTile({
+function BankDetailRow({
   icon,
   label,
   value,
@@ -232,18 +442,21 @@ function InfoTile({
   monospace?: boolean;
 }) {
   return (
-    <div className="min-w-0 rounded-[18px] border border-slate-200 bg-white/90 p-3 shadow-[0_18px_42px_-36px_rgba(15,23,42,0.32)]">
-      <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-        <span className="text-blue-600">{icon}</span>
-        <span className="min-w-0 truncate">{label}</span>
+    <div className="flex min-h-[58px] items-center justify-between gap-3 rounded-[16px] border border-slate-200 bg-white/90 px-3.5 py-3 shadow-[0_16px_36px_-32px_rgba(15,23,42,0.32)]">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-blue-600">
+          {icon}
+        </span>
+        <span className="min-w-0 text-xs font-medium text-slate-500">
+          {label}
+        </span>
       </div>
-
       {loading ? (
-        <div className="mt-3 h-5 w-2/3 animate-pulse rounded-full bg-slate-200" />
+        <div className="h-4 w-24 shrink-0 animate-pulse rounded-full bg-slate-200" />
       ) : (
         <div
           className={cn(
-            "mt-2 min-w-0 break-words text-sm font-semibold text-slate-900",
+            "min-w-0 max-w-[54%] break-words text-right text-sm font-semibold text-slate-900",
             monospace && "font-mono text-[13px]",
           )}
         >
@@ -270,121 +483,145 @@ function BankIntegrationCard({
   isLoading: boolean;
   isConnecting: boolean;
   isDisconnecting: boolean;
-  onConnect: (provider: BankProvider) => void;
-  onDisconnectClick: (provider: BankProvider) => void;
+  onConnect: (provider: SupportedBankProvider) => void;
+  onDisconnectClick: (provider: SupportedBankProvider) => void;
 }) {
   const isConnected = Boolean(status?.connected);
+  const isExpired = Boolean(status?.accessTokenExpired);
   const isBusy = isLoading || isConnecting || isDisconnecting;
+  const canConnect = Boolean(bank.oauthProvider);
+  const statusValue = !canConnect
+    ? "Готовим подключение"
+    : error
+      ? "Ошибка подключения"
+      : isExpired
+        ? "Токен истек"
+        : isConnected
+          ? "Подключено"
+          : "Не подключено";
+  const accessValue = !canConnect
+    ? "После запуска API"
+    : isExpired
+      ? "Нужно обновить"
+      : status?.maskedAccessToken
+        ? status.maskedAccessToken
+        : status?.hasAccessToken
+          ? "Доступ есть"
+          : "После подключения";
+  const refreshValue = !canConnect
+    ? "В очереди"
+    : status?.hasRefreshToken
+      ? "Автопродление"
+      : "Не настроено";
 
   return (
-    <Card className="overflow-hidden rounded-[28px] border border-slate-200 bg-white/95 shadow-[0_28px_80px_-55px_rgba(15,23,42,0.36)] backdrop-blur">
-      <div className="border-b border-slate-200 bg-[linear-gradient(180deg,rgba(248,250,252,0.96),rgba(255,255,255,0.98))] px-5 py-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <div className="flex min-w-0 items-start gap-4">
-            <div
-              className={cn(
-                "flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px] text-lg font-black shadow-[0_20px_40px_-24px_rgba(15,23,42,0.4)]",
-                bank.logoClassName,
-              )}
-            >
-              {bank.logo}
-            </div>
+    <Card className="group flex h-full min-h-[420px] flex-col overflow-hidden rounded-[24px] border border-slate-200 bg-white/95 shadow-[0_24px_70px_-52px_rgba(15,23,42,0.45)] transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_30px_80px_-52px_rgba(15,23,42,0.5)]">
+      <div
+        className={cn(
+          "border-b border-slate-200 px-4 py-4",
+          bank.glowClassName,
+        )}
+      >
+        <div
+          className={cn(
+            "flex h-16 min-w-0 items-center rounded-[20px] border p-2 shadow-[0_20px_45px_-34px_rgba(15,23,42,0.42)]",
+            bank.logoSurfaceClassName,
+          )}
+        >
+          <BankLogo bank={bank} />
+        </div>
 
-            <div className="min-w-0">
-              <Badge
-                className={cn(
-                  "rounded-full border px-3 py-1 text-[11px] uppercase tracking-[0.18em]",
-                  bank.badgeClassName,
-                )}
-              >
-                Прямое подключение
-              </Badge>
-              <h2 className="mt-3 text-xl font-semibold tracking-tight text-slate-950">
-                {bank.name}
-              </h2>
-              <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">
-                {bank.description}
-              </p>
-            </div>
-          </div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+          <Badge
+            className={cn(
+              "rounded-full border px-3 py-1 text-[11px] uppercase tracking-[0.16em]",
+              bank.badgeClassName,
+            )}
+          >
+            Прямое подключение
+          </Badge>
 
           <StatusPill
             isLoading={isLoading}
             isConnected={isConnected}
+            isExpired={isExpired}
             hasError={Boolean(error)}
+            isUpcoming={!canConnect}
           />
         </div>
+        <h3 className="mt-3 break-words text-xl font-semibold tracking-tight text-slate-950">
+          {bank.name}
+        </h3>
+        <p className="mt-2 min-h-[48px] text-sm leading-6 text-slate-600">
+          {bank.description}
+        </p>
       </div>
 
-      <div className="grid gap-5 bg-[linear-gradient(180deg,rgba(248,250,252,0.9),rgba(241,245,249,0.64))] p-4 lg:grid-cols-[minmax(0,1fr)_auto]">
-        <div className="space-y-4">
-          {error ? (
-            <div className="flex gap-3 rounded-[18px] border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-5 text-rose-700">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-          ) : null}
-
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
-            <InfoTile
-              icon={
-                isConnected ? (
-                  <CheckCircle2 className="h-4 w-4" />
-                ) : (
-                  <XCircle className="h-4 w-4" />
-                )
-              }
-              label="Статус"
-              value={
-                error
-                  ? "Ошибка подключения"
-                  : isConnected
-                    ? "Подключено"
-                    : "Не подключено"
-              }
-              loading={isLoading}
-            />
-            <InfoTile
-              icon={<Fingerprint className="h-4 w-4" />}
-              label="Доступ"
-              value={status?.maskedAccessToken || "—"}
-              loading={isLoading}
-              monospace={Boolean(status?.maskedAccessToken)}
-            />
-            <InfoTile
-              icon={<ShieldCheck className="h-4 w-4" />}
-              label="Продление"
-              value={status?.hasRefreshToken ? "Доступно" : "Нет"}
-              loading={isLoading}
-            />
-            <InfoTile
-              icon={<Clock3 className="h-4 w-4" />}
-              label="Подключено"
-              value={formatDateTime(status?.connectedAt)}
-              loading={isLoading}
-            />
-            <InfoTile
-              icon={<Clock3 className="h-4 w-4" />}
-              label="Действует до"
-              value={formatDateTime(status?.expiresAt)}
-              loading={isLoading}
-            />
+      <div className="flex flex-1 flex-col gap-4 bg-[linear-gradient(180deg,rgba(248,250,252,0.92),rgba(241,245,249,0.72))] p-4">
+        {error ? (
+          <div className="flex gap-3 rounded-[16px] border border-rose-200 bg-rose-50 px-3.5 py-3 text-sm leading-5 text-rose-700">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{error}</span>
           </div>
+        ) : null}
+
+        <div className="grid gap-2.5">
+          <BankDetailRow
+            icon={
+              isConnected ? (
+                <CheckCircle2 className="h-4 w-4" />
+              ) : (
+                <XCircle className="h-4 w-4" />
+              )
+            }
+            label="Статус"
+            value={statusValue}
+            loading={isLoading}
+          />
+          <BankDetailRow
+            icon={<Fingerprint className="h-4 w-4" />}
+            label="Доступ"
+            value={accessValue}
+            loading={isLoading}
+            monospace={Boolean(status?.maskedAccessToken)}
+          />
+          <BankDetailRow
+            icon={<ShieldCheck className="h-4 w-4" />}
+            label="Продление"
+            value={refreshValue}
+            loading={isLoading}
+          />
+          <BankDetailRow
+            icon={<Clock3 className="h-4 w-4" />}
+            label={isConnected ? "Действует до" : "Обновление"}
+            value={
+              isConnected
+                ? formatDateTime(status?.expiresAt)
+                : canConnect
+                  ? formatDateTime(status?.updatedAt)
+                  : "После релиза"
+            }
+            loading={isLoading}
+          />
         </div>
 
-        <div className="flex flex-col gap-3 sm:flex-row lg:w-44 lg:flex-col">
+        <div className="mt-auto grid gap-2.5">
           <Button
             type="button"
-            onClick={() => onConnect(bank.id)}
-            disabled={isBusy}
-            className="h-11 rounded-2xl px-5"
+            onClick={() => {
+              if (bank.oauthProvider) {
+                onConnect(bank.oauthProvider);
+              }
+            }}
+            disabled={!canConnect || isBusy}
+            className="h-11 rounded-2xl px-4"
           >
             {isConnecting ? (
               <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
             ) : (
               <ExternalLink className="mr-2 h-4 w-4" />
             )}
-            Подключить
+            {canConnect ? "Подключить" : "Скоро"}
           </Button>
 
           {isConnected ? (
@@ -392,8 +629,12 @@ function BankIntegrationCard({
               type="button"
               variant="outline"
               disabled={isBusy}
-              onClick={() => onDisconnectClick(bank.id)}
-              className="h-11 rounded-2xl border-rose-200 px-5 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+              onClick={() => {
+                if (bank.oauthProvider) {
+                  onDisconnectClick(bank.oauthProvider);
+                }
+              }}
+              className="h-11 rounded-2xl border-rose-200 px-4 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
             >
               {isDisconnecting ? (
                 <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
@@ -411,20 +652,20 @@ function BankIntegrationCard({
 
 export default function ApiBankIntegration() {
   const [statuses, setStatuses] = useState<
-    Record<BankProvider, BankOAuthStatus | null>
+    Record<SupportedBankProvider, BankOAuthStatus | null>
   >(createBankRecord<BankOAuthStatus | null>(null));
-  const [errors, setErrors] = useState<Record<BankProvider, string | null>>(
-    createBankRecord<string | null>(null),
-  );
-  const [loading, setLoading] = useState<Record<BankProvider, boolean>>(
-    createBankRecord(true),
-  );
+  const [errors, setErrors] = useState<
+    Record<SupportedBankProvider, string | null>
+  >(createBankRecord<string | null>(null));
+  const [loading, setLoading] = useState<
+    Record<SupportedBankProvider, boolean>
+  >(createBankRecord(true));
   const [connectingProvider, setConnectingProvider] =
-    useState<BankProvider | null>(null);
+    useState<SupportedBankProvider | null>(null);
   const [disconnectingProvider, setDisconnectingProvider] =
-    useState<BankProvider | null>(null);
+    useState<SupportedBankProvider | null>(null);
   const [disconnectProvider, setDisconnectProvider] =
-    useState<BankProvider | null>(null);
+    useState<SupportedBankProvider | null>(null);
   const handledOAuthReturnRef = useRef(false);
 
   const disconnectBank = useMemo(
@@ -432,40 +673,45 @@ export default function ApiBankIntegration() {
     [disconnectProvider],
   );
 
-  const loadBankStatus = useCallback(async (provider: BankProvider) => {
-    setLoading((current) => ({ ...current, [provider]: true }));
+  const loadBankStatus = useCallback(
+    async (provider: SupportedBankProvider) => {
+      setLoading((current) => ({ ...current, [provider]: true }));
 
-    try {
-      const response = await fetch(`/api/bank-oauth/${provider}/status`, {
-        cache: "no-store",
-      });
+      try {
+        const response = await fetch(`/api/bank-oauth/${provider}/status`, {
+          cache: "no-store",
+        });
 
-      if (!response.ok) {
-        throw new Error(
-          await readErrorMessage(
-            response,
-            `Не удалось получить статус ${getBankLabel(provider)}`,
-          ),
-        );
+        if (!response.ok) {
+          throw new Error(
+            await readErrorMessage(
+              response,
+              `Не удалось получить статус ${getBankLabel(provider)}`,
+            ),
+          );
+        }
+
+        const normalized = normalizeOAuthStatus(await response.json());
+        setStatuses((current) => ({ ...current, [provider]: normalized }));
+        setErrors((current) => ({ ...current, [provider]: null }));
+      } catch (error) {
+        const message =
+          error instanceof Error
+            ? error.message
+            : `Не удалось получить статус ${getBankLabel(provider)}`;
+
+        setErrors((current) => ({ ...current, [provider]: message }));
+      } finally {
+        setLoading((current) => ({ ...current, [provider]: false }));
       }
-
-      const normalized = normalizeOAuthStatus(await response.json());
-      setStatuses((current) => ({ ...current, [provider]: normalized }));
-      setErrors((current) => ({ ...current, [provider]: null }));
-    } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : `Не удалось получить статус ${getBankLabel(provider)}`;
-
-      setErrors((current) => ({ ...current, [provider]: message }));
-    } finally {
-      setLoading((current) => ({ ...current, [provider]: false }));
-    }
-  }, []);
+    },
+    [],
+  );
 
   const loadAllStatuses = useCallback(async () => {
-    await Promise.all(BANKS.map((bank) => loadBankStatus(bank.id)));
+    await Promise.all(
+      SUPPORTED_BANKS.map((bank) => loadBankStatus(bank.oauthProvider)),
+    );
   }, [loadBankStatus]);
 
   useEffect(() => {
@@ -503,11 +749,7 @@ export default function ApiBankIntegration() {
         description: message,
       });
 
-      if (
-        providerParam === "tbank" ||
-        providerParam === "sber" ||
-        providerParam === "alfa"
-      ) {
+      if (isSupportedBankProvider(providerParam)) {
         setErrors((current) => ({ ...current, [providerParam]: message }));
       }
 
@@ -524,7 +766,7 @@ export default function ApiBankIntegration() {
     window.history.replaceState(null, "", nextUrl);
   }, [loadAllStatuses]);
 
-  async function handleConnect(provider: BankProvider) {
+  async function handleConnect(provider: SupportedBankProvider) {
     setConnectingProvider(provider);
     setErrors((current) => ({ ...current, [provider]: null }));
 
@@ -639,20 +881,28 @@ export default function ApiBankIntegration() {
           </Button>
         </div>
 
-        <div className="grid gap-4">
-          {BANKS.map((bank) => (
-            <BankIntegrationCard
-              key={bank.id}
-              bank={bank}
-              status={statuses[bank.id]}
-              error={errors[bank.id]}
-              isLoading={loading[bank.id]}
-              isConnecting={connectingProvider === bank.id}
-              isDisconnecting={disconnectingProvider === bank.id}
-              onConnect={handleConnect}
-              onDisconnectClick={setDisconnectProvider}
-            />
-          ))}
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {BANKS.map((bank) => {
+            const provider = bank.oauthProvider;
+
+            return (
+              <BankIntegrationCard
+                key={bank.id}
+                bank={bank}
+                status={provider ? statuses[provider] : null}
+                error={provider ? errors[provider] : null}
+                isLoading={provider ? loading[provider] : false}
+                isConnecting={
+                  provider ? connectingProvider === provider : false
+                }
+                isDisconnecting={
+                  provider ? disconnectingProvider === provider : false
+                }
+                onConnect={handleConnect}
+                onDisconnectClick={setDisconnectProvider}
+              />
+            );
+          })}
         </div>
       </section>
 
