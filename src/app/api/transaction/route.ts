@@ -1,5 +1,10 @@
 import { cookies } from "next/headers";
 import { COOKIE_NAMES } from '@/lib/cookieNames';
+import {
+  getBackendErrorMessage,
+  getBackendErrorStatus,
+  readBackendPayload,
+} from "@/lib/apiRouteResponse";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET() {
@@ -17,21 +22,20 @@ export async function GET() {
       headers: {
         Authorization: `Bearer ${token}`,
       },
+      cache: "no-store",
     });
-    
-    if (!res.ok) {
-      return NextResponse.json(
-        { error: "Не удалось получить данные журнала операций" },
-        { status: res.status }
-      );
-    }
 
-    const data = await res.json();
-  
+    const data = await readBackendPayload(res);
+
     if (!res.ok) {
       return NextResponse.json(
-        { error: "Не удалось получить данные журнала операций" },
-        { status: res.status }
+        {
+          error: getBackendErrorMessage(
+            data,
+            "Не удалось получить данные журнала операций",
+          ),
+        },
+        { status: getBackendErrorStatus(res) }
       );
     }
 
@@ -67,9 +71,16 @@ export async function PUT(req: NextRequest) {
     });
 
     if (!res.ok) {
+      const data = await readBackendPayload(res);
+
       return NextResponse.json(
-        { error: "Не удалось обновить данные журнала операций" },
-        { status: res.status }
+        {
+          error: getBackendErrorMessage(
+            data,
+            "Не удалось обновить данные журнала операций",
+          ),
+        },
+        { status: getBackendErrorStatus(res) }
       );
     }
 
@@ -105,9 +116,13 @@ export async function POST(req: NextRequest) {
     });
 
     if (!res.ok) {
+      const data = await readBackendPayload(res);
+
       return NextResponse.json(
-        { error: "Не удалось создать новую операцию" },
-        { status: res.status }
+        {
+          error: getBackendErrorMessage(data, "Не удалось создать новую операцию"),
+        },
+        { status: getBackendErrorStatus(res) }
       );
     }
 
@@ -151,9 +166,16 @@ export async function DELETE(req: NextRequest) {
     });
 
     if (!res.ok) {
+      const data = await readBackendPayload(res);
+
       return NextResponse.json(
-        { error: "Не удалось удалить записи операций" },
-        { status: res.status }
+        {
+          error: getBackendErrorMessage(
+            data,
+            "Не удалось удалить записи операций",
+          ),
+        },
+        { status: getBackendErrorStatus(res) }
       );
     }
 

@@ -1,5 +1,10 @@
 import { cookies } from "next/headers";
 import { COOKIE_NAMES } from '@/lib/cookieNames';
+import {
+  getBackendErrorMessage,
+  getBackendErrorStatus,
+  readBackendPayload,
+} from "@/lib/apiRouteResponse";
 import { getReportBackendBaseUrl } from "@/lib/reportBackend";
 import { NextResponse } from "next/server";
 
@@ -18,21 +23,20 @@ export async function GET() {
       headers: {
         Authorization: `Bearer ${token}`,
       },
+      cache: "no-store",
     });
-    
-    if (!res.ok) {
-      return NextResponse.json(
-        { error: "Не удалось получить данные журнала операций" },
-        { status: res.status }
-      );
-    }
 
-    const data = await res.json();
-  
+    const data = await readBackendPayload(res);
+
     if (!res.ok) {
       return NextResponse.json(
-        { error: "Не удалось получить данные журнала операций" },
-        { status: res.status }
+        {
+          error: getBackendErrorMessage(
+            data,
+            "Не удалось получить данные журнала операций",
+          ),
+        },
+        { status: getBackendErrorStatus(res) }
       );
     }
 

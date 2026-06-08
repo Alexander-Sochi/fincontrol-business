@@ -37,6 +37,7 @@ export default function PaymentCalendarPage() {
   const [editing, setEditing] = useState<Payment | null>(null);
   const [contractors, setContractors] = useState<ContractorData[]>([]);
   const [accounts, setAccounts] = useState<AccountInformationsData[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [drawerMode, setDrawerMode] = useState<DrawerMode>("list");
@@ -56,19 +57,44 @@ export default function PaymentCalendarPage() {
   );
 
   const loadInitialData = useCallback(async () => {
-    try {
-      const [paymentsData, contractorsData, accountsData] = await Promise.all([
+    const [paymentsResult, contractorsResult, accountsResult] =
+      await Promise.allSettled([
         getPayments(),
-        fetchContractorsData(),
-        fetchAccountsInformationData(),
+        fetchContractorsData({ silent: true }),
+        fetchAccountsInformationData({ silent: true }),
       ]);
 
-      setPayments(paymentsData ?? []);
-      setContractors(contractorsData ?? []);
-      setAccounts(accountsData ?? []);
-    } catch (error) {
-      console.error(error);
+    const failedSections: string[] = [];
+
+    if (paymentsResult.status === "fulfilled") {
+      setPayments(paymentsResult.value ?? []);
+    } else {
+      setPayments([]);
+      failedSections.push("платежи");
     }
+
+    if (
+      contractorsResult.status === "fulfilled" &&
+      contractorsResult.value !== null
+    ) {
+      setContractors(contractorsResult.value);
+    } else {
+      setContractors([]);
+      failedSections.push("контрагенты");
+    }
+
+    if (accountsResult.status === "fulfilled") {
+      setAccounts(accountsResult.value ?? []);
+    } else {
+      setAccounts([]);
+      failedSections.push("счета");
+    }
+
+    setLoadError(
+      failedSections.length
+        ? `Не удалось загрузить: ${failedSections.join(", ")}. Можно продолжить работу с доступными данными.`
+        : null,
+    );
   }, []);
 
   useEffect(() => {
@@ -83,8 +109,9 @@ export default function PaymentCalendarPage() {
     try {
       const data = await getPayments();
       setPayments(data ?? []);
-    } catch (error) {
-      console.error(error);
+      setLoadError(null);
+    } catch {
+      setLoadError("Не удалось обновить список платежей. Попробуйте ещё раз.");
     }
   }
 
@@ -272,8 +299,8 @@ export default function PaymentCalendarPage() {
       setDrawerMode("list");
       setEditing(null);
       setForm({ date: dateISO, type: "Expense" });
-    } catch (error) {
-      console.error(error);
+    } catch {
+      setLoadError("Не удалось создать платёж. Проверьте данные и повторите.");
     }
   }
 
@@ -299,8 +326,8 @@ export default function PaymentCalendarPage() {
       setDrawerMode("list"); // Переводим в режим списка
       setEditing(null); // Очищаем состояние редактирования
       setForm({ date: String(form.date), type: "Expense" }); // Сбрасываем форму
-    } catch (error) {
-      console.error(error);
+    } catch {
+      setLoadError("Не удалось сохранить изменения платежа. Попробуйте ещё раз.");
     }
   }
 
@@ -310,8 +337,8 @@ export default function PaymentCalendarPage() {
       await loadPayments();
       setDrawerMode("list");
       setEditing(null);
-    } catch (error) {
-      console.error(error);
+    } catch {
+      setLoadError("Не удалось удалить платёж. Попробуйте ещё раз.");
     }
   }
 
@@ -406,6 +433,12 @@ export default function PaymentCalendarPage() {
             />
           </div>
         </section>
+
+        {loadError ? (
+          <div className="mb-4 rounded-[20px] border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900 shadow-[0_18px_40px_-34px_rgba(180,83,9,0.35)]">
+            {loadError}
+          </div>
+        ) : null}
 
         {/* CALENDAR */}
         <section className="overflow-hidden rounded-[30px] border border-slate-200/70 bg-white shadow-[0_20px_70px_-30px_rgba(15,23,42,0.22)]">

@@ -1,5 +1,10 @@
 import { cookies } from "next/headers";
 import { COOKIE_NAMES } from "@/lib/cookieNames";
+import {
+  getBackendErrorMessage,
+  getBackendErrorStatus,
+  readBackendPayload,
+} from "@/lib/apiRouteResponse";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET() {
@@ -14,14 +19,20 @@ export async function GET() {
       headers: {
         Authorization: `Bearer ${token}`,
       },
+      cache: "no-store",
     });
 
-    const data = await res.json();
+    const data = await readBackendPayload(res);
 
     if (!res.ok) {
       return NextResponse.json(
-        { error: "Не удалось получить данные налоговых ставок" },
-        { status: res.status },
+        {
+          error: getBackendErrorMessage(
+            data,
+            "Не удалось получить данные налоговых ставок",
+          ),
+        },
+        { status: getBackendErrorStatus(res) },
       );
     }
 
@@ -54,9 +65,16 @@ export async function PUT(req: NextRequest) {
     });
 
     if (!res.ok) {
+      const data = await readBackendPayload(res);
+
       return NextResponse.json(
-        { error: "Не удалось обновить данные налоговой ставки" },
-        { status: res.status },
+        {
+          error: getBackendErrorMessage(
+            data,
+            "Не удалось обновить данные налоговой ставки",
+          ),
+        },
+        { status: getBackendErrorStatus(res) },
       );
     }
 
@@ -89,9 +107,16 @@ export async function POST(req: NextRequest) {
     });
 
     if (!res.ok) {
+      const data = await readBackendPayload(res);
+
       return NextResponse.json(
-        { error: "Не удалось создать новую налоговую ставку" },
-        { status: res.status },
+        {
+          error: getBackendErrorMessage(
+            data,
+            "Не удалось создать новую налоговую ставку",
+          ),
+        },
+        { status: getBackendErrorStatus(res) },
       );
     }
 

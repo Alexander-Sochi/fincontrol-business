@@ -1,5 +1,10 @@
 import { cookies } from "next/headers";
 import { COOKIE_NAMES } from "@/lib/cookieNames";
+import {
+  getBackendErrorMessage,
+  getBackendErrorStatus,
+  readBackendPayload,
+} from "@/lib/apiRouteResponse";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET() {
@@ -14,14 +19,20 @@ export async function GET() {
       headers: {
         Authorization: `Bearer ${token}`,
       },
+      cache: "no-store",
     });
 
-    const data = await res.json();
+    const data = await readBackendPayload(res);
 
     if (!res.ok) {
       return NextResponse.json(
-        { error: "Не удалось получить данные счетов" },
-        { status: res.status },
+        {
+          error: getBackendErrorMessage(
+            data,
+            "Не удалось получить данные счетов",
+          ),
+        },
+        { status: getBackendErrorStatus(res) },
       );
     }
 
@@ -48,15 +59,21 @@ export async function GetCurrent() {
         headers: {
           Authorization: `Bearer ${token}`,
         },
+        cache: "no-store",
       },
     );
 
-    const data = await res.json();
+    const data = await readBackendPayload(res);
 
     if (!res.ok) {
       return NextResponse.json(
-        { error: "Не удалось получить данные счетов" },
-        { status: res.status },
+        {
+          error: getBackendErrorMessage(
+            data,
+            "Не удалось получить данные счетов",
+          ),
+        },
+        { status: getBackendErrorStatus(res) },
       );
     }
 
@@ -89,9 +106,16 @@ export async function PUT(req: NextRequest) {
     });
 
     if (!res.ok) {
+      const data = await readBackendPayload(res);
+
       return NextResponse.json(
-        { error: "Не удалось обновить данные счета" },
-        { status: res.status },
+        {
+          error: getBackendErrorMessage(
+            data,
+            "Не удалось обновить данные счета",
+          ),
+        },
+        { status: getBackendErrorStatus(res) },
       );
     }
 
@@ -124,9 +148,13 @@ export async function POST(req: NextRequest) {
     });
 
     if (!res.ok) {
+      const data = await readBackendPayload(res);
+
       return NextResponse.json(
-        { error: "Не удалось создать новый счет" },
-        { status: res.status },
+        {
+          error: getBackendErrorMessage(data, "Не удалось создать новый счет"),
+        },
+        { status: getBackendErrorStatus(res) },
       );
     }
 

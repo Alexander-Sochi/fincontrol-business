@@ -1,5 +1,10 @@
 import { cookies } from "next/headers";
 import { COOKIE_NAMES } from '@/lib/cookieNames';
+import {
+  getBackendErrorMessage,
+  getBackendErrorStatus,
+  readBackendPayload,
+} from "@/lib/apiRouteResponse";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET() {
@@ -18,17 +23,20 @@ export async function GET() {
       headers: {
         Authorization: `Bearer ${token}`,
       },
+      cache: "no-store",
     });
     if (res.status === 204 || res.status === 404) {
       return new NextResponse(null, { status: 204 });
     }
 
-    const data = await res.json();
+    const data = await readBackendPayload(res);
 
     if (!res.ok) {
       return NextResponse.json(
-        { error: "Не удалось получить данные." },
-        { status: res.status }
+        {
+          error: getBackendErrorMessage(data, "Не удалось получить данные."),
+        },
+        { status: getBackendErrorStatus(res) }
       );
     }
 
@@ -64,31 +72,33 @@ export async function POST(req: NextRequest) {
       body: JSON.stringify(body),
     });
 
-    let requestBody;
-    const contentType = res.headers.get("content-type");
-    if (contentType && contentType.includes("application/json")) {
-      try {
-        requestBody = await res.json();
-      } catch (e) {
-        console.error("Failed to parse JSON response:", e);
-      }
-    }
+    const requestBody = await readBackendPayload(res);
 
     if (!res.ok) {
-      if (requestBody?.message?.startsWith("IDX12709")) {
+      const message =
+        requestBody && typeof requestBody === "object" && !Array.isArray(requestBody)
+          ? requestBody.message
+          : null;
+
+      if (typeof message === "string" && message.startsWith("IDX12709")) {
         return NextResponse.json(
           { error: "Серверу не удалось распознать ключ." },
-          { status: res.status }
+          { status: getBackendErrorStatus(res) }
         );
       } else if (res.status === 400) {
         return NextResponse.json(
           { error: "Не удалось добавить ключ, возможно он уже существует или он не работает" },
-          { status: res.status }
+          { status: getBackendErrorStatus(res) }
         );
       }
       return NextResponse.json(
-        { error: "Внутренняя ошибка сервера" },
-        { status: res.status }
+        {
+          error: getBackendErrorMessage(
+            requestBody,
+            "Внутренняя ошибка сервера",
+          ),
+        },
+        { status: getBackendErrorStatus(res) }
       );
     }
 
@@ -123,31 +133,33 @@ export async function PUT(req: NextRequest) {
       body: JSON.stringify(body),
     });
 
-    let requestBody;
-    const contentType = res.headers.get("content-type");
-    if (contentType && contentType.includes("application/json")) {
-      try {
-        requestBody = await res.json();
-      } catch (e) {
-        console.error("Failed to parse JSON response:", e);
-      }
-    }
+    const requestBody = await readBackendPayload(res);
 
     if (!res.ok) {
-      if (requestBody?.message?.startsWith("IDX12709")) {
+      const message =
+        requestBody && typeof requestBody === "object" && !Array.isArray(requestBody)
+          ? requestBody.message
+          : null;
+
+      if (typeof message === "string" && message.startsWith("IDX12709")) {
         return NextResponse.json(
           { error: "Серверу не удалось распознать ключ." },
-          { status: res.status }
+          { status: getBackendErrorStatus(res) }
         );
       } else if (res.status === 400) {
         return NextResponse.json(
           { error: "Не удалось обновить ключ, возможно он уже существует или он не работает" },
-          { status: res.status }
+          { status: getBackendErrorStatus(res) }
         );
       }
       return NextResponse.json(
-        { error: "Внутренняя ошибка сервера" },
-        { status: res.status }
+        {
+          error: getBackendErrorMessage(
+            requestBody,
+            "Внутренняя ошибка сервера",
+          ),
+        },
+        { status: getBackendErrorStatus(res) }
       );
     }
 

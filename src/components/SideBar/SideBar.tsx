@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { useSideBar } from "@/providers/SideBarContext/SideBarContext";
 import { useStore } from "@/store/store";
@@ -13,7 +13,7 @@ import ControlCard from "./ControlCard/ControlCard";
 function useWindowSize() {
   const [size, setSize] = useState(0);
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     function updateSize() {
       setSize(window.innerWidth);
     }
@@ -40,16 +40,20 @@ export default function SideBar() {
     }
 
     if (width >= 1200 && !isOpen) {
-      toggleSideBar();
+      toggleSideBar(true);
     }
   }, [isOpen, toggleSideBar, width]);
 
   useEffect(() => {
-    document.body.style.overflow =
-      isOpen && isMobileViewport ? "hidden" : "auto";
+    if (!isOpen || !isMobileViewport) {
+      return;
+    }
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
 
     return () => {
-      document.body.style.overflow = "auto";
+      document.body.style.overflow = previousOverflow;
     };
   }, [isMobileViewport, isOpen]);
 
@@ -181,7 +185,7 @@ export default function SideBar() {
       {isOpen && isMobileViewport ? (
         <div
           className="fixed inset-0 z-20 bg-slate-900/35 backdrop-blur-[1px] min-[1200px]:hidden"
-          onClick={toggleSideBar}
+          onClick={() => toggleSideBar(false)}
         />
       ) : null}
     </>

@@ -106,7 +106,9 @@ const normalizeAccountInformationForSave = (
   };
 };
 
-export const fetchAccountsInformationData = async () => {
+export const fetchAccountsInformationData = async (
+  options?: { silent?: boolean },
+) => {
   try {
     const res = await fetch("/api/accountsInformation", {
       method: "GET",
@@ -127,13 +129,18 @@ export const fetchAccountsInformationData = async () => {
 
     return data.map(normalizeAccountInformation);
   } catch (error) {
-    toast.error("Не удалось получить данные");
-    console.error("fetchAccountBalances error: ", error);
+    if (!options?.silent) {
+      toast.error("Не удалось получить данные");
+      console.error("fetchAccountBalances error: ", error);
+    }
+
     throw error;
   }
 };
 
-export const fetchCurrentAccountsBalance = async () => {
+export const fetchCurrentAccountsBalance = async (
+  options?: { silent?: boolean },
+) => {
   try {
     const res = await fetch("/api/accountsInformation/current");
     const data = await res.json().catch(() => null);
@@ -163,8 +170,11 @@ export const fetchCurrentAccountsBalance = async () => {
         ? error.message
         : "Не удалось получить текущий баланс";
 
-    console.error("fetchCurrentAccountsBalance:", error);
-    toast.error(message);
+    if (!options?.silent) {
+      console.error("fetchCurrentAccountsBalance:", error);
+      toast.error(message);
+    }
+
     throw error;
   }
 };

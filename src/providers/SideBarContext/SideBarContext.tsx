@@ -11,7 +11,7 @@ import {
 
 const SideBarContext = createContext<{
   isOpen: boolean;
-  toggleSideBar: () => void;
+  toggleSideBar: (value?: boolean) => void;
   isCollapsed: boolean;
   toggleCollapsed: (value?: boolean) => void;
 }>({
@@ -25,7 +25,12 @@ export function SideBarProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
 
-  const toggleSideBar = useCallback(() => {
+  const toggleSideBar = useCallback((value?: boolean) => {
+    if (typeof value === "boolean") {
+      setIsOpen(value);
+      return;
+    }
+
     setIsOpen((prev) => !prev);
   }, []);
 

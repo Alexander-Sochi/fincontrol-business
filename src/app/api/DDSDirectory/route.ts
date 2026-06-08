@@ -1,30 +1,14 @@
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 
+import {
+  getBackendErrorMessage,
+  getBackendErrorStatus,
+  readBackendPayload,
+} from "@/lib/apiRouteResponse";
 import { COOKIE_NAMES } from "@/lib/cookieNames";
 
 export const dynamic = "force-dynamic";
-
-const readBackendError = async (res: Response, fallback: string) => {
-  const contentType = res.headers.get("content-type") || "";
-
-  if (contentType.includes("application/json")) {
-    const payload = await res.json().catch(() => null);
-
-    if (payload && typeof payload === "object") {
-      if ("error" in payload && typeof payload.error === "string") {
-        return payload.error;
-      }
-
-      if ("message" in payload && typeof payload.message === "string") {
-        return payload.message;
-      }
-    }
-  }
-
-  const text = await res.text().catch(() => "");
-  return text.trim() || `${fallback} (${res.status})`;
-};
 
 export async function GET() {
   try {
@@ -42,19 +26,20 @@ export async function GET() {
     });
 
     if (!res.ok) {
-      const error = await readBackendError(
-        res,
+      const data = await readBackendPayload(res);
+      const error = getBackendErrorMessage(
+        data,
         "Не удалось получить данные ДДС",
       );
       console.error("API DDSDirectory GET backend error:", res.status, error);
 
       return NextResponse.json(
         { error },
-        { status: res.status },
+        { status: getBackendErrorStatus(res) },
       );
     }
 
-    const data = await res.json();
+    const data = await readBackendPayload(res);
     return NextResponse.json(data);
   } catch (error) {
     console.error("API DDSDirectory GET error:", error);
@@ -87,15 +72,16 @@ export async function POST(req: NextRequest) {
     );
 
     if (!res.ok) {
-      const error = await readBackendError(
-        res,
+      const data = await readBackendPayload(res);
+      const error = getBackendErrorMessage(
+        data,
         "Не удалось создать новую запись ДДС",
       );
       console.error("API DDSDirectory POST backend error:", res.status, error);
 
       return NextResponse.json(
         { error },
-        { status: res.status },
+        { status: getBackendErrorStatus(res) },
       );
     }
 
@@ -128,15 +114,16 @@ export async function PUT(req: NextRequest) {
     });
 
     if (!res.ok) {
-      const error = await readBackendError(
-        res,
+      const data = await readBackendPayload(res);
+      const error = getBackendErrorMessage(
+        data,
         "Не удалось обновить данные ДДС",
       );
       console.error("API DDSDirectory PUT backend error:", res.status, error);
 
       return NextResponse.json(
         { error },
-        { status: res.status },
+        { status: getBackendErrorStatus(res) },
       );
     }
 

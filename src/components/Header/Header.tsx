@@ -27,6 +27,7 @@ import { useStore } from "@/store/store";
 
 const WHATS_NEW_SEEN_STORAGE_KEY = "fincontrol-whats-new-seen-id";
 const QUICK_WHATS_NEW_LIMIT = 3;
+const CLIENT_BOOT_TIMESTAMP = Date.now();
 
 const formatNotificationTime = (value: string) =>
   new Intl.DateTimeFormat("ru-RU", {
@@ -74,6 +75,13 @@ export default function Header() {
   ).length;
   const totalUnreadCount = unreadNotificationsCount + unreadWhatsNewCount;
   const isAuthPage = pathName === "/login" || pathName === "/register";
+  const licenseExpiresAt = profileData?.LicenseDateStop
+    ? new Date(profileData.LicenseDateStop).getTime()
+    : null;
+  const isLicenseExpired =
+    licenseExpiresAt !== null &&
+    !Number.isNaN(licenseExpiresAt) &&
+    licenseExpiresAt < CLIENT_BOOT_TIMESTAMP;
 
   useEffect(() => {
     if (isAuthPage) {
@@ -99,11 +107,15 @@ export default function Header() {
       return;
     }
 
+    if (isLicenseExpired) {
+      return;
+    }
+
     let isMounted = true;
 
     const loadBalance = async () => {
       try {
-        const balance = await fetchCurrentAccountsBalance();
+        const balance = await fetchCurrentAccountsBalance({ silent: true });
 
         if (isMounted) {
           setCurrentBalance(balance);
@@ -120,7 +132,7 @@ export default function Header() {
     return () => {
       isMounted = false;
     };
-  }, [isAuthPage, profileData]);
+  }, [isAuthPage, isLicenseExpired, profileData]);
 
   useEffect(() => {
     if (typeof window === "undefined") {
@@ -189,7 +201,7 @@ export default function Header() {
           type="button"
           variant="ghost"
           size="icon"
-          onClick={toggleSideBar}
+          onClick={() => toggleSideBar()}
           className="h-[34px] w-[34px] shrink-0 rounded-xl min-[1200px]:hidden min-[1450px]:h-9 min-[1450px]:w-9"
           aria-label={isOpen ? "Закрыть меню" : "Открыть меню"}
         >
@@ -203,9 +215,13 @@ export default function Header() {
                 {profileData.CompanyName || "Загрузка..."}
               </p>
 
-              {currentBalance !== null ? (
+              {currentBalance !== null && !isLicenseExpired ? (
                 <p className="text-left text-[0.95rem] font-black text-slate-900 sm:text-right sm:text-[1rem] min-[1366px]:text-[1.08rem] min-[1450px]:text-[1.15rem] min-[1920px]:text-xl">
                   {currentBalance.toLocaleString("ru-RU")} ₽
+                </p>
+              ) : isLicenseExpired ? (
+                <p className="text-left text-[0.78rem] font-semibold text-amber-700 sm:text-right">
+                  Тариф истёк
                 </p>
               ) : (
                 <div className="h-5 w-24 animate-pulse rounded bg-slate-200/60 sm:ml-auto" />

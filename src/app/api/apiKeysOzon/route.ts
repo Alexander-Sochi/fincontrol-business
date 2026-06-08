@@ -1,5 +1,10 @@
 import { cookies } from "next/headers";
 import { COOKIE_NAMES } from '@/lib/cookieNames';
+import {
+  getBackendErrorMessage,
+  getBackendErrorStatus,
+  readBackendPayload,
+} from "@/lib/apiRouteResponse";
 import { NextRequest, NextResponse } from "next/server";
 
 const OZON_URL = `${process.env.URL_BACK}/finapi/AuthTokensOzon`;
@@ -16,16 +21,22 @@ export async function GET() {
       headers: {
         Authorization: `Bearer ${token}`,
       },
+      cache: "no-store",
     });
     if (res.status === 204) {
       return new NextResponse(null, { status: 204 });
     }
-    const data = await res.json();
+    const data = await readBackendPayload(res);
 
     if (!res.ok) {
       return NextResponse.json(
-        { error: "Не удалось получить данные:Видимо ключи Ozon не заполнены" },
-        { status: res.status }
+        {
+          error: getBackendErrorMessage(
+            data,
+            "Не удалось получить данные: Видимо ключи Ozon не заполнены",
+          ),
+        },
+        { status: getBackendErrorStatus(res) }
       );
     }
 
@@ -58,10 +69,12 @@ export async function POST(req: NextRequest) {
     });
 
     if (!res.ok) {
-      const err = await res.json();
+      const err = await readBackendPayload(res);
       return NextResponse.json(
-        { error: err?.message || "Ошибка добавления ключа" },
-        { status: res.status }
+        {
+          error: getBackendErrorMessage(err, "Ошибка добавления ключа"),
+        },
+        { status: getBackendErrorStatus(res) }
       );
     }
 
@@ -94,10 +107,12 @@ export async function PUT(req: NextRequest) {
     });
 
     if (!res.ok) {
-      const err = await res.json();
+      const err = await readBackendPayload(res);
       return NextResponse.json(
-        { error: err?.message || "Ошибка обновления ключа" },
-        { status: res.status }
+        {
+          error: getBackendErrorMessage(err, "Ошибка обновления ключа"),
+        },
+        { status: getBackendErrorStatus(res) }
       );
     }
 

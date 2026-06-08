@@ -278,6 +278,30 @@ function BankLogo({ bank }: { bank: BankConfig }) {
   );
 }
 
+function getSafeOAuthRedirectUrl(value: unknown) {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  const trimmedUrl = value.trim();
+
+  if (!trimmedUrl) {
+    return null;
+  }
+
+  try {
+    const url = new URL(trimmedUrl);
+
+    if (url.protocol !== "https:") {
+      return null;
+    }
+
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
 function StatusPill({
   isLoading,
   isConnected,
@@ -317,7 +341,7 @@ function StatusPill({
   return (
     <div
       className={cn(
-        "inline-flex shrink-0 items-center gap-2 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em]",
+        "inline-flex max-w-full shrink-0 items-center gap-2 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em]",
         getStatusClasses(tone),
       )}
     >
@@ -326,7 +350,7 @@ function StatusPill({
       ) : (
         <span className="h-2 w-2 rounded-full bg-current" />
       )}
-      {label}
+      <span className="min-w-0 break-words">{label}</span>
     </div>
   );
 }
@@ -345,7 +369,7 @@ function BankDetailRow({
   monospace?: boolean;
 }) {
   return (
-    <div className="flex min-h-[58px] items-center justify-between gap-3 rounded-[16px] border border-slate-200 bg-white/90 px-3.5 py-3 shadow-[0_16px_36px_-32px_rgba(15,23,42,0.32)]">
+    <div className="flex min-h-[58px] flex-col items-start justify-center gap-2 rounded-[16px] border border-slate-200 bg-white/90 px-3.5 py-3 shadow-[0_16px_36px_-32px_rgba(15,23,42,0.32)] sm:flex-row sm:items-center sm:justify-between sm:gap-3">
       <div className="flex min-w-0 items-center gap-2.5">
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-blue-600">
           {icon}
@@ -359,7 +383,7 @@ function BankDetailRow({
       ) : (
         <div
           className={cn(
-            "min-w-0 max-w-[54%] break-words text-right text-sm font-semibold text-slate-900",
+            "min-w-0 max-w-full break-words text-left text-sm font-semibold text-slate-900 sm:max-w-[58%] sm:text-right",
             monospace && "font-mono text-[13px]",
           )}
         >
@@ -418,16 +442,16 @@ function BankIntegrationCard({
       : "Не настроено";
 
   return (
-    <Card className="group flex h-full min-h-[420px] flex-col overflow-hidden rounded-[24px] border border-slate-200 bg-white/95 shadow-[0_24px_70px_-52px_rgba(15,23,42,0.45)] transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_30px_80px_-52px_rgba(15,23,42,0.5)]">
+    <Card className="group flex h-full min-h-[420px] flex-col overflow-hidden rounded-[20px] border border-slate-200 bg-white/95 shadow-[0_24px_70px_-52px_rgba(15,23,42,0.45)] transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_30px_80px_-52px_rgba(15,23,42,0.5)] sm:rounded-[24px]">
       <div
         className={cn(
-          "border-b border-slate-200 px-4 py-4",
+          "border-b border-slate-200 px-3.5 py-4 sm:px-4",
           bank.glowClassName,
         )}
       >
         <div
           className={cn(
-            "flex h-[72px] min-w-0 items-center rounded-[22px] border p-2 shadow-[0_20px_45px_-34px_rgba(15,23,42,0.42)]",
+            "flex h-16 min-w-0 items-center rounded-[20px] border p-2 shadow-[0_20px_45px_-34px_rgba(15,23,42,0.42)] sm:h-[72px] sm:rounded-[22px]",
             bank.logoSurfaceClassName,
           )}
         >
@@ -437,7 +461,7 @@ function BankIntegrationCard({
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
           <Badge
             className={cn(
-              "rounded-full border px-3 py-1 text-[11px] uppercase tracking-[0.16em]",
+              "max-w-full rounded-full border px-3 py-1 text-[11px] uppercase tracking-[0.16em]",
               bank.badgeClassName,
             )}
           >
@@ -688,8 +712,7 @@ export default function ApiBankIntegration() {
       }
 
       const payload = (await response.json()) as { authUrl?: unknown };
-      const authUrl =
-        typeof payload.authUrl === "string" ? payload.authUrl : null;
+      const authUrl = getSafeOAuthRedirectUrl(payload.authUrl);
 
       if (!authUrl) {
         throw new Error(
@@ -697,7 +720,7 @@ export default function ApiBankIntegration() {
         );
       }
 
-      window.location.href = authUrl;
+      window.location.assign(authUrl);
     } catch (error) {
       const message =
         error instanceof Error
@@ -772,7 +795,7 @@ export default function ApiBankIntegration() {
             variant="outline"
             onClick={loadAllStatuses}
             disabled={Object.values(loading).some(Boolean)}
-            className="h-11 rounded-2xl border-slate-200 px-5 text-slate-600"
+            className="h-11 w-full rounded-2xl border-slate-200 px-5 text-slate-600 sm:w-auto"
           >
             <RefreshCw
               className={cn(
@@ -784,7 +807,7 @@ export default function ApiBankIntegration() {
           </Button>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 min-[1180px]:grid-cols-3 min-[1536px]:gap-5">
           {BANKS.map((bank) => {
             const provider = bank.oauthProvider;
 

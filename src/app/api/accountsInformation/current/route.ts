@@ -2,22 +2,13 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 import { COOKIE_NAMES } from "@/lib/cookieNames";
+import {
+  getBackendErrorMessage,
+  getBackendErrorStatus,
+  readBackendPayload,
+} from "@/lib/apiRouteResponse";
 
 export const dynamic = "force-dynamic";
-
-const parsePayload = (rawPayload: string) => {
-  const payload = rawPayload.trim();
-
-  if (!payload) {
-    return null;
-  }
-
-  try {
-    return JSON.parse(payload);
-  } catch {
-    return payload;
-  }
-};
 
 const toFiniteNumber = (value: unknown): number | null => {
   if (typeof value === "number" && Number.isFinite(value)) {
@@ -36,26 +27,6 @@ const toFiniteNumber = (value: unknown): number | null => {
   }
 
   return null;
-};
-
-const getErrorMessage = (payload: unknown, fallback: string) => {
-  if (payload && typeof payload === "object") {
-    const record = payload as Record<string, unknown>;
-
-    for (const key of ["error", "message", "title"]) {
-      const candidate = record[key];
-
-      if (typeof candidate === "string" && candidate.trim()) {
-        return candidate;
-      }
-    }
-  }
-
-  if (typeof payload === "string" && payload.trim()) {
-    return payload;
-  }
-
-  return fallback;
 };
 
 const extractTotalBalance = (payload: unknown): number | null => {
@@ -118,8 +89,7 @@ const fetchBackendPayload = async (url: string, token: string) => {
     cache: "no-store",
   });
 
-  const rawPayload = await response.text();
-  const payload = parsePayload(rawPayload);
+  const payload = await readBackendPayload(response);
 
   return { response, payload };
 };
@@ -153,15 +123,18 @@ export async function GET() {
     }
 
     const errorMessage = !currentBalanceResponse.response.ok
-      ? getErrorMessage(
+      ? getBackendErrorMessage(
           currentBalanceResponse.payload,
           "Ошибка получения баланса",
         )
-      : getErrorMessage(accountsResponse.payload, "Ошибка получения баланса");
+      : getBackendErrorMessage(
+          accountsResponse.payload,
+          "Ошибка получения баланса",
+        );
 
     const status = !currentBalanceResponse.response.ok
-      ? currentBalanceResponse.response.status
-      : accountsResponse.response.status || 500;
+      ? getBackendErrorStatus(currentBalanceResponse.response)
+      : getBackendErrorStatus(accountsResponse.response);
 
     return NextResponse.json({ error: errorMessage }, { status });
   } catch (error) {

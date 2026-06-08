@@ -2,7 +2,9 @@
 import { toast } from "sonner";
 import { Guid } from "guid-typescript";
 
-export async function fetchContractorsData(): Promise<ContractorData[] | null> {
+export async function fetchContractorsData(options?: {
+  silent?: boolean;
+}): Promise<ContractorData[] | null> {
   try {
     const response = await fetch("/api/contractors", {
       method: "GET",
@@ -14,8 +16,11 @@ export async function fetchContractorsData(): Promise<ContractorData[] | null> {
 
     return await response.json();
   } catch (error) {
-    console.error("Error fetching contractors data:", error);
-    toast.error("Не удалось получить данные контрагентов");
+    if (!options?.silent) {
+      console.error("Error fetching contractors data:", error);
+      toast.error("Не удалось получить данные контрагентов");
+    }
+
     return null;
   }
 }
