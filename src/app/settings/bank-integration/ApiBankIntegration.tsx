@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import {
   type ReactNode,
   useCallback,
@@ -61,6 +62,11 @@ type BankConfig = {
   description: string;
   badgeClassName: string;
   logoSurfaceClassName: string;
+  logoSrc: string;
+  logoAlt: string;
+  logoWidth: number;
+  logoHeight: number;
+  logoImageClassName?: string;
   glowClassName: string;
 };
 
@@ -72,7 +78,13 @@ const BANKS: BankConfig[] = [
     description:
       "Расчетные счета, выписки и платежи Т-Банка в журнале операций.",
     badgeClassName: "border-amber-200 bg-amber-50 text-amber-700",
-    logoSurfaceClassName: "border-amber-200 bg-[#ffdd2d]",
+    logoSurfaceClassName: "border-amber-200 bg-amber-50/80",
+    logoSrc: "/bank-logos/tbank.png",
+    logoAlt: "Логотип Т-Банка",
+    logoWidth: 96,
+    logoHeight: 96,
+    logoImageClassName:
+      "h-14 w-14 rounded-[20px] shadow-[0_16px_26px_-18px_rgba(15,23,42,0.68)]",
     glowClassName:
       "bg-[radial-gradient(circle_at_top_left,rgba(255,221,45,0.32),transparent_54%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.92))]",
   },
@@ -84,6 +96,11 @@ const BANKS: BankConfig[] = [
       "Автоматическая синхронизация операций и остатков из СберБизнеса.",
     badgeClassName: "border-emerald-200 bg-emerald-50 text-emerald-700",
     logoSurfaceClassName: "border-emerald-200 bg-emerald-50",
+    logoSrc: "/bank-logos/sber.png",
+    logoAlt: "Логотип СберБизнеса",
+    logoWidth: 96,
+    logoHeight: 96,
+    logoImageClassName: "h-14 w-14 mix-blend-multiply",
     glowClassName:
       "bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.2),transparent_56%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.92))]",
   },
@@ -95,6 +112,11 @@ const BANKS: BankConfig[] = [
       "Поступления, списания и комиссии Альфа-Банка без ручной загрузки.",
     badgeClassName: "border-rose-200 bg-rose-50 text-rose-700",
     logoSurfaceClassName: "border-rose-200 bg-rose-50",
+    logoSrc: "/bank-logos/alfa.svg",
+    logoAlt: "Логотип Альфа-Банка",
+    logoWidth: 213,
+    logoHeight: 75,
+    logoImageClassName: "h-10 w-auto",
     glowClassName:
       "bg-[radial-gradient(circle_at_top_left,rgba(244,63,94,0.17),transparent_56%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.92))]",
   },
@@ -105,6 +127,11 @@ const BANKS: BankConfig[] = [
     description: "Выписки и движение средств по счетам ВТБ в едином контуре.",
     badgeClassName: "border-blue-200 bg-blue-50 text-blue-700",
     logoSurfaceClassName: "border-blue-200 bg-blue-50",
+    logoSrc: "/bank-logos/vtb.svg",
+    logoAlt: "Логотип ВТБ",
+    logoWidth: 219,
+    logoHeight: 79,
+    logoImageClassName: "h-10 w-auto",
     glowClassName:
       "bg-[radial-gradient(circle_at_top_left,rgba(37,99,235,0.18),transparent_56%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.92))]",
   },
@@ -114,7 +141,12 @@ const BANKS: BankConfig[] = [
     name: "Точка Банк",
     description: "Регулярная загрузка операций из Точки для контроля ДДС.",
     badgeClassName: "border-lime-200 bg-lime-50 text-lime-700",
-    logoSurfaceClassName: "border-slate-800 bg-slate-950",
+    logoSurfaceClassName: "border-lime-200 bg-lime-50",
+    logoSrc: "/bank-logos/tochka.svg",
+    logoAlt: "Логотип Точка Банка",
+    logoWidth: 230,
+    logoHeight: 89,
+    logoImageClassName: "h-10 w-auto",
     glowClassName:
       "bg-[radial-gradient(circle_at_top_left,rgba(132,204,22,0.18),transparent_56%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.92))]",
   },
@@ -231,147 +263,18 @@ function getStatusClasses(tone: StatusTone) {
 }
 
 function BankLogo({ bank }: { bank: BankConfig }) {
-  const label = `${bank.name} logo`;
-
-  if (bank.id === "tbank") {
-    return (
-      <svg
-        role="img"
-        aria-label={label}
-        viewBox="0 0 168 52"
-        className="h-12 w-full"
-      >
-        <rect width="168" height="52" rx="15" fill="#ffdd2d" />
-        <path d="M29 15h36v8H52v17H42V23H29v-8Z" fill="#111827" />
-        <text
-          x="76"
-          y="33"
-          fill="#111827"
-          fontFamily="Arial, sans-serif"
-          fontSize="17"
-          fontWeight="800"
-        >
-          Т-Банк
-        </text>
-      </svg>
-    );
-  }
-
-  if (bank.id === "sber") {
-    return (
-      <svg
-        role="img"
-        aria-label={label}
-        viewBox="0 0 168 52"
-        className="h-12 w-full"
-      >
-        <circle cx="30" cy="26" r="17" fill="#21A038" />
-        <path
-          d="M21 25.5 27.4 32 41 18"
-          fill="none"
-          stroke="#fff"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="4"
-        />
-        <text
-          x="55"
-          y="31"
-          fill="#107F38"
-          fontFamily="Arial, sans-serif"
-          fontSize="17"
-          fontWeight="800"
-        >
-          Сбер
-        </text>
-        <text
-          x="55"
-          y="43"
-          fill="#38A169"
-          fontFamily="Arial, sans-serif"
-          fontSize="9"
-          fontWeight="700"
-          letterSpacing="1.6"
-        >
-          БИЗНЕС
-        </text>
-      </svg>
-    );
-  }
-
-  if (bank.id === "alfa") {
-    return (
-      <svg
-        role="img"
-        aria-label={label}
-        viewBox="0 0 168 52"
-        className="h-12 w-full"
-      >
-        <rect x="13" y="11" width="31" height="30" rx="9" fill="#EF3124" />
-        <path
-          d="M28.5 17 38 36h-7.2l-1.3-3.5h-8L20.1 36H13l9.5-19h6Zm-4.9 10.4h3.8l-1.9-5.2-1.9 5.2Z"
-          fill="#fff"
-        />
-        <text
-          x="57"
-          y="33"
-          fill="#EF3124"
-          fontFamily="Arial, sans-serif"
-          fontSize="18"
-          fontWeight="900"
-        >
-          Альфа
-        </text>
-      </svg>
-    );
-  }
-
-  if (bank.id === "vtb") {
-    return (
-      <svg
-        role="img"
-        aria-label={label}
-        viewBox="0 0 168 52"
-        className="h-12 w-full"
-      >
-        <rect x="14" y="15" width="11" height="11" rx="2" fill="#0A46A0" />
-        <rect x="28" y="15" width="11" height="11" rx="2" fill="#1D5FD1" />
-        <rect x="42" y="15" width="11" height="11" rx="2" fill="#4F8DF7" />
-        <text
-          x="65"
-          y="34"
-          fill="#0A46A0"
-          fontFamily="Arial, sans-serif"
-          fontSize="24"
-          fontWeight="900"
-          letterSpacing="1"
-        >
-          ВТБ
-        </text>
-      </svg>
-    );
-  }
-
   return (
-    <svg
-      role="img"
-      aria-label={label}
-      viewBox="0 0 168 52"
-      className="h-12 w-full"
-    >
-      <rect width="168" height="52" rx="15" fill="#0F172A" />
-      <circle cx="30" cy="26" r="9" fill="#A3E635" />
-      <text
-        x="52"
-        y="33"
-        fill="#fff"
-        fontFamily="Arial, sans-serif"
-        fontSize="20"
-        fontWeight="800"
-      >
-        Точка
-      </text>
-    </svg>
+    <Image
+      src={bank.logoSrc}
+      alt={bank.logoAlt}
+      width={bank.logoWidth}
+      height={bank.logoHeight}
+      className={cn(
+        "mx-auto h-auto max-h-14 w-auto max-w-[82%] object-contain",
+        bank.logoImageClassName,
+      )}
+      unoptimized
+    />
   );
 }
 
@@ -524,7 +427,7 @@ function BankIntegrationCard({
       >
         <div
           className={cn(
-            "flex h-16 min-w-0 items-center rounded-[20px] border p-2 shadow-[0_20px_45px_-34px_rgba(15,23,42,0.42)]",
+            "flex h-[72px] min-w-0 items-center rounded-[22px] border p-2 shadow-[0_20px_45px_-34px_rgba(15,23,42,0.42)]",
             bank.logoSurfaceClassName,
           )}
         >
