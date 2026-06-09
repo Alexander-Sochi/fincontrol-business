@@ -511,6 +511,17 @@ function TariffCard({
     ? getPeriodMonthlyPrice(selectedPeriod)
     : plan.monthlyPrice;
   const monthlySavings = getMonthlySavings(plan, selectedPeriod);
+  const hasDiscountedPeriods = plan.periods.some(
+    (period) => getMonthlySavings(plan, period) > 0,
+  );
+  const priceHintText =
+    monthlySavings > 0 && selectedPeriod
+      ? `Минус ${formatCurrency(monthlySavings)} в месяц при оплате на ${formatMonthsLabel(selectedPeriod.months)}`
+      : isFreePlan
+        ? "Бесплатный доступ без оплаты"
+        : hasDiscountedPeriods
+          ? "Выберите более долгий срок, чтобы увидеть скидку"
+          : "Помесячная цена без скрытых доплат";
   const accentStyles = {
     slate: {
       card: "hover:border-slate-300 hover:shadow-[0_18px_50px_-38px_rgba(15,23,42,0.35)]",
@@ -659,15 +670,17 @@ function TariffCard({
           </div>
         </div>
 
-        {monthlySavings > 0 && selectedPeriod ? (
-          <div className="mt-4 inline-flex max-w-full items-center gap-2 rounded-md border border-white/10 bg-white/10 px-3 py-2 text-sm text-white">
-            <TrendingDown className="h-4 w-4 shrink-0" />
-            <span className="min-w-0">
-              Минус {formatCurrency(monthlySavings)} в месяц при оплате на{" "}
-              {formatMonthsLabel(selectedPeriod.months)}
-            </span>
-          </div>
-        ) : null}
+        <div
+          className={cn(
+            "mt-4 flex min-h-10 w-fit max-w-full items-center gap-2 rounded-md border px-3 py-2 text-sm",
+            monthlySavings > 0 && selectedPeriod
+              ? "border-white/10 bg-white/10 text-white"
+              : "border-white/10 bg-white/[0.07] text-white/75",
+          )}
+        >
+          <TrendingDown className="h-4 w-4 shrink-0" />
+          <span className="min-w-0">{priceHintText}</span>
+        </div>
       </div>
 
       <div className="mt-5">
