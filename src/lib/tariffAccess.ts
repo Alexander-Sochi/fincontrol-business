@@ -1,8 +1,9 @@
-export type TariffCode = "basic" | "marketplace";
+export type TariffCode = "basic" | "marketplace" | "trial";
 
 const TARIFF_ALIASES: Record<TariffCode, string[]> = {
   basic: ["basic", "базов"],
   marketplace: ["marketplace", "маркетплейс"],
+  trial: ["trial", "free trial", "demo", "пробн", "тестов"],
 };
 
 export const MARKETPLACE_ONLY_PATHS = [
@@ -18,6 +19,14 @@ const matchesPath = (pathname: string, targetPath: string) =>
 export const normalizeTariffName = (licenseTypeName?: string | null) =>
   licenseTypeName?.trim().toLowerCase() ?? "";
 
+const matchesTariffCode = (
+  normalizedTariffName: string,
+  tariffCode: TariffCode,
+) =>
+  TARIFF_ALIASES[tariffCode].some((alias) =>
+    normalizedTariffName.includes(alias),
+  );
+
 export const resolveTariffCode = (
   licenseTypeName?: string | null,
 ): TariffCode | null => {
@@ -27,10 +36,8 @@ export const resolveTariffCode = (
     return null;
   }
 
-  for (const [tariffCode, aliases] of Object.entries(TARIFF_ALIASES) as Array<
-    [TariffCode, string[]]
-  >) {
-    if (aliases.some((alias) => normalizedTariffName.includes(alias))) {
+  for (const tariffCode of Object.keys(TARIFF_ALIASES) as TariffCode[]) {
+    if (matchesTariffCode(normalizedTariffName, tariffCode)) {
       return tariffCode;
     }
   }
@@ -41,6 +48,15 @@ export const resolveTariffCode = (
 export const hasMarketplaceTariff = (licenseTypeName?: string | null) =>
   resolveTariffCode(licenseTypeName) === "marketplace";
 
+export const hasFullTariffAccess = (licenseTypeName?: string | null) => {
+  const normalizedTariffName = normalizeTariffName(licenseTypeName);
+
+  return (
+    matchesTariffCode(normalizedTariffName, "marketplace") ||
+    matchesTariffCode(normalizedTariffName, "trial")
+  );
+};
+
 export const isMarketplaceOnlyPath = (pathname: string) =>
   MARKETPLACE_ONLY_PATHS.some((restrictedPath) =>
     matchesPath(pathname, restrictedPath),
@@ -49,7 +65,7 @@ export const isMarketplaceOnlyPath = (pathname: string) =>
 export const canAccessPath = (
   pathname: string,
   licenseTypeName?: string | null,
-) => !isMarketplaceOnlyPath(pathname) || hasMarketplaceTariff(licenseTypeName);
+) => !isMarketplaceOnlyPath(pathname) || hasFullTariffAccess(licenseTypeName);
 
 export const filterLinksByTariff = <T extends { path: string }>(
   links: readonly T[],
