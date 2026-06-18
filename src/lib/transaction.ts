@@ -261,6 +261,7 @@ const BANK_PROVIDER_LABELS: Record<string, string> = {
   alfa: "Альфа-Банк",
   tochka: "Точка Банк",
   vtb: "ВТБ",
+  zenmoney: "ДзенМани",
 };
 
 const getNumberOrNull = (value: unknown) =>
@@ -508,6 +509,7 @@ export const fetchTransactionDataWithDate = async (
       "alfa",
       "tochka",
       "vtb",
+      "zenmoney",
     ];
     // Dates stay in both URL and body while older clients are still supported.
     const requestBody: {

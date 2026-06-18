@@ -3,7 +3,13 @@ import { NextResponse } from "next/server";
 
 import { COOKIE_NAMES } from "@/lib/cookieNames";
 
-export type BankOAuthProvider = "tbank" | "sber" | "alfa" | "tochka" | "vtb";
+export type BankOAuthProvider =
+  | "tbank"
+  | "sber"
+  | "alfa"
+  | "tochka"
+  | "vtb"
+  | "zenmoney";
 export type BankOAuthAction = "status" | "connect" | "disconnect";
 
 const BANK_OAUTH_CONFIG: Record<
@@ -15,6 +21,7 @@ const BANK_OAUTH_CONFIG: Record<
   alfa: { label: "Альфа-Банк", segment: "AlfaOAuth" },
   tochka: { label: "Точка Банк", segment: "TochkaOAuth" },
   vtb: { label: "ВТБ", segment: "VtbOAuth" },
+  zenmoney: { label: "ДзенМани", segment: "ZenMoneyOAuth" },
 };
 
 const ACTION_SEGMENTS: Record<BankOAuthAction, string> = {
@@ -36,7 +43,8 @@ function getProvider(value: string): BankOAuthProvider | null {
     value === "sber" ||
     value === "alfa" ||
     value === "tochka" ||
-    value === "vtb"
+    value === "vtb" ||
+    value === "zenmoney"
     ? value
     : null;
 }

@@ -17,12 +17,12 @@ export default function TBankIntegrationPage() {
       <ReportHero
         eyebrow="Интеграции с банками"
         title="Банковские подключения"
-        description="Подключите Т-Банк, СберБизнес и Альфа-Банк, чтобы быстрее переносить операции из выписок в журнал."
+        description="Подключите банки и ДзенМани, чтобы быстрее переносить операции из выписок в журнал."
         pills={
           <>
             <ReportPill
               icon={<Landmark className="h-4 w-4" />}
-              label="3 банка"
+              label="6 подключений"
             />
             <ReportPill
               icon={<ShieldCheck className="h-4 w-4" />}

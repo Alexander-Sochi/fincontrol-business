@@ -37,7 +37,13 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
-type SupportedBankProvider = "tbank" | "sber" | "alfa" | "tochka" | "vtb";
+type SupportedBankProvider =
+  | "tbank"
+  | "sber"
+  | "alfa"
+  | "tochka"
+  | "vtb"
+  | "zenmoney";
 type BankProvider = SupportedBankProvider;
 
 type BankOAuthStatus = {
@@ -67,6 +73,7 @@ type BankConfig = {
   logoWidth: number;
   logoHeight: number;
   logoImageClassName?: string;
+  logoFallbackText?: string;
   glowClassName: string;
 };
 
@@ -150,6 +157,22 @@ const BANKS: BankConfig[] = [
     glowClassName:
       "bg-[radial-gradient(circle_at_top_left,rgba(132,204,22,0.18),transparent_56%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.92))]",
   },
+  {
+    id: "zenmoney",
+    oauthProvider: "zenmoney",
+    name: "ДзенМани",
+    description:
+      "Подключение счетов и операций из ДзенМани через OAuth без хранения секретов на фронте.",
+    badgeClassName: "border-cyan-200 bg-cyan-50 text-cyan-700",
+    logoSurfaceClassName: "border-cyan-200 bg-cyan-50",
+    logoSrc: "",
+    logoAlt: "ДзенМани",
+    logoWidth: 160,
+    logoHeight: 80,
+    logoFallbackText: "ДзенМани",
+    glowClassName:
+      "bg-[radial-gradient(circle_at_top_left,rgba(6,182,212,0.18),transparent_56%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.92))]",
+  },
 ];
 
 const dateTimeFormatter = new Intl.DateTimeFormat("ru-RU", {
@@ -166,6 +189,7 @@ const createBankRecord = <T,>(value: T): Record<SupportedBankProvider, T> => ({
   alfa: value,
   tochka: value,
   vtb: value,
+  zenmoney: value,
 });
 
 function isSupportedBank(bank: BankConfig): bank is BankConfig & {
@@ -182,7 +206,8 @@ function isSupportedBankProvider(
     provider === "sber" ||
     provider === "alfa" ||
     provider === "tochka" ||
-    provider === "vtb"
+    provider === "vtb" ||
+    provider === "zenmoney"
   );
 }
 
@@ -263,6 +288,14 @@ function getStatusClasses(tone: StatusTone) {
 }
 
 function BankLogo({ bank }: { bank: BankConfig }) {
+  if (bank.logoFallbackText) {
+    return (
+      <div className="flex h-full w-full items-center justify-center rounded-[16px] bg-white/70 px-3 text-center text-lg font-semibold tracking-tight text-cyan-700 shadow-[inset_0_0_0_1px_rgba(8,145,178,0.12)]">
+        {bank.logoFallbackText}
+      </div>
+    );
+  }
+
   return (
     <Image
       src={bank.logoSrc}
@@ -670,11 +703,9 @@ export default function ApiBankIntegration() {
 
     if (oauthStatus === "error") {
       const message =
-        searchParams.get("message") || "Не удалось подключить банк";
+        searchParams.get("message") || `Не удалось подключить ${bankName}`;
 
-      toast.error("Ошибка подключения банка", {
-        description: message,
-      });
+      toast.error(message);
 
       if (isSupportedBankProvider(providerParam)) {
         setErrors((current) => ({ ...current, [providerParam]: message }));
