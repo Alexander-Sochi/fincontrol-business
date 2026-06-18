@@ -83,7 +83,7 @@ const BANKS: BankConfig[] = [
     oauthProvider: "tbank",
     name: "Т-Банк",
     description:
-      "Расчетные счета, выписки и платежи Т-Банка в журнале операций.",
+      "Подключите Т-Банк, и операции сами появятся в журнале. Без ручной загрузки выписок и лишней сверки.",
     badgeClassName: "border-amber-200 bg-amber-50 text-amber-700",
     logoSurfaceClassName: "border-amber-200 bg-amber-50/80",
     logoSrc: "/bank-logos/tbank.png",
@@ -100,7 +100,7 @@ const BANKS: BankConfig[] = [
     oauthProvider: "sber",
     name: "СберБизнес",
     description:
-      "Автоматическая синхронизация операций и остатков из СберБизнеса.",
+      "Подключите СберБизнес, и операции сами появятся в журнале. Без ручной загрузки выписок и лишней сверки.",
     badgeClassName: "border-emerald-200 bg-emerald-50 text-emerald-700",
     logoSurfaceClassName: "border-emerald-200 bg-emerald-50",
     logoSrc: "/bank-logos/sber.png",
@@ -116,7 +116,7 @@ const BANKS: BankConfig[] = [
     oauthProvider: "alfa",
     name: "Альфа-Банк",
     description:
-      "Поступления, списания и комиссии Альфа-Банка без ручной загрузки.",
+      "Подключите Альфа-Банк, и операции сами появятся в журнале. Без ручной загрузки выписок и лишней сверки.",
     badgeClassName: "border-rose-200 bg-rose-50 text-rose-700",
     logoSurfaceClassName: "border-rose-200 bg-rose-50",
     logoSrc: "/bank-logos/alfa.svg",
@@ -131,7 +131,8 @@ const BANKS: BankConfig[] = [
     id: "vtb",
     oauthProvider: "vtb",
     name: "ВТБ",
-    description: "Выписки и движение средств по счетам ВТБ в едином контуре.",
+    description:
+      "Подключите ВТБ, и операции сами появятся в журнале. Без ручной загрузки выписок и лишней сверки.",
     badgeClassName: "border-blue-200 bg-blue-50 text-blue-700",
     logoSurfaceClassName: "border-blue-200 bg-blue-50",
     logoSrc: "/bank-logos/vtb.svg",
@@ -146,7 +147,8 @@ const BANKS: BankConfig[] = [
     id: "tochka",
     oauthProvider: "tochka",
     name: "Точка Банк",
-    description: "Регулярная загрузка операций из Точки для контроля ДДС.",
+    description:
+      "Подключите Точку, и операции сами появятся в журнале. Без ручной загрузки выписок и лишней сверки.",
     badgeClassName: "border-lime-200 bg-lime-50 text-lime-700",
     logoSurfaceClassName: "border-lime-200 bg-lime-50",
     logoSrc: "/bank-logos/tochka.svg",
@@ -162,7 +164,7 @@ const BANKS: BankConfig[] = [
     oauthProvider: "zenmoney",
     name: "ДзенМани",
     description:
-      "Подключение счетов и операций из ДзенМани через OAuth без хранения секретов на фронте.",
+      "Подключите ДзенМани, и операции по счетам сами появятся в журнале. Все движение денег будет в одном месте.",
     badgeClassName: "border-cyan-200 bg-cyan-50 text-cyan-700",
     logoSurfaceClassName: "border-cyan-200 bg-cyan-50",
     logoSrc: "",
@@ -815,9 +817,9 @@ export default function ApiBankIntegration() {
               Подключения для выписок
             </h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-              Подключите нужные банки один раз. Журнал операций будет получать
-              выписки за выбранный период и показывать результат по каждому
-              банку отдельно.
+              Подключите банк или ДзенМани один раз, а дальше операции будут
+              подтягиваться в журнал автоматически. Вы видите движение денег в
+              одном месте и не тратите время на ручную загрузку выписок.
             </p>
           </div>
 
