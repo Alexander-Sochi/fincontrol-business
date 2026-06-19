@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import FinTandemLogo from "@/app/login/FinTandemLogo";
 import { useSideBar } from "@/providers/SideBarContext/SideBarContext";
 import { useStore } from "@/store/store";
 import { PanelRightCloseIcon, PanelRightOpenIcon, X } from "lucide-react";
@@ -85,7 +86,7 @@ export default function SideBar() {
   return (
     <>
       <aside
-        className={`fixed inset-y-0 left-0 z-30 flex w-sideBarWidth flex-col gap-1.5 overflow-x-hidden overflow-y-auto scrollbar-hide bg-gray-900 p-2 pt-3.5 text-white transition-all duration-300 ${
+        className={`fixed inset-y-0 left-0 z-30 flex w-sideBarWidth flex-col gap-1.5 overflow-y-auto overflow-x-hidden bg-gray-900 p-2 pt-3.5 text-white transition-all duration-300 scrollbar-hide ${
           isDesktopCollapsed
             ? "min-[1200px]:w-sideBarWidthCollapsed"
             : "min-[1200px]:w-sideBarWidth"
@@ -107,9 +108,11 @@ export default function SideBar() {
               isDesktopCollapsed ? "justify-center" : "ml-2"
             }`}
           >
-            <span className="rounded-lg bg-indigo-800/50 px-2 py-1 text-base font-medium text-indigo-300/90 shadow-sm">
-              ФИН
-            </span>
+            <FinTandemLogo
+              showTagline={false}
+              className="shrink-0"
+              markClassName="!mb-0 !w-11 md:!w-11"
+            />
             {!isDesktopCollapsed ? (
               <span className="relative flex max-w-[12rem] items-baseline whitespace-nowrap font-['Inter','system-ui',sans-serif] text-xl font-medium tracking-wide opacity-100 transition-all">
                 <span className="relative bg-gradient-to-r from-cyan-300 via-blue-300 to-indigo-300 bg-clip-text text-transparent">
