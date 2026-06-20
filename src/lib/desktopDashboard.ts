@@ -85,12 +85,40 @@ export interface DesktopDashboardSection {
   overlayDescription?: string;
 }
 
+export interface DesktopDashboardPerformanceItem {
+  id: string;
+  label: string;
+  period: string;
+  fact: number;
+  plan: number;
+  percent: number;
+  tone: DesktopDashboardTone;
+  lowerIsBetter?: boolean;
+}
+
+export interface DesktopDashboardOverview {
+  revenue: {
+    current: number;
+    previous: number;
+    changePercent: number;
+  };
+  liquidity: {
+    balance: number;
+    payments: number;
+    covered: number;
+    shortfall: number;
+    coveragePercent: number;
+  };
+  performance: DesktopDashboardPerformanceItem[];
+}
+
 export interface DesktopDashboardResponse {
   eyebrow: string;
   title: string;
   subtitle: string;
   periodLabel: string;
   updatedLabel: string;
+  overview: DesktopDashboardOverview;
   sections: DesktopDashboardSection[];
 }
 
@@ -267,8 +295,12 @@ export function buildDesktopDashboard(
   const netProfitFact = toNumber(data.dashboardPNL.netProfit.fact);
   const netProfitPlan = toNumber(data.dashboardPNL.netProfit.plan);
   const netProfitPercent = toNumber(data.dashboardPNL.netProfit.percent);
-  const operatingExpensesFact = toNumber(data.dashboardPNL.operatingExpenses.fact);
-  const operatingExpensesPlan = toNumber(data.dashboardPNL.operatingExpenses.plan);
+  const operatingExpensesFact = toNumber(
+    data.dashboardPNL.operatingExpenses.fact,
+  );
+  const operatingExpensesPlan = toNumber(
+    data.dashboardPNL.operatingExpenses.plan,
+  );
   const operatingExpensesPercent = toNumber(
     data.dashboardPNL.operatingExpenses.percent,
   );
@@ -280,6 +312,42 @@ export function buildDesktopDashboard(
       "Ключевые показатели по остаткам, поступлениям, выплатам и прибыли на одном экране.",
     periodLabel: getCurrentMonthLabel(now),
     updatedLabel: getUpdatedLabel(now),
+    overview: {
+      revenue: {
+        current: revenueCurrent,
+        previous: revenuePrevious,
+        changePercent: revenuePercent,
+      },
+      liquidity: buildLiquidityOverview(balanceAmount, paymentsAmount),
+      performance: [
+        buildPerformanceItem({
+          id: "income",
+          label: "Поступления",
+          period: "7 дней",
+          fact: incomeFact,
+          plan: incomePlan,
+          tone: "blue",
+        }),
+        buildPerformanceItem({
+          id: "net-profit",
+          label: "Чистая прибыль",
+          period: "месяц",
+          fact: netProfitFact,
+          plan: netProfitPlan,
+          tone: "emerald",
+        }),
+        buildPerformanceItem({
+          id: "operating-expenses",
+          label: "Опер. расходы",
+          period: "месяц",
+          fact: operatingExpensesFact,
+          plan: operatingExpensesPlan,
+          tone:
+            operatingExpensesFact > operatingExpensesPlan ? "rose" : "amber",
+          lowerIsBetter: true,
+        }),
+      ],
+    },
     sections: [
       {
         id: "cash-now",
@@ -294,14 +362,21 @@ export function buildDesktopDashboard(
             type: "metric",
             title: "Остаток на счетах",
             value: formatCurrency(balanceAmount),
-            status: getBalanceStatus(data.dashboardDDS.balance.status, balanceAmount),
+            status: getBalanceStatus(
+              data.dashboardDDS.balance.status,
+              balanceAmount,
+            ),
           },
           {
             id: "income-last-7-days",
             type: "progress",
             title: "Поступило за 7 дней",
             value: formatCurrency(incomeFact),
-            hint: formatPlanHint("план", formatCurrency(incomePlan), incomePercent),
+            hint: formatPlanHint(
+              "план",
+              formatCurrency(incomePlan),
+              incomePercent,
+            ),
             progress: {
               percent: clampPercent(incomePercent),
               tone: getIncomeProgressTone(incomePercent),
@@ -364,7 +439,11 @@ export function buildDesktopDashboard(
             type: "progress",
             title: "Чистая прибыль",
             value: formatCurrency(netProfitFact),
-            hint: formatPlanHint("план", formatCurrency(netProfitPlan), netProfitPercent),
+            hint: formatPlanHint(
+              "план",
+              formatCurrency(netProfitPlan),
+              netProfitPercent,
+            ),
             progress: {
               percent: clampPercent(netProfitPercent),
               tone: getNetProfitProgressTone(netProfitPercent),
@@ -386,6 +465,51 @@ export function buildDesktopDashboard(
       },
       desktopDashboardStabilityPlaceholderSection,
     ],
+  };
+}
+
+function buildLiquidityOverview(balance: number, payments: number) {
+  const availableBalance = Math.max(0, toNumber(balance));
+  const upcomingPayments = Math.max(0, toNumber(payments));
+  const covered = Math.min(availableBalance, upcomingPayments);
+  const shortfall = Math.max(upcomingPayments - availableBalance, 0);
+  const coveragePercent =
+    upcomingPayments > 0
+      ? Math.min(100, (availableBalance / upcomingPayments) * 100)
+      : 100;
+
+  return {
+    balance: toNumber(balance),
+    payments: upcomingPayments,
+    covered,
+    shortfall,
+    coveragePercent,
+  };
+}
+
+function buildPerformanceItem({
+  id,
+  label,
+  period,
+  fact,
+  plan,
+  tone,
+  lowerIsBetter,
+}: Omit<DesktopDashboardPerformanceItem, "percent">) {
+  const normalizedFact = toNumber(fact);
+  const normalizedPlan = toNumber(plan);
+  const percent =
+    normalizedPlan > 0 ? (normalizedFact / normalizedPlan) * 100 : 0;
+
+  return {
+    id,
+    label,
+    period,
+    fact: normalizedFact,
+    plan: normalizedPlan,
+    percent,
+    tone,
+    lowerIsBetter,
   };
 }
 

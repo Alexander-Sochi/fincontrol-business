@@ -14,6 +14,7 @@ import {
   ReportHero,
   ReportPill,
 } from "@/components/Reports/FintechReportChrome";
+import DesktopDashboardOverview from "@/components/Desktop/DesktopDashboardOverview";
 import { Card } from "@/components/ui/card";
 import {
   type DesktopDashboardIconKey,
@@ -319,6 +320,8 @@ export default function DesktopDashboardView({
           </>
         }
       />
+
+      <DesktopDashboardOverview data={data.overview} />
 
       <div className="space-y-5 sm:space-y-6">
         {data.sections.map((section) => {
