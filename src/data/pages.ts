@@ -68,7 +68,7 @@ export const PAGES_SETTINGS = [
     path: PagesPaths["articles-settings"],
   },
   {
-    name: "Интеграция с банками",
+    name: "Интеграции",
     path: PagesPaths["bank-integration"],
   },
   {

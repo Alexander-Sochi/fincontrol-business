@@ -17,12 +17,7 @@ import { Input } from "@/components/ui/input";
 import { useStore } from "@/store/store";
 import { transformNumberToPhone, transformPhoneNumber } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  Building2,
-  InfoIcon,
-  Phone,
-  UserRound,
-} from "lucide-react";
+import { Building2, Phone, UserRound } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -299,22 +294,6 @@ export default function ProfileForm() {
             >
               Сохранить изменения
             </Button>
-          </div>
-        </div>
-
-        <div className="flex items-start gap-3 rounded-[24px] border border-blue-100 bg-blue-50/70 p-4 text-sm text-slate-600">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white text-blue-600 shadow-sm">
-            <InfoIcon className="h-4 w-4" />
-          </div>
-          <div>
-            Для смены email для логина обратитесь в техподдержку:
-            {" "}
-            <a
-              href="mailto:pf1@werthebest.ru"
-              className="font-semibold text-blue-700 underline underline-offset-4"
-            >
-              pf1@werthebest.ru
-            </a>
           </div>
         </div>
       </form>

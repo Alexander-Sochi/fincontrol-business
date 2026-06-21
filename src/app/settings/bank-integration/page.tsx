@@ -19,9 +19,9 @@ export default function BankConnectionsHub() {
       </div>
 
       <ReportHero
-        eyebrow="Интеграции с банками"
-        title="Банковские интеграции"
-        description="Прямое подключение банков и импорт выписок в одном месте."
+        eyebrow="Настройки"
+        title="Интеграции"
+        description="Подключайте банки и финансовые сервисы, а также настраивайте импорт выписок в одном месте."
         pills={
           <>
             <ReportPill

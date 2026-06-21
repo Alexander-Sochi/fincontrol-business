@@ -807,39 +807,7 @@ export default function ApiBankIntegration() {
 
   return (
     <>
-      <section className="space-y-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-          <div className="lg:pl-4 xl:pl-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-slate-400">
-              Банки
-            </p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-950">
-              Подключения для выписок
-            </h2>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-              Подключите банк или ДзенМани один раз, а дальше операции будут
-              подтягиваться в журнал автоматически. Вы видите движение денег в
-              одном месте и не тратите время на ручную загрузку выписок.
-            </p>
-          </div>
-
-          <Button
-            type="button"
-            variant="outline"
-            onClick={loadAllStatuses}
-            disabled={Object.values(loading).some(Boolean)}
-            className="h-11 w-full rounded-2xl border-slate-200 px-5 text-slate-600 sm:w-auto"
-          >
-            <RefreshCw
-              className={cn(
-                "mr-2 h-4 w-4",
-                Object.values(loading).some(Boolean) && "animate-spin",
-              )}
-            />
-            Обновить статусы
-          </Button>
-        </div>
-
+      <section>
         <div className="grid gap-4 md:grid-cols-2 min-[1180px]:grid-cols-3 min-[1536px]:gap-5">
           {BANKS.map((bank) => {
             const provider = bank.oauthProvider;
