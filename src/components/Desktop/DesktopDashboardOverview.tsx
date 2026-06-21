@@ -6,6 +6,7 @@ import {
   BarChart3,
   CircleDollarSign,
   Gauge,
+  Minus,
 } from "lucide-react";
 import {
   Bar,
@@ -112,8 +113,14 @@ export default function DesktopDashboardOverview({
   data: DesktopDashboardOverviewData;
 }) {
   const revenueChange = data.revenue.changePercent;
-  const revenueGrew = revenueChange >= 0;
-  const RevenueTrendIcon = revenueGrew ? ArrowUpRight : ArrowDownRight;
+  const revenueTrend =
+    revenueChange > 0 ? "up" : revenueChange < 0 ? "down" : "flat";
+  const RevenueTrendIcon =
+    revenueTrend === "up"
+      ? ArrowUpRight
+      : revenueTrend === "down"
+        ? ArrowDownRight
+        : Minus;
   const revenueData = [
     {
       label: "Прошлый месяц",
@@ -174,13 +181,16 @@ export default function DesktopDashboardOverview({
               <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">
                 {formatCurrency(data.revenue.current)}
               </p>
+              <p className="mt-1.5 text-xs text-slate-500 sm:text-sm">
+                Прошлый месяц: {formatCurrency(data.revenue.previous)}
+              </p>
             </div>
             <div
               className={cn(
                 "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold",
-                revenueGrew
-                  ? "bg-emerald-100 text-emerald-700"
-                  : "bg-rose-100 text-rose-700",
+                revenueTrend === "up" && "bg-emerald-100 text-emerald-700",
+                revenueTrend === "down" && "bg-rose-100 text-rose-700",
+                revenueTrend === "flat" && "bg-slate-100 text-slate-600",
               )}
             >
               <RevenueTrendIcon className="h-3.5 w-3.5" />

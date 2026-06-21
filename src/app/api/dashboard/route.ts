@@ -2,75 +2,17 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 import { COOKIE_NAMES } from "@/lib/cookieNames";
+import type { DashboardApiResponse } from "@/lib/desktopDashboard";
 
 export const dynamic = "force-dynamic";
 
 type UnknownRecord = Record<string, unknown>;
-
-interface DashboardApiResponse {
-  dashboardDDS: {
-    balance: {
-      amount: number;
-      status: string;
-    };
-    incomeLast7Days: {
-      fact: number;
-      plan: number;
-      percent: number;
-    };
-    paymentsNext7Days: {
-      amount: number;
-      status: string;
-    };
-    cashGap: {
-      status: number;
-      reserveDays: number;
-    };
-  };
-  dashboardPNL: {
-    revenueMonth: {
-      current: number;
-      previous: number;
-      percent: number;
-    };
-    grossMargin: {
-      fact: number;
-      plan: number;
-      status: string;
-    };
-    netProfit: {
-      fact: number;
-      plan: number;
-      percent: number;
-    };
-    operatingExpenses: {
-      fact: number;
-      plan: number;
-      percent: number;
-    };
-  };
-  dashboardBalance: UnknownRecord;
-}
 
 async function safeParseJson(response: Response) {
   try {
     return await response.json();
   } catch {
     return null;
-  }
-}
-
-function parsePayload(rawPayload: string) {
-  const payload = rawPayload.trim();
-
-  if (!payload) {
-    return null;
-  }
-
-  try {
-    return JSON.parse(payload);
-  } catch {
-    return payload;
   }
 }
 
@@ -92,36 +34,6 @@ function toFiniteNumber(value: unknown): number | null {
 
     const parsedValue = Number(normalizedValue);
     return Number.isFinite(parsedValue) ? parsedValue : null;
-  }
-
-  return null;
-}
-
-function toBoolean(value: unknown): boolean | null {
-  if (typeof value === "boolean") {
-    return value;
-  }
-
-  if (typeof value === "number") {
-    if (value === 1) {
-      return true;
-    }
-
-    if (value === 0) {
-      return false;
-    }
-  }
-
-  if (typeof value === "string") {
-    const normalizedValue = value.trim().toLowerCase();
-
-    if (["true", "1", "yes", "y"].includes(normalizedValue)) {
-      return true;
-    }
-
-    if (["false", "0", "no", "n"].includes(normalizedValue)) {
-      return false;
-    }
   }
 
   return null;
@@ -204,25 +116,6 @@ function getNumberField(
   return null;
 }
 
-function getBooleanField(
-  record: UnknownRecord | null,
-  ...keys: string[]
-): boolean | null {
-  if (!record) {
-    return null;
-  }
-
-  for (const key of keys) {
-    const value = toBoolean(record[key]);
-
-    if (value !== null) {
-      return value;
-    }
-  }
-
-  return null;
-}
-
 function getStringField(
   record: UnknownRecord | null,
   ...keys: string[]
@@ -248,14 +141,6 @@ function hasNestedDashboardShape(record: UnknownRecord) {
       getRecord(record, "dashboardPNL", "DashboardPNL") ||
       getRecord(record, "dashboardBalance", "DashboardBalance"),
   );
-}
-
-function derivePlanValue(fact: number, percent: number | null) {
-  if (percent === null || percent <= 0) {
-    return 0;
-  }
-
-  return fact / (percent / 100);
 }
 
 function normalizeNestedDashboardPayload(
@@ -331,7 +216,11 @@ function normalizeNestedDashboardPayload(
     "ReserveDays",
   );
 
-  const revenueCurrent = getNumberField(revenueMonthRecord, "current", "Current");
+  const revenueCurrent = getNumberField(
+    revenueMonthRecord,
+    "current",
+    "Current",
+  );
   const revenuePrevious = getNumberField(
     revenueMonthRecord,
     "previous",
@@ -375,31 +264,11 @@ function normalizeNestedDashboardPayload(
     "Percent",
   );
 
-  const hasAnyDashboardField =
-    balanceAmount !== null ||
-    balanceStatus !== null ||
-    incomeFact !== null ||
-    incomePlan !== null ||
-    incomePercent !== null ||
-    paymentsAmount !== null ||
-    paymentsStatus !== null ||
-    cashGapStatus !== null ||
-    cashGapReserveDays !== null ||
-    revenueCurrent !== null ||
-    revenuePrevious !== null ||
-    revenuePercent !== null ||
-    grossMarginFact !== null ||
-    grossMarginPlan !== null ||
-    grossMarginStatus !== null ||
-    netProfitFact !== null ||
-    netProfitPlan !== null ||
-    netProfitPercent !== null ||
-    operatingExpensesFact !== null ||
-    operatingExpensesPlan !== null ||
-    operatingExpensesPercent !== null ||
-    Object.keys(dashboardBalanceRecord).length > 0;
-
-  if (!hasAnyDashboardField) {
+  if (
+    revenueCurrent === null ||
+    revenuePrevious === null ||
+    revenuePercent === null
+  ) {
     return null;
   }
 
@@ -425,9 +294,9 @@ function normalizeNestedDashboardPayload(
     },
     dashboardPNL: {
       revenueMonth: {
-        current: revenueCurrent ?? 0,
-        previous: revenuePrevious ?? 0,
-        percent: revenuePercent ?? 0,
+        current: revenueCurrent,
+        previous: revenuePrevious,
+        percent: revenuePercent,
       },
       grossMargin: {
         fact: grossMarginFact ?? 0,
@@ -449,135 +318,6 @@ function normalizeNestedDashboardPayload(
   };
 }
 
-function normalizeLegacyDashboardPayload(
-  record: UnknownRecord,
-): DashboardApiResponse | null {
-  const accountBalance = getNumberField(
-    record,
-    "AccountBalance",
-    "accountBalance",
-  );
-  const incomeLast7Days = getNumberField(
-    record,
-    "IncomeLast7Days",
-    "incomeLast7Days",
-  );
-  const revenueLastMonth = getNumberField(
-    record,
-    "RevenueLastMonth",
-    "revenueLastMonth",
-  );
-  const paymentsNext7Days = getNumberField(
-    record,
-    "PaymentsNext7Days",
-    "paymentsNext7Days",
-  );
-  const cashGap7Days = getNumberField(record, "CashGap7Days", "cashGap7Days");
-  const cashRunwayDays = getNumberField(
-    record,
-    "CashRunwayDays",
-    "cashRunwayDays",
-  );
-  const grossMarginPercent = getNumberField(
-    record,
-    "GrossMarginPercent",
-    "grossMarginPercent",
-  );
-  const netProfitLastMonth = getNumberField(
-    record,
-    "NetProfitLastMonth",
-    "netProfitLastMonth",
-  );
-  const operatingExpensesLastMonth = getNumberField(
-    record,
-    "OperatingExpensesLastMonth",
-    "operatingExpensesLastMonth",
-  );
-  const planExecutionPercent = getNumberField(
-    record,
-    "PlanExecutionPercent",
-    "planExecutionPercent",
-  );
-  const isPlanCoveredByBalance = getBooleanField(
-    record,
-    "IsPlanCoveredByBalance",
-    "isPlanCoveredByBalance",
-  );
-
-  const hasAnyDashboardField =
-    accountBalance !== null ||
-    incomeLast7Days !== null ||
-    revenueLastMonth !== null ||
-    paymentsNext7Days !== null ||
-    cashGap7Days !== null ||
-    cashRunwayDays !== null ||
-    grossMarginPercent !== null ||
-    netProfitLastMonth !== null ||
-    operatingExpensesLastMonth !== null ||
-    planExecutionPercent !== null ||
-    isPlanCoveredByBalance !== null;
-
-  if (!hasAnyDashboardField) {
-    return null;
-  }
-
-  const normalizedIncomeFact = incomeLast7Days ?? 0;
-  const normalizedIncomePercent = planExecutionPercent ?? 0;
-  const normalizedIncomePlan = derivePlanValue(
-    normalizedIncomeFact,
-    normalizedIncomePercent,
-  );
-
-  return {
-    dashboardDDS: {
-      balance: {
-        amount: accountBalance ?? 0,
-        status:
-          accountBalance !== null && accountBalance > 0 ? "Healthy" : "Warning",
-      },
-      incomeLast7Days: {
-        fact: normalizedIncomeFact,
-        plan: normalizedIncomePlan,
-        percent: normalizedIncomePercent,
-      },
-      paymentsNext7Days: {
-        amount: paymentsNext7Days ?? 0,
-        status: isPlanCoveredByBalance ? "Covered" : "Uncovered",
-      },
-      cashGap: {
-        status: cashGap7Days && cashGap7Days > 0 ? 1 : 0,
-        reserveDays: cashRunwayDays ?? 0,
-      },
-    },
-    dashboardPNL: {
-      revenueMonth: {
-        current: revenueLastMonth ?? 0,
-        previous: 0,
-        percent: 0,
-      },
-      grossMargin: {
-        fact: grossMarginPercent ?? 0,
-        plan: 0,
-        status:
-          grossMarginPercent !== null && grossMarginPercent > 0
-            ? "Healthy"
-            : "Warning",
-      },
-      netProfit: {
-        fact: netProfitLastMonth ?? 0,
-        plan: 0,
-        percent: 0,
-      },
-      operatingExpenses: {
-        fact: operatingExpensesLastMonth ?? 0,
-        plan: 0,
-        percent: 0,
-      },
-    },
-    dashboardBalance: {},
-  };
-}
-
 function normalizeDashboardPayload(
   payload: unknown,
 ): DashboardApiResponse | null {
@@ -587,11 +327,11 @@ function normalizeDashboardPayload(
     return null;
   }
 
-  if (hasNestedDashboardShape(record)) {
-    return normalizeNestedDashboardPayload(record);
+  if (!hasNestedDashboardShape(record)) {
+    return null;
   }
 
-  return normalizeLegacyDashboardPayload(record);
+  return normalizeNestedDashboardPayload(record);
 }
 
 export async function GET() {
@@ -612,7 +352,7 @@ export async function GET() {
     }
 
     const headers: Record<string, string> = {
-      Accept: "application/json, text/plain, */*",
+      Accept: "application/json",
       Authorization: `Bearer ${token}`,
     };
 
@@ -635,8 +375,7 @@ export async function GET() {
       );
     }
 
-    const rawPayload = await response.text();
-    const payload = parsePayload(rawPayload);
+    const payload = await safeParseJson(response);
     const normalizedPayload = normalizeDashboardPayload(payload);
 
     if (!normalizedPayload) {
