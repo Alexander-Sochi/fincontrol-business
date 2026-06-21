@@ -48,6 +48,19 @@ function toNonEmptyString(value: unknown): string | null {
   return normalizedValue ? normalizedValue : null;
 }
 
+function getFieldValue(record: UnknownRecord, key: string) {
+  if (Object.prototype.hasOwnProperty.call(record, key)) {
+    return record[key];
+  }
+
+  const normalizedKey = key.toLowerCase();
+  const matchingKey = Object.keys(record).find(
+    (candidate) => candidate.toLowerCase() === normalizedKey,
+  );
+
+  return matchingKey ? record[matchingKey] : undefined;
+}
+
 function unwrapDashboardPayload(payload: unknown): UnknownRecord | null {
   if (!payload) {
     return null;
@@ -61,17 +74,8 @@ function unwrapDashboardPayload(payload: unknown): UnknownRecord | null {
     return null;
   }
 
-  for (const key of [
-    "data",
-    "Data",
-    "result",
-    "Result",
-    "payload",
-    "Payload",
-    "dashboard",
-    "Dashboard",
-  ]) {
-    const nestedRecord = unwrapDashboardPayload(payload[key]);
+  for (const key of ["data", "result", "payload", "dashboard"]) {
+    const nestedRecord = unwrapDashboardPayload(getFieldValue(payload, key));
 
     if (nestedRecord) {
       return nestedRecord;
@@ -87,7 +91,7 @@ function getRecord(record: UnknownRecord | null, ...keys: string[]) {
   }
 
   for (const key of keys) {
-    const value = record[key];
+    const value = getFieldValue(record, key);
 
     if (isRecord(value)) {
       return value;
@@ -106,7 +110,7 @@ function getNumberField(
   }
 
   for (const key of keys) {
-    const value = toFiniteNumber(record[key]);
+    const value = toFiniteNumber(getFieldValue(record, key));
 
     if (value !== null) {
       return value;
@@ -125,7 +129,7 @@ function getStringField(
   }
 
   for (const key of keys) {
-    const value = toNonEmptyString(record[key]);
+    const value = toNonEmptyString(getFieldValue(record, key));
 
     if (value !== null) {
       return value;
