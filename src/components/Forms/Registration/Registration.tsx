@@ -200,7 +200,7 @@ export default function Registration() {
             <TextInput
               field={field}
               labelText="Почта"
-              placeholder="you@company.com"
+              placeholder="ivan@yandex.ru"
               inputType="email"
               required
             />

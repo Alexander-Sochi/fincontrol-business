@@ -2,14 +2,11 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 import { COOKIE_NAMES } from "@/lib/cookieNames";
+import {
+  BANK_OAUTH_PROVIDERS,
+  type BankOAuthProvider,
+} from "@/lib/bankIntegrationApi";
 
-export type BankOAuthProvider =
-  | "tbank"
-  | "sber"
-  | "alfa"
-  | "tochka"
-  | "vtb"
-  | "zenmoney";
 export type BankOAuthAction = "status" | "connect" | "disconnect";
 
 const BANK_OAUTH_CONFIG: Record<
@@ -17,6 +14,8 @@ const BANK_OAUTH_CONFIG: Record<
   { label: string; segment: string }
 > = {
   tbank: { label: "Т-Банк", segment: "TBankOAuth" },
+  modulbank: { label: "Модульбанк", segment: "ModulBankOAuth" },
+  "wb-bank": { label: "WB Банк", segment: "WbBankOAuth" },
   sber: { label: "СберБизнес", segment: "SberOAuth" },
   alfa: { label: "Альфа-Банк", segment: "AlfaOAuth" },
   tochka: { label: "Точка Банк", segment: "TochkaOAuth" },
@@ -39,13 +38,8 @@ function getFinapiBaseUrl() {
 }
 
 function getProvider(value: string): BankOAuthProvider | null {
-  return value === "tbank" ||
-    value === "sber" ||
-    value === "alfa" ||
-    value === "tochka" ||
-    value === "vtb" ||
-    value === "zenmoney"
-    ? value
+  return BANK_OAUTH_PROVIDERS.includes(value as BankOAuthProvider)
+    ? (value as BankOAuthProvider)
     : null;
 }
 
@@ -80,12 +74,12 @@ function getBackendMessage(payload: unknown, fallback: string) {
     title?: unknown;
   };
 
-  if (typeof data.error === "string" && data.error.trim()) {
-    return data.error;
-  }
-
   if (typeof data.message === "string" && data.message.trim()) {
     return data.message;
+  }
+
+  if (typeof data.error === "string" && data.error.trim()) {
+    return data.error;
   }
 
   if (typeof data.title === "string" && data.title.trim()) {
@@ -93,6 +87,45 @@ function getBackendMessage(payload: unknown, fallback: string) {
   }
 
   return fallback;
+}
+
+async function proxyFinapiRequest(
+  endpoint: string,
+  init: RequestInit,
+  fallbackError: string,
+) {
+  const token = (await cookies()).get(COOKIE_NAMES.ACCESS)?.value;
+
+  if (!token) {
+    return NextResponse.json(
+      { error: "Сессия истекла. Войдите снова." },
+      { status: 401 },
+    );
+  }
+
+  const headers = new Headers(init.headers);
+  headers.set("Authorization", `Bearer ${token}`);
+
+  const response = await fetch(`${getFinapiBaseUrl()}/${endpoint}`, {
+    cache: "no-store",
+    ...init,
+    headers,
+  });
+
+  const payload = await readJson(response);
+
+  if (!response.ok) {
+    const message = getBackendMessage(payload, fallbackError);
+
+    return NextResponse.json(
+      { error: message, message },
+      { status: response.status },
+    );
+  }
+
+  return payload === null
+    ? NextResponse.json({ success: true })
+    : NextResponse.json(payload);
 }
 
 export async function proxyBankOAuthRequest(
@@ -110,43 +143,19 @@ export async function proxyBankOAuthRequest(
     );
   }
 
-  const token = (await cookies()).get(COOKIE_NAMES.ACCESS)?.value;
-
-  if (!token) {
-    return NextResponse.json(
-      { error: "Сессия истекла. Войдите снова." },
-      { status: 401 },
-    );
-  }
-
   const bank = BANK_OAUTH_CONFIG[provider];
-  const headers = new Headers(init.headers);
-  headers.set("Authorization", `Bearer ${token}`);
 
-  const response = await fetch(
-    `${getFinapiBaseUrl()}/${bank.segment}/${ACTION_SEGMENTS[action]}`,
-    {
-      cache: "no-store",
-      ...init,
-      headers,
-    },
+  return proxyFinapiRequest(
+    `${bank.segment}/${ACTION_SEGMENTS[action]}`,
+    init,
+    `Не удалось выполнить действие для ${bank.label}.`,
   );
+}
 
-  const payload = await readJson(response);
-
-  if (!response.ok) {
-    return NextResponse.json(
-      {
-        error: getBackendMessage(
-          payload,
-          `Не удалось выполнить действие для ${bank.label}.`,
-        ),
-      },
-      { status: response.status },
-    );
-  }
-
-  return payload === null
-    ? NextResponse.json({ success: true })
-    : NextResponse.json(payload);
+export async function proxyWbBankSyncRequest(init: RequestInit) {
+  return proxyFinapiRequest(
+    "BankApiStatements/wb-bank/sync",
+    init,
+    "Не удалось загрузить операции WB Банка.",
+  );
 }

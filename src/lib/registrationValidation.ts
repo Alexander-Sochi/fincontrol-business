@@ -5,6 +5,40 @@ const NAME_PATTERN = /^[\p{L}\s'-]+$/u;
 const PASSWORD_SPECIAL_CHAR_PATTERN =
   /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/;
 
+// This allowlist is intentionally hard-coded: registration must not depend on
+// a client-controlled value or an environment variable that can be omitted.
+const ALLOWED_RUSSIAN_EMAIL_DOMAINS = Object.freeze([
+  "yandex.ru",
+  "ya.ru",
+  "mail.ru",
+  "inbox.ru",
+  "list.ru",
+  "bk.ru",
+  "internet.ru",
+  "xmail.ru",
+  "rambler.ru",
+] as const);
+
+const ALLOWED_RUSSIAN_EMAIL_DOMAIN_SET: ReadonlySet<string> = new Set(
+  ALLOWED_RUSSIAN_EMAIL_DOMAINS,
+);
+
+export const RUSSIAN_EMAIL_REQUIREMENT_MESSAGE =
+  "Для регистрации используйте адрес российской почты: Яндекс, Mail или Рамблер (например, name@yandex.ru)";
+
+export const isAllowedRussianRegistrationEmail = (value: string) => {
+  const email = value.trim();
+  const atIndex = email.lastIndexOf("@");
+
+  if (atIndex === -1) {
+    return false;
+  }
+
+  const domain = email.slice(atIndex + 1).toLowerCase();
+
+  return ALLOWED_RUSSIAN_EMAIL_DOMAIN_SET.has(domain);
+};
+
 const addIssue = (ctx: z.RefinementCtx, message: string) => {
   ctx.addIssue({
     code: z.ZodIssueCode.custom,
@@ -135,6 +169,10 @@ export const getEmailValidationMessage = (value: string) => {
     return "Проверьте email. Используйте формат name@example.com";
   }
 
+  if (!isAllowedRussianRegistrationEmail(email)) {
+    return RUSSIAN_EMAIL_REQUIREMENT_MESSAGE;
+  }
+
   return null;
 };
 
@@ -182,13 +220,16 @@ export const getPasswordValidationMessage = (value: string) => {
   return `Исправьте пароль: ${issues.join("; ")}.`;
 };
 
-const emailSchema = z.string().trim().superRefine((value, ctx) => {
-  const message = getEmailValidationMessage(value);
+export const registrationEmailSchema = z
+  .string()
+  .trim()
+  .superRefine((value, ctx) => {
+    const message = getEmailValidationMessage(value);
 
-  if (message) {
-    addIssue(ctx, message);
-  }
-});
+    if (message) {
+      addIssue(ctx, message);
+    }
+  });
 
 const phoneFormSchema = z.string().superRefine((value, ctx) => {
   const message = getPhoneFormValidationMessage(value);
@@ -220,7 +261,7 @@ export const registrationFormSchema = z
     lastName: createNameSchema("Введите фамилию", "Фамилия"),
     legalEntity: companyNameSchema,
     phone: phoneFormSchema,
-    email: emailSchema,
+    email: registrationEmailSchema,
     password: passwordSchema,
     confirmPassword: z.string().superRefine((value, ctx) => {
       if (!value) {
@@ -243,7 +284,7 @@ export const registrationFormSchema = z
   });
 
 export const registrationRequestSchema = z.object({
-  email: emailSchema,
+  email: registrationEmailSchema,
   firstName: createNameSchema("Введите имя", "Имя"),
   lastName: createNameSchema("Введите фамилию", "Фамилия"),
   companyName: optionalCompanyNameSchema,

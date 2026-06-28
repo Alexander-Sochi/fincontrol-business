@@ -24,11 +24,12 @@ import { useStore } from "@/store/store";
 import { toast } from "sonner";
 import TextInput from "../Inputs/TextInput/TextInput";
 import PasswordInput from "../Inputs/PasswordInput/PasswordInput";
+import { registrationEmailSchema } from "@/lib/registrationValidation";
 
 const schema = z.object({
   firstName: z.string().min(1, "Введите имя"),
   lastName: z.string().min(1, "Введите фамилию"),
-  email: z.string().email("Адрес электронной почты введён некорректно"),
+  email: registrationEmailSchema,
   password: z
     .string()
     .trim()
@@ -129,7 +130,7 @@ export default function NewUserForm({
               <TextInput
                 field={field}
                 labelText="Почта"
-                placeholder="Иванов"
+                placeholder="ivan@yandex.ru"
                 inputType="email"
                 required
               />

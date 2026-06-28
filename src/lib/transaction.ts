@@ -257,6 +257,8 @@ type FetchTransactionDateOptions = {
 
 const BANK_PROVIDER_LABELS: Record<string, string> = {
   tbank: "Т-Банк",
+  modulbank: "Модульбанк",
+  "wb-bank": "WB Банк",
   sber: "СберБизнес",
   alfa: "Альфа-Банк",
   tochka: "Точка Банк",
@@ -505,6 +507,8 @@ export const fetchTransactionDataWithDate = async (
     const syncBankStatements = options.syncBankStatements ?? true;
     const bankProviders = options.bankProviders ?? [
       "tbank",
+      "modulbank",
+      "wb-bank",
       "sber",
       "alfa",
       "tochka",

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import {
   type ReactNode,
   useCallback,
@@ -35,29 +36,22 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  connectBankOAuth,
+  createWbBankSyncRequest,
+  disconnectBankOAuth,
+  getBankOAuthStatus,
+  getRussianBankErrorMessage,
+  getSafeOAuthRedirectUrl,
+  normalizeBankOAuthStatus,
+  syncWbBankOperations,
+  type BankOAuthProvider,
+  type BankOAuthStatus,
+} from "@/lib/bankIntegrationApi";
 import { cn } from "@/lib/utils";
 
-type SupportedBankProvider =
-  | "tbank"
-  | "sber"
-  | "alfa"
-  | "tochka"
-  | "vtb"
-  | "zenmoney";
-type BankProvider = SupportedBankProvider;
-
-type BankOAuthStatus = {
-  connected: boolean;
-  useSandbox: boolean;
-  hasAccessToken: boolean;
-  hasRefreshToken: boolean;
-  accessTokenExpired: boolean;
-  connectionSource: string | null;
-  maskedAccessToken: string | null;
-  connectedAt: string | null;
-  expiresAt: string | null;
-  updatedAt: string | null;
-};
+type SupportedBankProvider = BankOAuthProvider;
+type BankProvider = BankOAuthProvider;
 
 type StatusTone = "emerald" | "blue" | "rose" | "slate";
 
@@ -74,7 +68,13 @@ type BankConfig = {
   logoHeight: number;
   logoImageClassName?: string;
   logoFallbackText?: string;
+  logoFallbackClassName?: string;
   glowClassName: string;
+  supportsManualSync?: boolean;
+  expiredStatusLabel?: string;
+  reconnectButtonLabel?: string;
+  connectedToast?: string;
+  disconnectDescription?: string;
 };
 
 const BANKS: BankConfig[] = [
@@ -94,6 +94,44 @@ const BANKS: BankConfig[] = [
       "h-14 w-14 rounded-[20px] shadow-[0_16px_26px_-18px_rgba(15,23,42,0.68)]",
     glowClassName:
       "bg-[radial-gradient(circle_at_top_left,rgba(255,221,45,0.32),transparent_54%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.92))]",
+  },
+  {
+    id: "modulbank",
+    oauthProvider: "modulbank",
+    name: "Модульбанк",
+    description:
+      "Подключите Модульбанк, и операции сами появятся в журнале. Без ручной загрузки выписок и лишней сверки.",
+    badgeClassName: "border-blue-200 bg-blue-50 text-blue-700",
+    logoSurfaceClassName: "border-blue-200 bg-blue-50",
+    logoSrc: "/bank-logos/modulbank.svg",
+    logoAlt: "Логотип Модульбанка",
+    logoWidth: 153,
+    logoHeight: 153,
+    logoImageClassName: "h-[72px] w-[72px] max-h-none max-w-none",
+    glowClassName:
+      "bg-[radial-gradient(circle_at_top_left,rgba(7,45,160,0.18),transparent_56%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.92))]",
+  },
+  {
+    id: "wb-bank",
+    oauthProvider: "wb-bank",
+    name: "WB Банк",
+    description:
+      "Подключите WB Банк по OAuth 2.0, чтобы новые операции автоматически появлялись в журнале.",
+    badgeClassName: "border-fuchsia-200 bg-fuchsia-50 text-fuchsia-700",
+    logoSurfaceClassName: "border-fuchsia-200 bg-fuchsia-50",
+    logoSrc: "/bank-logos/wb-bank.svg",
+    logoAlt: "Логотип WB Банка",
+    logoWidth: 176,
+    logoHeight: 44,
+    logoImageClassName: "h-11 w-auto",
+    glowClassName:
+      "bg-[radial-gradient(circle_at_top_left,rgba(217,70,239,0.18),transparent_56%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.92))]",
+    supportsManualSync: true,
+    expiredStatusLabel: "Срок подключения истёк",
+    reconnectButtonLabel: "Обновить подключение",
+    connectedToast: "WB Банк успешно подключён",
+    disconnectDescription:
+      "Автоматическая загрузка новых операций будет остановлена.",
   },
   {
     id: "sber",
@@ -165,15 +203,15 @@ const BANKS: BankConfig[] = [
     name: "ДзенМани",
     description:
       "Подключите ДзенМани, и операции по счетам сами появятся в журнале. Все движение денег будет в одном месте.",
-    badgeClassName: "border-cyan-200 bg-cyan-50 text-cyan-700",
-    logoSurfaceClassName: "border-cyan-200 bg-cyan-50",
-    logoSrc: "",
-    logoAlt: "ДзенМани",
-    logoWidth: 160,
-    logoHeight: 80,
-    logoFallbackText: "ДзенМани",
+    badgeClassName: "border-rose-200 bg-rose-50 text-rose-700",
+    logoSurfaceClassName: "border-rose-200 bg-rose-50",
+    logoSrc: "/bank-logos/zenmoney.svg",
+    logoAlt: "Логотип ДзенМани",
+    logoWidth: 50,
+    logoHeight: 50,
+    logoImageClassName: "h-12 w-12 rounded-xl",
     glowClassName:
-      "bg-[radial-gradient(circle_at_top_left,rgba(6,182,212,0.18),transparent_56%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.92))]",
+      "bg-[radial-gradient(circle_at_top_left,rgba(236,67,61,0.16),transparent_56%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.92))]",
   },
 ];
 
@@ -187,6 +225,8 @@ const dateTimeFormatter = new Intl.DateTimeFormat("ru-RU", {
 
 const createBankRecord = <T,>(value: T): Record<SupportedBankProvider, T> => ({
   tbank: value,
+  modulbank: value,
+  "wb-bank": value,
   sber: value,
   alfa: value,
   tochka: value,
@@ -205,6 +245,8 @@ function isSupportedBankProvider(
 ): provider is SupportedBankProvider {
   return (
     provider === "tbank" ||
+    provider === "modulbank" ||
+    provider === "wb-bank" ||
     provider === "sber" ||
     provider === "alfa" ||
     provider === "tochka" ||
@@ -217,31 +259,6 @@ const SUPPORTED_BANKS = BANKS.filter(isSupportedBank);
 
 function getBankLabel(provider: string | null) {
   return BANKS.find((bank) => bank.id === provider)?.name ?? "Банк";
-}
-
-function normalizeOAuthStatus(payload: unknown): BankOAuthStatus | null {
-  if (!payload || typeof payload !== "object") {
-    return null;
-  }
-
-  const data = payload as Partial<BankOAuthStatus>;
-
-  return {
-    connected: Boolean(data.connected),
-    useSandbox: Boolean(data.useSandbox),
-    hasAccessToken: Boolean(data.hasAccessToken),
-    hasRefreshToken: Boolean(data.hasRefreshToken),
-    accessTokenExpired: Boolean(data.accessTokenExpired),
-    connectionSource:
-      typeof data.connectionSource === "string" ? data.connectionSource : null,
-    maskedAccessToken:
-      typeof data.maskedAccessToken === "string"
-        ? data.maskedAccessToken
-        : null,
-    connectedAt: typeof data.connectedAt === "string" ? data.connectedAt : null,
-    expiresAt: typeof data.expiresAt === "string" ? data.expiresAt : null,
-    updatedAt: typeof data.updatedAt === "string" ? data.updatedAt : null,
-  };
 }
 
 function formatDateTime(value: string | null | undefined) {
@@ -258,28 +275,6 @@ function formatDateTime(value: string | null | undefined) {
   return dateTimeFormatter.format(date);
 }
 
-async function readErrorMessage(response: Response, fallback: string) {
-  try {
-    const data = await response.json();
-
-    if (data && typeof data === "object") {
-      const payload = data as { error?: unknown; message?: unknown };
-
-      if (typeof payload.error === "string" && payload.error.trim()) {
-        return payload.error;
-      }
-
-      if (typeof payload.message === "string" && payload.message.trim()) {
-        return payload.message;
-      }
-    }
-  } catch {
-    return fallback;
-  }
-
-  return fallback;
-}
-
 function getStatusClasses(tone: StatusTone) {
   return {
     emerald: "border-emerald-200 bg-emerald-50 text-emerald-700",
@@ -292,7 +287,12 @@ function getStatusClasses(tone: StatusTone) {
 function BankLogo({ bank }: { bank: BankConfig }) {
   if (bank.logoFallbackText) {
     return (
-      <div className="flex h-full w-full items-center justify-center rounded-[16px] bg-white/70 px-3 text-center text-lg font-semibold tracking-tight text-cyan-700 shadow-[inset_0_0_0_1px_rgba(8,145,178,0.12)]">
+      <div
+        className={cn(
+          "flex h-full w-full items-center justify-center rounded-[16px] bg-white/70 px-3 text-center text-lg font-semibold tracking-tight text-cyan-700 shadow-[inset_0_0_0_1px_rgba(8,145,178,0.12)]",
+          bank.logoFallbackClassName,
+        )}
+      >
         {bank.logoFallbackText}
       </div>
     );
@@ -313,46 +313,24 @@ function BankLogo({ bank }: { bank: BankConfig }) {
   );
 }
 
-function getSafeOAuthRedirectUrl(value: unknown) {
-  if (typeof value !== "string") {
-    return null;
-  }
-
-  const trimmedUrl = value.trim();
-
-  if (!trimmedUrl) {
-    return null;
-  }
-
-  try {
-    const url = new URL(trimmedUrl);
-
-    if (url.protocol !== "https:") {
-      return null;
-    }
-
-    return url.toString();
-  } catch {
-    return null;
-  }
-}
-
 function StatusPill({
-  isLoading,
+  activityLabel,
   isConnected,
   isExpired,
   hasError,
   isUpcoming,
+  expiredLabel,
 }: {
-  isLoading: boolean;
+  activityLabel: string | null;
   isConnected: boolean;
   isExpired: boolean;
   hasError: boolean;
   isUpcoming: boolean;
+  expiredLabel: string;
 }) {
   const tone: StatusTone = isUpcoming
     ? "blue"
-    : isLoading
+    : activityLabel
       ? "blue"
       : hasError
         ? "rose"
@@ -363,12 +341,12 @@ function StatusPill({
             : "slate";
   const label = isUpcoming
     ? "Скоро"
-    : isLoading
-      ? "Проверяем"
+    : activityLabel
+      ? activityLabel
       : hasError
         ? "Ошибка подключения"
         : isExpired
-          ? "Токен истек"
+          ? expiredLabel
           : isConnected
             ? "Подключено"
             : "Не подключено";
@@ -380,7 +358,7 @@ function StatusPill({
         getStatusClasses(tone),
       )}
     >
-      {isLoading ? (
+      {activityLabel ? (
         <Loader2 className="h-3.5 w-3.5 animate-spin" />
       ) : (
         <span className="h-2 w-2 rounded-full bg-current" />
@@ -436,8 +414,10 @@ function BankIntegrationCard({
   isLoading,
   isConnecting,
   isDisconnecting,
+  isSyncing,
   onConnect,
   onDisconnectClick,
+  onSync,
 }: {
   bank: BankConfig;
   status: BankOAuthStatus | null;
@@ -445,26 +425,41 @@ function BankIntegrationCard({
   isLoading: boolean;
   isConnecting: boolean;
   isDisconnecting: boolean;
+  isSyncing: boolean;
   onConnect: (provider: SupportedBankProvider) => void;
   onDisconnectClick: (provider: SupportedBankProvider) => void;
+  onSync: (provider: SupportedBankProvider) => void;
 }) {
   const isConnected = Boolean(status?.connected);
-  const isExpired = Boolean(status?.accessTokenExpired);
-  const isBusy = isLoading || isConnecting || isDisconnecting;
+  const isExpired = Boolean(
+    status?.accessTokenExpired || (status?.connected && !status.hasAccessToken),
+  );
+  const activityLabel = isLoading
+    ? "Загрузка статуса"
+    : isConnecting
+      ? "Подключение"
+      : isDisconnecting
+        ? "Отключение"
+        : isSyncing
+          ? "Загрузка операций"
+          : null;
+  const isBusy = Boolean(activityLabel);
   const canConnect = Boolean(bank.oauthProvider);
+  const expiredLabel = bank.expiredStatusLabel ?? "Требуется переподключение";
   const statusValue = !canConnect
     ? "Готовим подключение"
-    : error
-      ? "Ошибка подключения"
-      : isExpired
-        ? "Токен истек"
-        : isConnected
-          ? "Подключено"
-          : "Не подключено";
+    : (activityLabel ??
+      (error
+        ? "Ошибка подключения"
+        : isExpired
+          ? expiredLabel
+          : isConnected
+            ? "Подключено"
+            : "Не подключено"));
   const accessValue = !canConnect
     ? "После запуска API"
     : isExpired
-      ? "Нужно обновить"
+      ? "Нужно переподключить"
       : status?.maskedAccessToken
         ? status.maskedAccessToken
         : status?.hasAccessToken
@@ -477,7 +472,10 @@ function BankIntegrationCard({
       : "Не настроено";
 
   return (
-    <Card className="group flex h-full min-h-[420px] flex-col overflow-hidden rounded-[20px] border border-slate-200 bg-white/95 shadow-[0_24px_70px_-52px_rgba(15,23,42,0.45)] transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_30px_80px_-52px_rgba(15,23,42,0.5)] sm:rounded-[24px]">
+    <Card
+      data-bank-provider={bank.id}
+      className="group flex h-full min-h-[420px] flex-col overflow-hidden rounded-[20px] border border-slate-200 bg-white/95 shadow-[0_24px_70px_-52px_rgba(15,23,42,0.45)] transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_30px_80px_-52px_rgba(15,23,42,0.5)] sm:rounded-[24px]"
+    >
       <div
         className={cn(
           "border-b border-slate-200 px-3.5 py-4 sm:px-4",
@@ -504,11 +502,12 @@ function BankIntegrationCard({
           </Badge>
 
           <StatusPill
-            isLoading={isLoading}
+            activityLabel={activityLabel}
             isConnected={isConnected}
             isExpired={isExpired}
             hasError={Boolean(error)}
             isUpcoming={!canConnect}
+            expiredLabel={expiredLabel}
           />
         </div>
         <h3 className="mt-3 break-words text-xl font-semibold tracking-tight text-slate-950">
@@ -583,8 +582,33 @@ function BankIntegrationCard({
             ) : (
               <ExternalLink className="mr-2 h-4 w-4" />
             )}
-            {canConnect ? "Подключить" : "Скоро"}
+            {canConnect
+              ? isConnecting
+                ? "Подключение…"
+                : isExpired && bank.reconnectButtonLabel
+                  ? bank.reconnectButtonLabel
+                  : "Подключить"
+              : "Скоро"}
           </Button>
+
+          {bank.supportsManualSync && isConnected ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isBusy || isExpired}
+              onClick={() => {
+                if (bank.oauthProvider) {
+                  onSync(bank.oauthProvider);
+                }
+              }}
+              className="h-11 rounded-2xl border-fuchsia-200 px-4 text-fuchsia-700 hover:bg-fuchsia-50 hover:text-fuchsia-800"
+            >
+              <RefreshCw
+                className={cn("mr-2 h-4 w-4", isSyncing && "animate-spin")}
+              />
+              {isSyncing ? "Загрузка операций…" : "Загрузить операции"}
+            </Button>
+          ) : null}
 
           {isConnected ? (
             <Button
@@ -612,7 +636,14 @@ function BankIntegrationCard({
   );
 }
 
-export default function ApiBankIntegration() {
+type ApiBankIntegrationProps = {
+  onOAuthRedirect?: (authUrl: string) => void;
+};
+
+export default function ApiBankIntegration({
+  onOAuthRedirect = (authUrl) => window.location.assign(authUrl),
+}: ApiBankIntegrationProps = {}) {
+  const router = useRouter();
   const [statuses, setStatuses] = useState<
     Record<SupportedBankProvider, BankOAuthStatus | null>
   >(createBankRecord<BankOAuthStatus | null>(null));
@@ -626,9 +657,14 @@ export default function ApiBankIntegration() {
     useState<SupportedBankProvider | null>(null);
   const [disconnectingProvider, setDisconnectingProvider] =
     useState<SupportedBankProvider | null>(null);
+  const [syncingProvider, setSyncingProvider] =
+    useState<SupportedBankProvider | null>(null);
   const [disconnectProvider, setDisconnectProvider] =
     useState<SupportedBankProvider | null>(null);
   const handledOAuthReturnRef = useRef(false);
+  const connectRequestsRef = useRef(new Set<SupportedBankProvider>());
+  const disconnectRequestRef = useRef(false);
+  const syncRequestRef = useRef(false);
 
   const disconnectBank = useMemo(
     () => BANKS.find((bank) => bank.id === disconnectProvider) ?? null,
@@ -638,29 +674,17 @@ export default function ApiBankIntegration() {
   const loadBankStatus = useCallback(
     async (provider: SupportedBankProvider) => {
       setLoading((current) => ({ ...current, [provider]: true }));
+      setErrors((current) => ({ ...current, [provider]: null }));
 
       try {
-        const response = await fetch(`/api/bank-oauth/${provider}/status`, {
-          cache: "no-store",
-        });
-
-        if (!response.ok) {
-          throw new Error(
-            await readErrorMessage(
-              response,
-              `Не удалось получить статус ${getBankLabel(provider)}`,
-            ),
-          );
-        }
-
-        const normalized = normalizeOAuthStatus(await response.json());
+        const response = await getBankOAuthStatus(provider);
+        const normalized = normalizeBankOAuthStatus(response);
         setStatuses((current) => ({ ...current, [provider]: normalized }));
-        setErrors((current) => ({ ...current, [provider]: null }));
       } catch (error) {
-        const message =
-          error instanceof Error
-            ? error.message
-            : `Не удалось получить статус ${getBankLabel(provider)}`;
+        const message = getRussianBankErrorMessage(
+          error,
+          `Не удалось проверить подключение: ${getBankLabel(provider)}`,
+        );
 
         setErrors((current) => ({ ...current, [provider]: message }));
       } finally {
@@ -697,15 +721,18 @@ export default function ApiBankIntegration() {
     const providerParam =
       searchParams.get("provider") || searchParams.get("bank");
     const bankName = getBankLabel(providerParam);
+    const bank = BANKS.find((item) => item.id === providerParam);
 
     if (oauthStatus === "connected") {
-      toast.success(`${bankName} подключен`);
+      toast.success(bank?.connectedToast ?? `${bankName} подключен`);
       void loadAllStatuses();
     }
 
     if (oauthStatus === "error") {
-      const message =
-        searchParams.get("message") || `Не удалось подключить ${bankName}`;
+      const message = getRussianBankErrorMessage(
+        searchParams.get("message"),
+        `Не удалось подключить ${bankName}`,
+      );
 
       toast.error(message);
 
@@ -723,28 +750,20 @@ export default function ApiBankIntegration() {
 
     const nextSearch = searchParams.toString();
     const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
-    window.history.replaceState(null, "", nextUrl);
-  }, [loadAllStatuses]);
+    router.replace(nextUrl, { scroll: false });
+  }, [loadAllStatuses, router]);
 
   async function handleConnect(provider: SupportedBankProvider) {
+    if (connectRequestsRef.current.has(provider)) {
+      return;
+    }
+
+    connectRequestsRef.current.add(provider);
     setConnectingProvider(provider);
     setErrors((current) => ({ ...current, [provider]: null }));
 
     try {
-      const response = await fetch(`/api/bank-oauth/${provider}/connect`, {
-        cache: "no-store",
-      });
-
-      if (!response.ok) {
-        throw new Error(
-          await readErrorMessage(
-            response,
-            `Не удалось начать подключение ${getBankLabel(provider)}`,
-          ),
-        );
-      }
-
-      const payload = (await response.json()) as { authUrl?: unknown };
+      const payload = await connectBankOAuth(provider);
       const authUrl = getSafeOAuthRedirectUrl(payload.authUrl);
 
       if (!authUrl) {
@@ -753,55 +772,80 @@ export default function ApiBankIntegration() {
         );
       }
 
-      window.location.assign(authUrl);
+      onOAuthRedirect(authUrl);
     } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : `Не удалось начать подключение ${getBankLabel(provider)}`;
+      const message = getRussianBankErrorMessage(
+        error,
+        `Не удалось начать подключение ${getBankLabel(provider)}`,
+      );
 
       setErrors((current) => ({ ...current, [provider]: message }));
       toast.error(message);
       setConnectingProvider(null);
+      connectRequestsRef.current.delete(provider);
     }
   }
 
   async function handleDisconnect() {
-    if (!disconnectProvider) {
+    if (!disconnectProvider || disconnectRequestRef.current) {
       return;
     }
 
     const provider = disconnectProvider;
+    disconnectRequestRef.current = true;
     setDisconnectingProvider(provider);
     setErrors((current) => ({ ...current, [provider]: null }));
 
     try {
-      const response = await fetch(`/api/bank-oauth/${provider}/disconnect`, {
-        method: "DELETE",
-      });
+      const result = await disconnectBankOAuth(provider);
 
-      if (!response.ok) {
-        throw new Error(
-          await readErrorMessage(
-            response,
-            `Не удалось отключить ${getBankLabel(provider)}`,
-          ),
-        );
+      if (!result.success) {
+        throw new Error(`Не удалось отключить ${getBankLabel(provider)}`);
       }
 
       setDisconnectProvider(null);
       toast.success(`${getBankLabel(provider)} отключен`);
       await loadBankStatus(provider);
     } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : `Не удалось отключить ${getBankLabel(provider)}`;
+      const message = getRussianBankErrorMessage(
+        error,
+        `Не удалось отключить ${getBankLabel(provider)}`,
+      );
 
       setErrors((current) => ({ ...current, [provider]: message }));
       toast.error(message);
     } finally {
+      disconnectRequestRef.current = false;
       setDisconnectingProvider(null);
+    }
+  }
+
+  async function handleSync(provider: SupportedBankProvider) {
+    if (provider !== "wb-bank" || syncRequestRef.current) {
+      return;
+    }
+
+    syncRequestRef.current = true;
+    setSyncingProvider(provider);
+    setErrors((current) => ({ ...current, [provider]: null }));
+
+    try {
+      const result = await syncWbBankOperations(createWbBankSyncRequest());
+      toast.success(
+        `Загружено операций: ${result.operationsLoaded}. Обработано счетов: ${result.accountsProcessed}.`,
+      );
+      await loadBankStatus(provider);
+    } catch (error) {
+      const message = getRussianBankErrorMessage(
+        error,
+        "Не удалось загрузить операции WB Банка.",
+      );
+
+      setErrors((current) => ({ ...current, [provider]: message }));
+      toast.error(message);
+    } finally {
+      syncRequestRef.current = false;
+      setSyncingProvider(null);
     }
   }
 
@@ -825,8 +869,10 @@ export default function ApiBankIntegration() {
                 isDisconnecting={
                   provider ? disconnectingProvider === provider : false
                 }
+                isSyncing={provider ? syncingProvider === provider : false}
                 onConnect={handleConnect}
                 onDisconnectClick={setDisconnectProvider}
+                onSync={handleSync}
               />
             );
           })}
@@ -844,8 +890,12 @@ export default function ApiBankIntegration() {
                 Отключить {disconnectBank?.name}?
               </DialogTitle>
               <DialogDescription className="pt-2 leading-6 text-slate-600">
-                FinTandem перестанет получать выписки этого банка. Подключить
-                банк снова можно в любой момент.
+                {disconnectBank?.disconnectDescription ?? (
+                  <>
+                    FinTandem перестанет получать выписки этого банка.
+                    Подключить банк снова можно в любой момент.
+                  </>
+                )}
               </DialogDescription>
             </DialogHeader>
           </div>

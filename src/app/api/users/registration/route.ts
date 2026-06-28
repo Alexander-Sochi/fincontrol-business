@@ -1,15 +1,40 @@
 import { cookies } from "next/headers";
-import { COOKIE_NAMES } from '@/lib/cookieNames';
+import { COOKIE_NAMES } from "@/lib/cookieNames";
 import { NextResponse } from "next/server";
 import { NewUser } from "@/types/types";
+import { registrationEmailSchema } from "@/lib/registrationValidation";
 
 export async function POST(req: Request) {
-  const newUserData: NewUser = await req.json();
+  let newUserData: NewUser;
+
+  try {
+    newUserData = (await req.json()) as NewUser;
+  } catch {
+    return NextResponse.json(
+      { success: false, message: "Некорректный JSON в запросе" },
+      { status: 400 },
+    );
+  }
+
+  const parsedEmail = registrationEmailSchema.safeParse(newUserData?.email);
+
+  if (!parsedEmail.success) {
+    return NextResponse.json(
+      {
+        success: false,
+        message:
+          parsedEmail.error.issues[0]?.message ??
+          "Укажите корректный адрес российской почты",
+      },
+      { status: 400 },
+    );
+  }
+
   const token = (await cookies()).get(COOKIE_NAMES.ACCESS)?.value;
 
   try {
     const params = JSON.stringify({
-      email: newUserData.email,
+      email: parsedEmail.data,
       firstName: newUserData.firstName,
       lastName: newUserData.lastName,
       password: newUserData.password,
@@ -27,7 +52,6 @@ export async function POST(req: Request) {
         },
       },
     );
-
 
     if (!res.ok) {
       if (res.status === 409) {
