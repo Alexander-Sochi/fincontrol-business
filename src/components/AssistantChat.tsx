@@ -3,18 +3,23 @@
 import { useState, type FormEvent, type KeyboardEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import {
+  BarChart3,
+  Bot,
+  Boxes,
   CalendarRange,
+  Check,
+  Database,
+  MessageSquareText,
   RefreshCcw,
   SendHorizontal,
-  Sparkles,
+  Settings2,
+  WalletCards,
   Wand2,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import ChatMessage from "@/components/AI/ChatMessage";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import {
@@ -241,18 +246,6 @@ function createWelcomeMessage(
           : "Могу разобрать выручку, маржу, ABC-рейтинг, слабые позиции и выводы по ассортименту.",
     ].join("\n"),
   };
-}
-
-function getContextDescription(context: AiChatContextRequest) {
-  if (context.type === "profit-and-loss") {
-    return "Сейчас ассистент анализирует ОПиУ. При смене периода, метода или отчета диалог сбрасывается, чтобы ответы не смешивали разные данные.";
-  }
-
-  if (context.type === "abc") {
-    return "Сейчас ассистент анализирует ABC-отчет. При смене периода, среза или отчета диалог сбрасывается, чтобы ответы не смешивали разные данные.";
-  }
-
-  return "Сейчас ассистент анализирует ДДС. При смене периода, режима или отчета диалог сбрасывается, чтобы ответы не смешивали разные данные.";
 }
 
 function getContextAccentText(context: AiChatContextRequest) {
@@ -535,279 +528,289 @@ export default function AssistantChat() {
           )}`;
 
   return (
-    <div className="grid items-start gap-4 xl:gap-5 min-[1450px]:grid-cols-[320px_minmax(0,1fr)] min-[1800px]:grid-cols-[360px_minmax(0,1fr)]">
-      <Card className="rounded-[24px] border border-slate-200/80 bg-white/90 shadow-[0_24px_70px_-38px_rgba(15,23,42,0.3)]">
-        <CardHeader className="space-y-4 p-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge className="rounded-full bg-blue-100 px-2.5 py-1 text-blue-700 hover:bg-blue-100">
-              AI-анализ
-            </Badge>
-            <Badge
-              variant="outline"
-              className="rounded-full border-emerald-200 bg-emerald-50 px-2.5 py-1 text-emerald-700"
+    <div className="grid items-start gap-4 min-[1280px]:grid-cols-[296px_minmax(0,1fr)] min-[1450px]:gap-5 min-[1800px]:grid-cols-[320px_minmax(0,1fr)]">
+      <aside className="overflow-hidden rounded-[24px] border border-slate-200/80 bg-white/95 shadow-[0_28px_80px_-42px_rgba(15,23,42,0.38)] min-[1280px]:sticky min-[1280px]:top-4 min-[1450px]:rounded-[28px]">
+        <div className="relative overflow-hidden border-b border-slate-200/70 bg-[radial-gradient(circle_at_top_right,rgba(59,130,246,0.18),transparent_44%),linear-gradient(180deg,#f8fbff_0%,#ffffff_100%)] p-4 min-[1450px]:p-5">
+          <div className="pointer-events-none absolute right-0 top-0 h-24 w-24 rounded-full bg-blue-200/20 blur-2xl" />
+          <div className="relative flex items-start justify-between gap-3">
+            <div className="flex min-w-0 items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-[0_12px_28px_-12px_rgba(37,99,235,0.8)]">
+                <Settings2 className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="font-semibold tracking-tight text-slate-950">
+                  Контекст анализа
+                </h2>
+                <div className="mt-1 flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+                  <Check className="h-3.5 w-3.5" />
+                  {reportLabel} подключён
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              aria-label="Новый диалог"
+              title="Новый диалог"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:border-blue-200 hover:text-blue-700"
+              onClick={handleNewDialog}
             >
-              {reportLabel}-контекст
-            </Badge>
+              <RefreshCcw className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-5 p-4 min-[1450px]:p-5">
+          <div className="space-y-2.5">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+              Источник данных
+            </div>
+            <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-slate-100 p-1.5">
+              <button
+                type="button"
+                onClick={() => handleReportChange("profit-and-loss")}
+                className={`flex min-w-0 flex-col items-center gap-1 rounded-xl px-2 py-2.5 text-xs font-semibold transition ${
+                  context.type === "profit-and-loss"
+                    ? "bg-white text-blue-700 shadow-sm ring-1 ring-slate-200/80"
+                    : "text-slate-500 hover:bg-white/70 hover:text-slate-800"
+                }`}
+              >
+                <BarChart3 className="h-4 w-4" />
+                ОПиУ
+              </button>
+              <button
+                type="button"
+                onClick={() => handleReportChange("cash-flow")}
+                className={`flex min-w-0 flex-col items-center gap-1 rounded-xl px-2 py-2.5 text-xs font-semibold transition ${
+                  context.type === "cash-flow"
+                    ? "bg-white text-blue-700 shadow-sm ring-1 ring-slate-200/80"
+                    : "text-slate-500 hover:bg-white/70 hover:text-slate-800"
+                }`}
+              >
+                <WalletCards className="h-4 w-4" />
+                ДДС
+              </button>
+              <button
+                type="button"
+                onClick={() => handleReportChange("abc")}
+                className={`flex min-w-0 flex-col items-center gap-1 rounded-xl px-2 py-2.5 text-xs font-semibold transition ${
+                  context.type === "abc"
+                    ? "bg-white text-blue-700 shadow-sm ring-1 ring-slate-200/80"
+                    : "text-slate-500 hover:bg-white/70 hover:text-slate-800"
+                }`}
+              >
+                <Boxes className="h-4 w-4" />
+                ABC
+              </button>
+            </div>
           </div>
 
           <div className="space-y-2">
-            <CardTitle className="text-xl text-slate-900">
-              Что анализируем
-            </CardTitle>
-            <p className="text-sm leading-6 text-slate-500">
-              {getContextDescription(context)}
-            </p>
-          </div>
-        </CardHeader>
-
-        <CardContent className="space-y-5 p-5 pt-0">
-          <div className="grid gap-4 md:grid-cols-2 min-[1450px]:grid-cols-1">
-            <div className="space-y-2">
-              <div className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
-                Отчет
-              </div>
+            <label className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+              {context.type === "profit-and-loss"
+                ? "Метод отчёта"
+                : context.type === "cash-flow"
+                  ? "Формат отчёта"
+                  : "Срез ABC"}
+            </label>
+            {context.type === "profit-and-loss" ? (
               <Select
-                value={context.type}
+                value={context.reportMethod}
                 onValueChange={(value) =>
-                  handleReportChange(value as AiReportType)
+                  handleProfitAndLossMethodChange(
+                    value as ProfitAndLossReportMethod,
+                  )
                 }
               >
-                <SelectTrigger className="h-11 rounded-2xl border-slate-200 bg-white">
+                <SelectTrigger className="h-11 rounded-2xl border-slate-200 bg-white shadow-sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="profit-and-loss">ОПиУ</SelectItem>
-                  <SelectItem value="cash-flow">ДДС</SelectItem>
-                  <SelectItem value="abc">ABC</SelectItem>
+                  <SelectItem value="cash">Кассовый метод</SelectItem>
+                  <SelectItem value="accrual">Метод начисления</SelectItem>
+                  <SelectItem value="wildberries">Wildberries</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-
-            <div className="space-y-2">
-              <div className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
-                {context.type === "profit-and-loss"
-                  ? "Метод"
-                  : context.type === "cash-flow"
-                    ? "Формат"
-                    : "Срез ABC"}
-              </div>
-              {context.type === "profit-and-loss" ? (
-                <Select
-                  value={context.reportMethod}
-                  onValueChange={(value) =>
-                    handleProfitAndLossMethodChange(
-                      value as ProfitAndLossReportMethod,
-                    )
-                  }
-                >
-                  <SelectTrigger className="h-11 rounded-2xl border-slate-200 bg-white">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="cash">Кассовый метод</SelectItem>
-                    <SelectItem value="accrual">Метод начисления</SelectItem>
-                    <SelectItem value="wildberries">Wildberries</SelectItem>
-                  </SelectContent>
-                </Select>
-              ) : context.type === "cash-flow" ? (
-                <Select
-                  value={context.viewMode}
-                  onValueChange={(value) =>
-                    handleCashFlowViewModeChange(value as CashFlowViewMode)
-                  }
-                >
-                  <SelectTrigger className="h-11 rounded-2xl border-slate-200 bg-white">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="monthly">Месячный режим</SelectItem>
-                    <SelectItem value="quarterly">Квартальный режим</SelectItem>
-                  </SelectContent>
-                </Select>
-              ) : (
-                <Select
-                  value={context.reportType}
-                  onValueChange={(value) =>
-                    handleABCReportTypeChange(value as ABCReportType)
-                  }
-                >
-                  <SelectTrigger className="h-11 rounded-2xl border-slate-200 bg-white">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ABC_REPORT_TYPE_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
+            ) : context.type === "cash-flow" ? (
+              <Select
+                value={context.viewMode}
+                onValueChange={(value) =>
+                  handleCashFlowViewModeChange(value as CashFlowViewMode)
+                }
+              >
+                <SelectTrigger className="h-11 rounded-2xl border-slate-200 bg-white shadow-sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="monthly">Месячный режим</SelectItem>
+                  <SelectItem value="quarterly">Квартальный режим</SelectItem>
+                </SelectContent>
+              </Select>
+            ) : (
+              <Select
+                value={context.reportType}
+                onValueChange={(value) =>
+                  handleABCReportTypeChange(value as ABCReportType)
+                }
+              >
+                <SelectTrigger className="h-11 rounded-2xl border-slate-200 bg-white shadow-sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {ABC_REPORT_TYPE_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 min-[1450px]:grid-cols-1">
-            <div className="space-y-2">
-              <div className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
-                Дата от
-              </div>
-              <Input
-                type="date"
-                value={context.dateFrom}
-                className="h-11 rounded-2xl border-slate-200 bg-white"
-                onChange={(event) =>
-                  handleDateChange("dateFrom", event.target.value)
-                }
-              />
+          <div className="space-y-2.5">
+            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+              <CalendarRange className="h-3.5 w-3.5" />
+              Период анализа
             </div>
-
-            <div className="space-y-2">
-              <div className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
-                Дата до
-              </div>
-              <Input
-                type="date"
-                value={context.dateTo}
-                className="h-11 rounded-2xl border-slate-200 bg-white"
-                onChange={(event) =>
-                  handleDateChange("dateTo", event.target.value)
-                }
-              />
+            <div className="grid gap-2 sm:grid-cols-2 min-[1280px]:grid-cols-1">
+              <label className="relative block">
+                <span className="absolute left-3 top-2 z-10 text-[10px] font-medium text-slate-400">
+                  С даты
+                </span>
+                <Input
+                  type="date"
+                  value={context.dateFrom}
+                  aria-label="Дата начала периода"
+                  className="h-[52px] rounded-2xl border-slate-200 bg-white px-3 pb-1 pt-5 text-xs shadow-sm"
+                  onChange={(event) =>
+                    handleDateChange("dateFrom", event.target.value)
+                  }
+                />
+              </label>
+              <label className="relative block">
+                <span className="absolute left-3 top-2 z-10 text-[10px] font-medium text-slate-400">
+                  По дату
+                </span>
+                <Input
+                  type="date"
+                  value={context.dateTo}
+                  aria-label="Дата окончания периода"
+                  className="h-[52px] rounded-2xl border-slate-200 bg-white px-3 pb-1 pt-5 text-xs shadow-sm"
+                  onChange={(event) =>
+                    handleDateChange("dateTo", event.target.value)
+                  }
+                />
+              </label>
             </div>
           </div>
 
           {context.type === "abc" ? (
-            <div className="rounded-[22px] border border-slate-200 bg-slate-50/80 p-4">
-              <div className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
+            <div className="rounded-[20px] border border-slate-200 bg-slate-50/80 p-3.5">
+              <div className="mb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
                 Параметры ABC
               </div>
-              <div className="grid gap-3 sm:grid-cols-2 min-[1450px]:grid-cols-1">
-                <div className="space-y-2">
-                  <div className="text-xs font-medium text-slate-500">
-                    Налоговая ставка, %
-                  </div>
+              <div className="grid gap-2 sm:grid-cols-2 min-[1280px]:grid-cols-1">
+                <label className="space-y-1.5 text-xs font-medium text-slate-500">
+                  Налоговая ставка, %
                   <Input
                     type="number"
                     min="0"
                     max="100"
                     step="0.01"
                     value={context.tax}
-                    className="h-10 rounded-2xl border-slate-200 bg-white"
+                    className="h-10 rounded-xl border-slate-200 bg-white"
                     onChange={(event) =>
                       handleABCFilterChange("tax", event.target.value)
                     }
                   />
-                </div>
-
-                <div className="space-y-2">
-                  <div className="text-xs font-medium text-slate-500">
-                    KPI менеджера, %
-                  </div>
+                </label>
+                <label className="space-y-1.5 text-xs font-medium text-slate-500">
+                  KPI менеджера, %
                   <Input
                     type="number"
                     min="0"
                     max="100"
                     step="0.01"
                     value={context.kpiManager}
-                    className="h-10 rounded-2xl border-slate-200 bg-white"
+                    className="h-10 rounded-xl border-slate-200 bg-white"
                     onChange={(event) =>
                       handleABCFilterChange("kpiManager", event.target.value)
                     }
                   />
-                </div>
+                </label>
               </div>
 
-              <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3">
+              <label className="mt-3 flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 transition hover:border-blue-200">
                 <Checkbox
                   checked={context.isUnit}
                   onCheckedChange={(checked) =>
                     handleABCUnitModeChange(Boolean(checked))
                   }
-                  className="mt-0.5 h-4 w-4 rounded-md"
+                  className="h-4 w-4 rounded-md"
                 />
-                <span className="min-w-0">
-                  <span className="block text-sm font-medium text-slate-900">
-                    Поштучный режим
-                  </span>
-                  <span className="mt-1 block text-xs leading-5 text-slate-500">
-                    Использовать детальный формат ABC-расчета, как в отчете.
-                  </span>
+                <span className="text-xs font-medium text-slate-700">
+                  Поштучный режим
                 </span>
               </label>
             </div>
           ) : null}
 
-          <div className="rounded-[22px] border border-blue-100 bg-blue-50/80 p-4 text-sm text-blue-900">
-            <div className="flex items-center gap-2 font-semibold">
-              <CalendarRange className="h-4 w-4 shrink-0" />
+          <div className="relative overflow-hidden rounded-[20px] border border-blue-100 bg-gradient-to-br from-blue-50 to-indigo-50/60 p-3.5">
+            <Database className="absolute -bottom-3 -right-2 h-16 w-16 text-blue-100" />
+            <div className="relative flex items-center gap-2 text-xs font-semibold text-blue-900">
+              <CalendarRange className="h-4 w-4 shrink-0 text-blue-600" />
               <span className="min-w-0 break-words">
                 {getPeriodLabel(context)}
               </span>
             </div>
-            <p className="mt-2 text-sm leading-6 text-blue-800/90">
+            <p className="relative mt-2 text-xs leading-5 text-blue-800/80">
               {getContextAccentText(context)}
             </p>
           </div>
+        </div>
+      </aside>
 
-          <div className="space-y-3">
-            <div className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
-              Быстрые вопросы
-            </div>
-            <div className="grid gap-2 md:grid-cols-2 min-[1450px]:grid-cols-1">
-              {quickPrompts.map((prompt) => (
-                <button
-                  key={prompt}
-                  type="button"
-                  className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-left text-sm leading-6 text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-900"
-                  onClick={() => setDraft(prompt)}
-                >
-                  <span className="flex items-start gap-2">
-                    <Wand2 className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
-                    <span>{prompt}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 w-full rounded-2xl border-slate-200"
-            onClick={handleNewDialog}
-          >
-            <RefreshCcw className="mr-2 h-4 w-4" />
-            Новый диалог
-          </Button>
-        </CardContent>
-      </Card>
-
-      <Card className="min-w-0 overflow-hidden rounded-[24px] border border-slate-200/80 bg-white/90 shadow-[0_24px_70px_-38px_rgba(15,23,42,0.3)]">
-        <div className="border-b border-slate-200/70 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.12),transparent_42%),linear-gradient(180deg,rgba(248,250,252,1),rgba(255,255,255,1))] px-4 py-4 sm:px-5">
-          <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between min-[1450px]:items-end">
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-[11px] font-semibold text-blue-700">
-                <Sparkles className="h-3.5 w-3.5" />
-                AI-финансист
+      <section className="min-w-0 overflow-hidden rounded-[24px] border border-slate-200/80 bg-white/95 shadow-[0_30px_90px_-44px_rgba(15,23,42,0.42)] min-[1450px]:rounded-[28px]">
+        <div className="relative overflow-hidden border-b border-slate-200/70 bg-[radial-gradient(circle_at_85%_-20%,rgba(59,130,246,0.18),transparent_38%),linear-gradient(180deg,#ffffff_0%,#f8fbff_100%)] px-4 py-4 sm:px-5 min-[1450px]:px-6 min-[1450px]:py-5">
+          <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-[18px] bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-[0_16px_32px_-14px_rgba(37,99,235,0.85)]">
+                <Bot className="h-6 w-6" />
+                <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-[3px] border-white bg-emerald-400" />
               </div>
-              <div>
-                <h2 className="text-xl font-semibold tracking-tight text-slate-900">
-                  {getChatTitle(context)}
-                </h2>
-                <p className="mt-1 text-sm leading-6 text-slate-500">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-lg font-semibold tracking-tight text-slate-950 sm:text-xl">
+                    {getChatTitle(context)}
+                  </h2>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-700">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    В сети
+                  </span>
+                </div>
+                <p className="mt-0.5 line-clamp-2 max-w-2xl text-xs leading-5 text-slate-500 sm:text-sm">
                   {getChatDescription(context)}
                 </p>
               </div>
             </div>
 
-            <div className="max-w-full rounded-full border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 shadow-sm">
-              {secondaryContextValue}
+            <div className="flex shrink-0 items-center gap-2 self-start sm:self-auto">
+              <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 shadow-sm">
+                <Database className="h-3.5 w-3.5 text-blue-600" />
+                {secondaryContextValue}
+              </span>
             </div>
           </div>
         </div>
 
-        <ScrollArea className="h-[50svh] min-h-[360px] bg-gradient-to-b from-slate-50 to-white sm:h-[56svh] sm:min-h-[420px] min-[1450px]:h-[640px] 2xl:h-[700px]">
-          <div className="space-y-4 p-3 sm:p-4 lg:p-5">
+        <ScrollArea className="h-[48svh] min-h-[350px] bg-[radial-gradient(circle_at_50%_0%,rgba(219,234,254,0.6),transparent_38%),linear-gradient(180deg,#f8fafc_0%,#ffffff_100%)] sm:h-[48svh] sm:min-h-[410px] min-[1280px]:h-[440px] min-[1450px]:h-[480px] 2xl:h-[520px]">
+          <div className="mx-auto max-w-5xl space-y-5 p-3 sm:p-5 min-[1450px]:p-6">
+            <div className="flex items-center gap-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
+              <span className="h-px flex-1 bg-slate-200/80" />
+              Сегодня
+              <span className="h-px flex-1 bg-slate-200/80" />
+            </div>
+
             {messages.map((message) => (
               <ChatMessage
                 key={message.id}
@@ -819,42 +822,80 @@ export default function AssistantChat() {
             {loading ? (
               <ChatMessage role="assistant" content="" loading />
             ) : null}
+
+            <div className="pt-3">
+              <div className="mb-3 flex items-center gap-3">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-blue-600">
+                  <Wand2 className="h-4 w-4" />
+                </span>
+                <div>
+                  <div className="text-sm font-semibold text-slate-800">
+                    Быстрый старт
+                  </div>
+                  <div className="text-xs text-slate-400">
+                    Выберите готовый вопрос или напишите свой
+                  </div>
+                </div>
+              </div>
+              <div className="grid gap-2 md:grid-cols-3">
+                {quickPrompts.map((prompt, index) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    className="group flex min-h-[76px] items-start gap-2.5 rounded-2xl border border-slate-200 bg-white/90 p-3 text-left text-xs leading-5 text-slate-600 shadow-[0_10px_30px_-28px_rgba(15,23,42,0.7)] transition duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:bg-blue-50/90 hover:text-blue-950 hover:shadow-[0_14px_30px_-20px_rgba(37,99,235,0.5)]"
+                    onClick={() => setDraft(prompt)}
+                  >
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[10px] font-bold text-blue-600 ring-1 ring-blue-100 transition group-hover:bg-white">
+                      {index + 1}
+                    </span>
+                    <span>{prompt}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         </ScrollArea>
 
-        <div className="border-t border-slate-200/70 bg-white p-4 md:p-5">
+        <div className="border-t border-slate-200/70 bg-gradient-to-b from-slate-50/70 to-white p-3 sm:p-4 min-[1450px]:p-5">
           {error ? (
             <div className="mb-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
               {error}
             </div>
           ) : null}
 
-          <form className="space-y-3" onSubmit={handleSubmit}>
-            <textarea
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={handleDraftKeyDown}
-              placeholder={getQuestionPlaceholder(context)}
-              className="min-h-[112px] w-full resize-none rounded-[22px] border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-700 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-blue-300 focus:bg-white focus:ring-2 focus:ring-blue-100 sm:min-h-[104px]"
-            />
+          <form onSubmit={handleSubmit}>
+            <div className="rounded-[22px] border border-slate-200 bg-white p-2 shadow-[0_16px_44px_-28px_rgba(15,23,42,0.48)] transition focus-within:border-blue-300 focus-within:ring-4 focus-within:ring-blue-50 sm:rounded-[24px]">
+              <textarea
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={handleDraftKeyDown}
+                aria-label="Вопрос AI-финансисту"
+                placeholder={getQuestionPlaceholder(context)}
+                className="min-h-[72px] w-full resize-none bg-transparent px-2.5 py-2 text-sm leading-6 text-slate-800 outline-none placeholder:text-slate-400 sm:min-h-[64px] sm:px-3"
+              />
 
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <p className="max-w-2xl text-xs leading-5 text-slate-500">
-                Ассистент отвечает по данным выбранного отчета и периода.
-              </p>
+              <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-1 pt-2 sm:px-2">
+                <div className="flex min-w-0 items-center gap-2 text-[11px] text-slate-400">
+                  <MessageSquareText className="h-3.5 w-3.5 shrink-0" />
+                  <span className="hidden sm:inline">
+                    Ответ по данным выбранного отчёта
+                  </span>
+                  <span className="sm:hidden">Контекст отчёта подключён</span>
+                </div>
 
-              <Button
-                type="submit"
-                className="h-11 w-full rounded-2xl bg-slate-900 px-5 text-white hover:bg-slate-800 sm:w-auto"
-                disabled={loading || !draft.trim()}
-              >
-                <SendHorizontal className="mr-2 h-4 w-4" />
-                Отправить
-              </Button>
+                <Button
+                  type="submit"
+                  className="h-10 shrink-0 rounded-[14px] bg-gradient-to-r from-blue-600 to-indigo-600 px-4 text-white shadow-[0_12px_24px_-12px_rgba(37,99,235,0.8)] hover:from-blue-700 hover:to-indigo-700"
+                  disabled={loading || !draft.trim()}
+                >
+                  <SendHorizontal className="mr-2 h-4 w-4" />
+                  Спросить AI
+                </Button>
+              </div>
             </div>
           </form>
         </div>
-      </Card>
+      </section>
     </div>
   );
 }

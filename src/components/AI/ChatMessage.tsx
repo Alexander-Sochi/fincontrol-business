@@ -465,18 +465,18 @@ export default function ChatMessage({
     >
       <div
         className={cn(
-          "flex w-full max-w-3xl items-start gap-2.5 sm:gap-3",
+          "flex w-full max-w-4xl items-start gap-2.5 sm:gap-3",
           isAssistant
-            ? "pr-5 sm:pr-10 md:pr-16"
-            : "flex-row-reverse pl-5 sm:pl-10 md:pl-16",
+            ? "pr-3 sm:pr-8 md:pr-14"
+            : "flex-row-reverse pl-3 sm:pl-8 md:pl-14",
         )}
       >
         <div
           className={cn(
-            "mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border shadow-sm sm:h-9 sm:w-9 sm:rounded-2xl",
+            "mt-5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border shadow-sm sm:h-9 sm:w-9 sm:rounded-2xl",
             isAssistant
-              ? "border-blue-100 bg-blue-50 text-blue-700"
-              : "border-slate-800 bg-slate-900 text-white",
+              ? "border-blue-200/80 bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-[0_10px_24px_-12px_rgba(37,99,235,0.9)]"
+              : "border-slate-200 bg-white text-slate-600",
           )}
         >
           {isAssistant ? (
@@ -488,18 +488,28 @@ export default function ChatMessage({
 
         <div
           className={cn(
-            "min-w-0 max-w-full break-words rounded-[20px] border px-3.5 py-3 text-[13px] leading-6 shadow-sm sm:rounded-[22px] sm:px-4 sm:text-sm",
-            isAssistant ? "space-y-3.5" : "whitespace-pre-wrap",
-            isAssistant
-              ? "border-slate-200 bg-white text-slate-700"
-              : "border-slate-900 bg-slate-900 text-slate-50",
+            "flex min-w-0 max-w-full flex-col",
+            isAssistant ? "items-start" : "items-end",
           )}
         >
-          {loading
-            ? LOADING_MESSAGE
-            : isAssistant
-              ? renderAssistantContent(content)
-              : content}
+          <div className="mb-1.5 px-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+            {isAssistant ? "AI-финансист" : "Вы"}
+          </div>
+          <div
+            className={cn(
+              "min-w-0 max-w-full break-words rounded-[20px] border px-3.5 py-3 text-[13px] leading-6 sm:rounded-[22px] sm:px-4 sm:py-3.5 sm:text-sm",
+              isAssistant ? "space-y-3.5" : "whitespace-pre-wrap",
+              isAssistant
+                ? "rounded-tl-md border-slate-200/90 bg-white text-slate-700 shadow-[0_12px_36px_-28px_rgba(15,23,42,0.7)]"
+                : "rounded-tr-md border-blue-700 bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-[0_14px_30px_-18px_rgba(37,99,235,0.85)]",
+            )}
+          >
+            {loading
+              ? LOADING_MESSAGE
+              : isAssistant
+                ? renderAssistantContent(content)
+                : content}
+          </div>
         </div>
       </div>
     </div>
