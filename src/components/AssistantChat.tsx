@@ -528,8 +528,8 @@ export default function AssistantChat() {
           )}`;
 
   return (
-    <div className="grid items-start gap-4 min-[1280px]:grid-cols-[296px_minmax(0,1fr)] min-[1450px]:gap-5 min-[1800px]:grid-cols-[320px_minmax(0,1fr)]">
-      <aside className="overflow-hidden rounded-[24px] border border-slate-200/80 bg-white/95 shadow-[0_28px_80px_-42px_rgba(15,23,42,0.38)] min-[1280px]:sticky min-[1280px]:top-4 min-[1450px]:rounded-[28px]">
+    <div className="grid items-start gap-4 min-[1280px]:h-[calc(100svh-2rem)] min-[1280px]:min-h-[680px] min-[1280px]:grid-cols-[296px_minmax(0,1fr)] min-[1280px]:items-stretch min-[1450px]:gap-5 min-[1800px]:grid-cols-[320px_minmax(0,1fr)]">
+      <aside className="flex flex-col overflow-hidden rounded-[24px] border border-slate-200/80 bg-white/95 shadow-[0_28px_80px_-42px_rgba(15,23,42,0.38)] min-[1280px]:sticky min-[1280px]:top-4 min-[1280px]:h-full min-[1450px]:rounded-[28px]">
         <div className="relative overflow-hidden border-b border-slate-200/70 bg-[radial-gradient(circle_at_top_right,rgba(59,130,246,0.18),transparent_44%),linear-gradient(180deg,#f8fbff_0%,#ffffff_100%)] p-4 min-[1450px]:p-5">
           <div className="pointer-events-none absolute right-0 top-0 h-24 w-24 rounded-full bg-blue-200/20 blur-2xl" />
           <div className="relative flex items-start justify-between gap-3">
@@ -560,7 +560,7 @@ export default function AssistantChat() {
           </div>
         </div>
 
-        <div className="space-y-5 p-4 min-[1450px]:p-5">
+        <div className="space-y-5 p-4 min-[1280px]:min-h-0 min-[1280px]:flex-1 min-[1280px]:overflow-y-auto min-[1450px]:p-5">
           <div className="space-y-2.5">
             <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
               Источник данных
@@ -770,7 +770,7 @@ export default function AssistantChat() {
         </div>
       </aside>
 
-      <section className="min-w-0 overflow-hidden rounded-[24px] border border-slate-200/80 bg-white/95 shadow-[0_30px_90px_-44px_rgba(15,23,42,0.42)] min-[1450px]:rounded-[28px]">
+      <section className="min-w-0 overflow-hidden rounded-[24px] border border-slate-200/80 bg-white/95 shadow-[0_30px_90px_-44px_rgba(15,23,42,0.42)] min-[1280px]:flex min-[1280px]:h-full min-[1280px]:flex-col min-[1450px]:rounded-[28px]">
         <div className="relative overflow-hidden border-b border-slate-200/70 bg-[radial-gradient(circle_at_85%_-20%,rgba(59,130,246,0.18),transparent_38%),linear-gradient(180deg,#ffffff_0%,#f8fbff_100%)] px-4 py-4 sm:px-5 min-[1450px]:px-6 min-[1450px]:py-5">
           <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-3">
@@ -803,7 +803,7 @@ export default function AssistantChat() {
           </div>
         </div>
 
-        <ScrollArea className="h-[48svh] min-h-[350px] bg-[radial-gradient(circle_at_50%_0%,rgba(219,234,254,0.6),transparent_38%),linear-gradient(180deg,#f8fafc_0%,#ffffff_100%)] sm:h-[48svh] sm:min-h-[410px] min-[1280px]:h-[440px] min-[1450px]:h-[480px] 2xl:h-[520px]">
+        <ScrollArea className="h-[48svh] min-h-[350px] bg-[radial-gradient(circle_at_50%_0%,rgba(219,234,254,0.6),transparent_38%),linear-gradient(180deg,#f8fafc_0%,#ffffff_100%)] sm:h-[48svh] sm:min-h-[410px] min-[1280px]:h-auto min-[1280px]:min-h-0 min-[1280px]:flex-1">
           <div className="mx-auto max-w-5xl space-y-5 p-3 sm:p-5 min-[1450px]:p-6">
             <div className="flex items-center gap-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
               <span className="h-px flex-1 bg-slate-200/80" />
