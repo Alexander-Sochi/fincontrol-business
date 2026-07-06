@@ -29,7 +29,11 @@ vi.mock("sonner", () => ({
 
 type FetchMockOptions = {
   wbStatus?: ReturnType<typeof createStatus>;
+  raiffeisenStatus?: ReturnType<typeof createStatus>;
+  raiffeisenStatusResponse?: Promise<Response> | Response;
   connectResponse?: Promise<Response> | Response;
+  raiffeisenConnectResponse?: Promise<Response> | Response;
+  raiffeisenDisconnectResponse?: Promise<Response> | Response;
   syncResponse?: Promise<Response> | Response;
 };
 
@@ -57,6 +61,7 @@ function jsonResponse(payload: unknown, status = 200) {
 
 function installFetchMock(options: FetchMockOptions = {}) {
   let wbStatus = options.wbStatus ?? createStatus(false);
+  let raiffeisenStatus = options.raiffeisenStatus ?? createStatus(false);
 
   const fetchMock = vi.fn(
     async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
@@ -68,8 +73,25 @@ function installFetchMock(options: FetchMockOptions = {}) {
             : input.url;
 
       if (url.endsWith("/status")) {
+        if (url.includes("/raiffeisen/")) {
+          return (
+            options.raiffeisenStatusResponse ?? jsonResponse(raiffeisenStatus)
+          );
+        }
+
         return jsonResponse(
           url.includes("/wb-bank/") ? wbStatus : createStatus(false),
+        );
+      }
+
+      if (url === "/api/bank-oauth/raiffeisen/connect") {
+        return (
+          options.raiffeisenConnectResponse ??
+          jsonResponse({
+            authUrl:
+              "https://oauth.raiffeisen.ru/authorize?state=raiffeisen-test",
+            stateExpiresAt: "2026-06-30T10:10:00Z",
+          })
         );
       }
 
@@ -89,6 +111,17 @@ function installFetchMock(options: FetchMockOptions = {}) {
       ) {
         wbStatus = createStatus(false);
         return jsonResponse({ success: true });
+      }
+
+      if (
+        url === "/api/bank-oauth/raiffeisen/disconnect" &&
+        init?.method === "DELETE"
+      ) {
+        const response =
+          options.raiffeisenDisconnectResponse ??
+          jsonResponse({ success: true });
+        raiffeisenStatus = createStatus(false);
+        return response;
       }
 
       if (url === "/api/bank-oauth/wb-bank/sync" && init?.method === "POST") {
@@ -117,6 +150,19 @@ function getWbCard() {
 
   if (!card) {
     throw new Error("Карточка WB Банка не найдена");
+  }
+
+  return card;
+}
+
+function getRaiffeisenCard() {
+  const heading = screen.getByRole("heading", { name: "Райффайзенбанк" });
+  const card = heading.closest<HTMLElement>(
+    "[data-bank-provider='raiffeisen']",
+  );
+
+  if (!card) {
+    throw new Error("Карточка Райффайзенбанка не найдена");
   }
 
   return card;
@@ -365,5 +411,182 @@ describe("интеграция WB Банка", () => {
         "Загружено операций: 15. Обработано счетов: 2.",
       );
     });
+  });
+});
+
+describe("интеграция Райффайзенбанка", () => {
+  it("показывает загрузку, затем статус и даты подключения", async () => {
+    let resolveStatus: ((response: Response) => void) | undefined;
+    const statusResponse = new Promise<Response>((resolve) => {
+      resolveStatus = resolve;
+    });
+    const fetchMock = installFetchMock({
+      raiffeisenStatusResponse: statusResponse,
+    });
+    render(<ApiBankIntegration />);
+
+    const card = getRaiffeisenCard();
+    expect(
+      within(card).getByRole("button", { name: "Подключить" }),
+    ).toBeDisabled();
+    expect(
+      within(card).getAllByText("Загрузка статуса").length,
+    ).toBeGreaterThan(0);
+
+    await act(async () => {
+      resolveStatus?.(jsonResponse(createStatus(true)));
+    });
+
+    await waitFor(() => {
+      expect(within(card).getAllByText("Подключено").length).toBeGreaterThan(0);
+    });
+    expect(within(card).getByText("Подключён")).toBeInTheDocument();
+    expect(within(card).getByText("Действует до")).toBeInTheDocument();
+    expect(within(card).getByText(/29 июня 2026/)).toBeInTheDocument();
+    expect(within(card).getByText(/29 июля 2026/)).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/bank-oauth/raiffeisen/status",
+      expect.objectContaining({ method: "GET" }),
+    );
+  });
+
+  it("начинает подключение через backend и перенаправляет на authUrl", async () => {
+    const fetchMock = installFetchMock();
+    const redirect = vi.fn();
+    render(<ApiBankIntegration onOAuthRedirect={redirect} />);
+
+    const card = getRaiffeisenCard();
+    const connectButton = within(card).getByRole("button", {
+      name: "Подключить",
+    });
+    await waitFor(() => expect(connectButton).toBeEnabled());
+    fireEvent.click(connectButton);
+
+    await waitFor(() => {
+      expect(redirect).toHaveBeenCalledWith(
+        "https://oauth.raiffeisen.ru/authorize?state=raiffeisen-test",
+      );
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/bank-oauth/raiffeisen/connect",
+      expect.objectContaining({ method: "GET" }),
+    );
+  });
+
+  it("показывает ошибку загрузки статуса", async () => {
+    const message = "Райффайзенбанк временно недоступен";
+    installFetchMock({
+      raiffeisenStatusResponse: jsonResponse({ message }, 503),
+    });
+    render(<ApiBankIntegration />);
+
+    const card = getRaiffeisenCard();
+    await waitFor(() => {
+      expect(within(card).getByText(message)).toBeInTheDocument();
+    });
+    expect(
+      within(card).getAllByText("Ошибка подключения").length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("предупреждает об истёкшем токене", async () => {
+    installFetchMock({
+      raiffeisenStatus: createStatus(true, true),
+    });
+    render(<ApiBankIntegration />);
+
+    const card = getRaiffeisenCard();
+    await waitFor(() => {
+      expect(
+        within(card).getByText(
+          "Токен доступа истёк. Переподключите банк, чтобы восстановить доступ.",
+        ),
+      ).toBeInTheDocument();
+    });
+    expect(
+      within(card).getByRole("button", { name: "Переподключить" }),
+    ).toBeEnabled();
+  });
+
+  it("подтверждает отключение и повторно загружает статус", async () => {
+    const fetchMock = installFetchMock({
+      raiffeisenStatus: createStatus(true),
+    });
+    render(<ApiBankIntegration />);
+
+    const card = getRaiffeisenCard();
+    const disconnectButton = await waitFor(() =>
+      within(card).getByRole("button", { name: "Отключить" }),
+    );
+    fireEvent.click(disconnectButton);
+
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText("Отключить Райффайзенбанк?"),
+    ).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Отключить" }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/bank-oauth/raiffeisen/disconnect",
+        expect.objectContaining({ method: "DELETE" }),
+      );
+    });
+    await waitFor(() => {
+      expect(within(card).getAllByText("Не подключено").length).toBeGreaterThan(
+        0,
+      );
+    });
+    const statusCalls = fetchMock.mock.calls.filter(
+      ([input]) => String(input) === "/api/bank-oauth/raiffeisen/status",
+    );
+    expect(statusCalls.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("обрабатывает успешный OAuth-возврат", async () => {
+    window.history.replaceState(
+      {},
+      "",
+      "/settings/integrations/tbank?bank=raiffeisen&status=connected&section=banks",
+    );
+    const fetchMock = installFetchMock({
+      raiffeisenStatus: createStatus(true),
+    });
+    render(<ApiBankIntegration />);
+
+    await waitFor(() => {
+      expect(mocks.toastSuccess).toHaveBeenCalledWith(
+        "Райффайзенбанк успешно подключён",
+      );
+    });
+    expect(mocks.routerReplace).toHaveBeenCalledWith(
+      "/settings/integrations/tbank?section=banks",
+      { scroll: false },
+    );
+    await waitFor(() => {
+      const statusCalls = fetchMock.mock.calls.filter(
+        ([input]) => String(input) === "/api/bank-oauth/raiffeisen/status",
+      );
+      expect(statusCalls.length).toBeGreaterThanOrEqual(2);
+    });
+  });
+
+  it("обрабатывает ошибочный OAuth-возврат", async () => {
+    const message = "Райффайзенбанк отклонил подключение";
+    window.history.replaceState(
+      {},
+      "",
+      `/settings/integrations/tbank?bank=raiffeisen&status=error&message=${encodeURIComponent(message)}`,
+    );
+    installFetchMock();
+    render(<ApiBankIntegration />);
+
+    await waitFor(() => {
+      expect(mocks.toastError).toHaveBeenCalledWith(message);
+    });
+    expect(mocks.routerReplace).toHaveBeenCalledWith(
+      "/settings/integrations/tbank",
+      { scroll: false },
+    );
   });
 });

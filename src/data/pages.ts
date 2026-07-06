@@ -16,6 +16,7 @@ export enum PagesPaths {
   "dds" = "cash-flow",
   "opiu" = "profit-and-loss",
   "abc" = "abc",
+  "xyz" = "xyz",
   "order-report" = "order-report",
   "comparison" = "comparison",
   "data-input" = "data-input",
@@ -117,6 +118,10 @@ export const PAGES_REPORTS = [
   {
     name: "АВС",
     path: PagesPaths["abc"],
+  },
+  {
+    name: "XYZ-анализ",
+    path: PagesPaths["xyz"],
   },
   {
     name: "Мониторинг данных",

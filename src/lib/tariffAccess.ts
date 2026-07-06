@@ -8,6 +8,7 @@ const TARIFF_ALIASES: Record<TariffCode, string[]> = {
 
 export const MARKETPLACE_ONLY_PATHS = [
   "/reports/abc",
+  "/reports/xyz",
   "/reports/data-monitoring",
   "/settings/api-keys",
   "/settings/report-settings",

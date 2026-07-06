@@ -22,7 +22,7 @@ export default function TBankIntegrationPage() {
           <>
             <ReportPill
               icon={<Landmark className="h-4 w-4" />}
-              label="8 подключений"
+              label="9 подключений"
             />
             <ReportPill
               icon={<ShieldCheck className="h-4 w-4" />}

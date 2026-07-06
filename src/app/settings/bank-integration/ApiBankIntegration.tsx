@@ -112,6 +112,28 @@ const BANKS: BankConfig[] = [
       "bg-[radial-gradient(circle_at_top_left,rgba(7,45,160,0.18),transparent_56%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.92))]",
   },
   {
+    id: "raiffeisen",
+    oauthProvider: "raiffeisen",
+    name: "Райффайзенбанк",
+    description:
+      "Подключите Райффайзенбанк по OAuth 2.0, чтобы управлять банковским доступом в FinTandem.",
+    badgeClassName: "border-yellow-300 bg-yellow-50 text-slate-800",
+    logoSurfaceClassName: "border-yellow-300 bg-yellow-50",
+    logoSrc: "",
+    logoAlt: "Райффайзенбанк",
+    logoWidth: 200,
+    logoHeight: 60,
+    logoFallbackText: "Райффайзенбанк",
+    logoFallbackClassName:
+      "bg-[#fff200] text-base text-slate-950 shadow-[inset_0_0_0_1px_rgba(15,23,42,0.12)]",
+    glowClassName:
+      "bg-[radial-gradient(circle_at_top_left,rgba(255,242,0,0.3),transparent_56%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.92))]",
+    reconnectButtonLabel: "Переподключить",
+    connectedToast: "Райффайзенбанк успешно подключён",
+    disconnectDescription:
+      "Доступ FinTandem к Райффайзенбанку будет отозван. Подключить банк снова можно в любой момент.",
+  },
+  {
     id: "wb-bank",
     oauthProvider: "wb-bank",
     name: "WB Банк",
@@ -226,6 +248,7 @@ const dateTimeFormatter = new Intl.DateTimeFormat("ru-RU", {
 const createBankRecord = <T,>(value: T): Record<SupportedBankProvider, T> => ({
   tbank: value,
   modulbank: value,
+  raiffeisen: value,
   "wb-bank": value,
   sber: value,
   alfa: value,
@@ -246,6 +269,7 @@ function isSupportedBankProvider(
   return (
     provider === "tbank" ||
     provider === "modulbank" ||
+    provider === "raiffeisen" ||
     provider === "wb-bank" ||
     provider === "sber" ||
     provider === "alfa" ||
@@ -526,6 +550,16 @@ function BankIntegrationCard({
           </div>
         ) : null}
 
+        {isExpired && !error ? (
+          <div className="flex gap-3 rounded-[16px] border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm leading-5 text-amber-800">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              Токен доступа истёк. Переподключите банк, чтобы восстановить
+              доступ.
+            </span>
+          </div>
+        ) : null}
+
         <div className="grid gap-2.5">
           <BankDetailRow
             icon={
@@ -552,18 +586,31 @@ function BankIntegrationCard({
             value={refreshValue}
             loading={isLoading}
           />
-          <BankDetailRow
-            icon={<Clock3 className="h-4 w-4" />}
-            label={isConnected ? "Действует до" : "Обновление"}
-            value={
-              isConnected
-                ? formatDateTime(status?.expiresAt)
-                : canConnect
-                  ? formatDateTime(status?.updatedAt)
-                  : "После релиза"
-            }
-            loading={isLoading}
-          />
+          {isConnected ? (
+            <BankDetailRow
+              icon={<Clock3 className="h-4 w-4" />}
+              label="Подключён"
+              value={formatDateTime(status?.connectedAt)}
+              loading={isLoading}
+            />
+          ) : (
+            <BankDetailRow
+              icon={<Clock3 className="h-4 w-4" />}
+              label="Обновление"
+              value={
+                canConnect ? formatDateTime(status?.updatedAt) : "После релиза"
+              }
+              loading={isLoading}
+            />
+          )}
+          {isConnected && status?.expiresAt ? (
+            <BankDetailRow
+              icon={<Clock3 className="h-4 w-4" />}
+              label="Действует до"
+              value={formatDateTime(status.expiresAt)}
+              loading={isLoading}
+            />
+          ) : null}
         </div>
 
         <div className="mt-auto grid gap-2.5">

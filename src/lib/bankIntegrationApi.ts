@@ -1,6 +1,7 @@
 export const BANK_OAUTH_PROVIDERS = [
   "tbank",
   "modulbank",
+  "raiffeisen",
   "wb-bank",
   "sber",
   "alfa",

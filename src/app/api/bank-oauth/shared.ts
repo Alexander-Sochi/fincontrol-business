@@ -15,6 +15,10 @@ const BANK_OAUTH_CONFIG: Record<
 > = {
   tbank: { label: "Т-Банк", segment: "TBankOAuth" },
   modulbank: { label: "Модульбанк", segment: "ModulBankOAuth" },
+  raiffeisen: {
+    label: "Райффайзенбанк",
+    segment: "RaiffeisenBankOAuth",
+  },
   "wb-bank": { label: "WB Банк", segment: "WbBankOAuth" },
   sber: { label: "СберБизнес", segment: "SberOAuth" },
   alfa: { label: "Альфа-Банк", segment: "AlfaOAuth" },
