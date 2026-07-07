@@ -4,18 +4,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { format, subMonths } from "date-fns";
 import {
+  Activity,
   AlertTriangle,
   ArrowUpDown,
   BarChart3,
   CalendarRange,
   ChevronDown,
   ChevronRight,
+  CircleHelp,
   PackageSearch,
   RefreshCw,
   Search,
   ShieldCheck,
   ShieldMinus,
   ShieldX,
+  SlidersHorizontal,
 } from "lucide-react";
 import {
   type ColumnDef,
@@ -28,6 +31,7 @@ import {
 } from "@tanstack/react-table";
 
 import EmptyState from "@/components/EmptyState/EmptyState";
+import DatePicker from "@/components/DatePicker/DatePicker";
 import Loader from "@/components/LoaderForTables/Loader";
 import {
   ReportHero,
@@ -55,6 +59,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { formatApiDate, formatDisplayDate, parseApiDate } from "@/lib/date";
 import {
   fetchXyzReport,
   filterXyzRows,
@@ -70,10 +75,10 @@ import type {
   XyzRow,
 } from "@/types/xyz";
 
-const INTERVAL_LABELS: Record<XyzInterval, string> = {
-  Day: "День",
-  Week: "Неделя",
-  Month: "Месяц",
+const COMPARISON_LABELS: Record<XyzInterval, string> = {
+  Day: "по дням",
+  Week: "по неделям",
+  Month: "по месяцам",
 };
 const CATEGORY_ORDER: Record<XyzCategory, number> = { X: 0, Y: 1, Z: 2 };
 const INTEGER = new Intl.NumberFormat("ru-RU");
@@ -122,14 +127,14 @@ function XyzTable({ rows }: { rows: XyzRow[] }) {
       {
         id: "category",
         accessorKey: "category",
-        header: "Категория",
+        header: "Группа",
         sortingFn: (a, b) => CATEGORY_ORDER[a.original.category] - CATEGORY_ORDER[b.original.category],
         cell: ({ row }) => (
           <div className="flex items-center gap-2">
             <button
               type="button"
               className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-              aria-label={expanded.has(rowId(row.original)) ? "Скрыть интервалы" : "Показать интервалы"}
+              aria-label={expanded.has(rowId(row.original)) ? "Скрыть продажи по периодам" : "Показать продажи по периодам"}
               aria-expanded={expanded.has(rowId(row.original))}
               onClick={() => {
                 const id = rowId(row.original);
@@ -147,18 +152,18 @@ function XyzTable({ rows }: { rows: XyzRow[] }) {
           </div>
         ),
       },
-      { accessorFn: (row) => row.key.subjectName, id: "name", header: "Название" },
+      { accessorFn: (row) => row.key.subjectName, id: "name", header: "Товар" },
       { accessorFn: (row) => row.key.saName, id: "article", header: "Артикул" },
       { accessorFn: (row) => row.key.tsName, id: "size", header: "Размер" },
       { accessorFn: (row) => row.key.barcode, id: "barcode", header: "Штрихкод" },
-      { accessorKey: "totalSales", header: "Продажи", cell: ({ getValue }) => INTEGER.format(getValue<number>()) },
-      { accessorKey: "totalReturns", header: "Возвраты", cell: ({ getValue }) => INTEGER.format(getValue<number>()) },
+      { accessorKey: "totalSales", header: "Продано", cell: ({ getValue }) => INTEGER.format(getValue<number>()) },
+      { accessorKey: "totalReturns", header: "Возвращено", cell: ({ getValue }) => INTEGER.format(getValue<number>()) },
       { accessorKey: "averageSales", header: "Средние продажи", cell: ({ getValue }) => DECIMAL.format(getValue<number>()) },
-      { accessorKey: "standardDeviation", header: "Стандартное отклонение", cell: ({ getValue }) => DECIMAL.format(getValue<number>()) },
+      { accessorKey: "standardDeviation", header: "Разброс продаж", cell: ({ getValue }) => DECIMAL.format(getValue<number>()) },
       {
         accessorKey: "coefficientOfVariation",
         id: "coefficientOfVariation",
-        header: "Коэффициент вариации",
+        header: "Изменчивость, %",
         sortingFn: (a, b) => (a.original.coefficientOfVariation ?? Number.POSITIVE_INFINITY) - (b.original.coefficientOfVariation ?? Number.POSITIVE_INFINITY),
         cell: ({ row }) => formatXyzCv(row.original.coefficientOfVariation),
       },
@@ -221,7 +226,7 @@ function FragmentRow({ row, isExpanded }: { row: Row<XyzRow>; isExpanded: boolea
             <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
               <table className="w-full min-w-[520px] text-sm">
                 <thead className="bg-slate-100 text-left text-xs uppercase text-slate-500">
-                  <tr><th className="px-4 py-3">Начало</th><th className="px-4 py-3">Конец</th><th className="px-4 py-3">Продажи</th><th className="px-4 py-3">Возвраты</th></tr>
+                  <tr><th className="px-4 py-3">Период с</th><th className="px-4 py-3">Период по</th><th className="px-4 py-3">Продано</th><th className="px-4 py-3">Возвращено</th></tr>
                 </thead>
                 <tbody>
                   {row.original.buckets.length ? row.original.buckets.map((bucket, index) => (
@@ -231,7 +236,7 @@ function FragmentRow({ row, isExpanded }: { row: Row<XyzRow>; isExpanded: boolea
                       <td className="px-4 py-3">{INTEGER.format(bucket.sales)}</td>
                       <td className="px-4 py-3">{INTEGER.format(bucket.returns)}</td>
                     </tr>
-                  )) : <tr><td colSpan={4} className="px-4 py-5 text-center text-slate-500">Нет данных по интервалам</td></tr>}
+                  )) : <tr><td colSpan={4} className="px-4 py-5 text-center text-slate-500">Для этого товара пока нет подробных данных</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -293,7 +298,7 @@ export default function XyzReport() {
       setState("success");
     } catch (loadError) {
       if (controller.signal.aborted) return;
-      setError(loadError instanceof Error ? loadError.message : "Не удалось сформировать XYZ-отчёт.");
+      setError(loadError instanceof Error ? loadError.message : "Не удалось получить данные о продажах.");
       setState("error");
     }
   }, []);
@@ -308,42 +313,68 @@ export default function XyzReport() {
   const update = <K extends keyof Filters>(key: K, value: Filters[K]) =>
     setFilters((current) => ({ ...current, [key]: value }));
 
+  const visiblePeriod = `${
+    parseApiDate(filters.dateFrom)
+      ? formatDisplayDate(parseApiDate(filters.dateFrom)!)
+      : filters.dateFrom
+  } — ${
+    parseApiDate(filters.dateTo)
+      ? formatDisplayDate(parseApiDate(filters.dateTo)!)
+      : filters.dateTo
+  }`;
+
   return (
     <div className="space-y-6" data-testid={`xyz-state-${state}`}>
       <ReportHero
-        eyebrow="XYZ-отчёт"
-        title="XYZ-анализ стабильности продаж"
-        description="Оцените предсказуемость спроса по товарам, сравните вариативность продаж и раскройте динамику по временным интервалам."
-        pills={<><ReportPill icon={<CalendarRange className="h-4 w-4" />} label={`${filters.dateFrom} — ${filters.dateTo}`} /><ReportPill icon={<BarChart3 className="h-4 w-4" />} label={`Интервал: ${INTERVAL_LABELS[filters.interval]}`} accent="blue" /></>}
+        eyebrow="Управление ассортиментом · XYZ"
+        title="Какие товары продаются стабильно"
+        description="Отчёт разделит товары по устойчивости спроса. Вы увидите, что можно закупать увереннее, а где запас лучше планировать осторожно."
+        pills={<><ReportPill icon={<CalendarRange className="h-4 w-4" />} label={`Период: ${visiblePeriod}`} /><ReportPill icon={<BarChart3 className="h-4 w-4" />} label={`Сравнение ${COMPARISON_LABELS[filters.interval]}`} accent="blue" /></>}
       />
 
       <ReportMetricsGrid>
-        <ReportMetricCard label="Категория X" value={INTEGER.format(totals.X)} description="Стабильный спрос" icon={<ShieldCheck className="h-5 w-5" />} tone="emerald" />
-        <ReportMetricCard label="Категория Y" value={INTEGER.format(totals.Y)} description="Умеренная вариативность" icon={<ShieldMinus className="h-5 w-5" />} tone="amber" />
-        <ReportMetricCard label="Категория Z" value={INTEGER.format(totals.Z)} description="Нерегулярный спрос" icon={<ShieldX className="h-5 w-5" />} tone="rose" />
-        <ReportMetricCard label="Всего товаров" value={INTEGER.format(totalProducts)} description="В сформированном отчёте" icon={<PackageSearch className="h-5 w-5" />} tone="blue" />
+        <ReportMetricCard label="Стабильные товары · X" value={INTEGER.format(totals.X)} description="Спрос легко планировать" icon={<ShieldCheck className="h-5 w-5" />} tone="emerald" />
+        <ReportMetricCard label="Спрос меняется · Y" value={INTEGER.format(totals.Y)} description="Запас требует внимания" icon={<ShieldMinus className="h-5 w-5" />} tone="amber" />
+        <ReportMetricCard label="Нерегулярные продажи · Z" value={INTEGER.format(totals.Z)} description="Лучше избегать излишков" icon={<ShieldX className="h-5 w-5" />} tone="rose" />
+        <ReportMetricCard label="Товаров в отчёте" value={INTEGER.format(totalProducts)} description="Весь выбранный ассортимент" icon={<PackageSearch className="h-5 w-5" />} tone="blue" />
       </ReportMetricsGrid>
 
-      <Card className="rounded-[28px] border-slate-200 bg-white/90 p-4 shadow-[0_24px_70px_-40px_rgba(15,23,42,0.35)] sm:p-5">
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[1fr_1fr_0.8fr_0.8fr_1.6fr_auto] xl:items-end">
-          <div className="space-y-2"><Label htmlFor="xyz-date-from">Дата начала</Label><Input id="xyz-date-from" aria-label="Дата начала" type="date" value={filters.dateFrom} onChange={(event) => update("dateFrom", event.target.value)} /></div>
-          <div className="space-y-2"><Label htmlFor="xyz-date-to">Дата окончания</Label><Input id="xyz-date-to" aria-label="Дата окончания" type="date" value={filters.dateTo} onChange={(event) => update("dateTo", event.target.value)} /></div>
-          <div className="space-y-2"><Label>Интервал</Label><Select value={filters.interval} onValueChange={(value: XyzInterval) => update("interval", value)}><SelectTrigger aria-label="Интервал"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Day">День</SelectItem><SelectItem value="Week">Неделя</SelectItem><SelectItem value="Month">Месяц</SelectItem></SelectContent></Select></div>
-          <div className="space-y-2"><Label>Категория</Label><Select value={filters.category} onValueChange={(value: XyzCategoryFilter) => update("category", value)}><SelectTrigger aria-label="Категория"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="All">Все</SelectItem><SelectItem value="X">X</SelectItem><SelectItem value="Y">Y</SelectItem><SelectItem value="Z">Z</SelectItem></SelectContent></Select></div>
-          <div className="space-y-2"><Label htmlFor="xyz-search">Поиск</Label><div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" /><Input id="xyz-search" aria-label="Поиск" className="pl-9" placeholder="Штрихкод, артикул или название" value={filters.search} onChange={(event) => update("search", event.target.value)} /></div></div>
-          <Button className="h-10 rounded-xl bg-slate-900 px-5 text-white hover:bg-slate-800" disabled={state === "loading"} onClick={() => void load({ dateFrom: filters.dateFrom, dateTo: filters.dateTo, interval: filters.interval })}>
-            {state === "loading" ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <BarChart3 className="mr-2 h-4 w-4" />}Сформировать
-          </Button>
+      <Card className="overflow-hidden rounded-[28px] border-slate-200/80 bg-white/90 shadow-[0_24px_70px_-40px_rgba(15,23,42,0.35)]">
+        <div className="border-b border-slate-200/70 bg-[linear-gradient(135deg,rgba(239,246,255,0.9),rgba(248,250,252,0.9))] px-4 py-4 sm:px-6">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-blue-100 text-blue-700"><SlidersHorizontal className="h-5 w-5" /></div>
+            <div><h2 className="text-base font-semibold text-slate-900 sm:text-lg">Настройте отчёт</h2><p className="mt-1 text-sm text-slate-500">Выберите период и как подробно сравнивать продажи. Результат появится после нажатия кнопки.</p></div>
+          </div>
         </div>
-        {validationError ? <p role="alert" className="mt-3 text-sm font-medium text-rose-600">{validationError}</p> : null}
+        <div className="p-4 sm:p-6">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1fr_1.6fr_auto] xl:items-end">
+            <div className="space-y-2"><Label htmlFor="xyz-date-from">Начало периода</Label><DatePicker id="xyz-date-from" aria-label="Начало периода" field={{ value: parseApiDate(filters.dateFrom), onChange: (date) => update("dateFrom", date ? formatApiDate(date) : "") }} buttonClassName="w-full sm:w-full" /></div>
+            <div className="space-y-2"><Label htmlFor="xyz-date-to">Конец периода</Label><DatePicker id="xyz-date-to" aria-label="Конец периода" field={{ value: parseApiDate(filters.dateTo), onChange: (date) => update("dateTo", date ? formatApiDate(date) : "") }} buttonClassName="w-full sm:w-full" /></div>
+            <div className="space-y-2"><Label>Сравнивать продажи</Label><Select value={filters.interval} onValueChange={(value: XyzInterval) => update("interval", value)}><SelectTrigger aria-label="Сравнивать продажи"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Day">По дням</SelectItem><SelectItem value="Week">По неделям</SelectItem><SelectItem value="Month">По месяцам</SelectItem></SelectContent></Select></div>
+            <div className="space-y-2"><Label>Показать товары</Label><Select value={filters.category} onValueChange={(value: XyzCategoryFilter) => update("category", value)}><SelectTrigger aria-label="Показать товары"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="All">Все товары</SelectItem><SelectItem value="X">Стабильные · X</SelectItem><SelectItem value="Y">Спрос меняется · Y</SelectItem><SelectItem value="Z">Нерегулярные · Z</SelectItem></SelectContent></Select></div>
+            <div className="space-y-2"><Label htmlFor="xyz-search">Найти товар</Label><div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" /><Input id="xyz-search" aria-label="Найти товар" className="pl-9" placeholder="Название, артикул или штрихкод" value={filters.search} onChange={(event) => update("search", event.target.value)} /></div></div>
+            <Button className="h-10 rounded-xl bg-[linear-gradient(135deg,#0f172a_0%,#1e3a8a_100%)] px-5 text-white shadow-[0_16px_32px_-20px_rgba(30,58,138,0.8)] hover:opacity-95" disabled={state === "loading"} onClick={() => void load({ dateFrom: filters.dateFrom, dateTo: filters.dateTo, interval: filters.interval })}>
+              {state === "loading" ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <BarChart3 className="mr-2 h-4 w-4" />}Показать результат
+            </Button>
+          </div>
+          {validationError ? <p role="alert" className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">{validationError}</p> : null}
+        </div>
       </Card>
 
-      <Card className="overflow-hidden rounded-[28px] border-slate-200 bg-white/90 p-3 shadow-[0_24px_70px_-40px_rgba(15,23,42,0.3)] sm:p-4">
-        {state === "idle" ? <EmptyState title="Отчёт ещё не сформирован" description="Настройте период и нажмите «Сформировать». Запрос отправится только после нажатия кнопки." icon={<BarChart3 className="h-5 w-5" />} /> : null}
-        {state === "loading" ? <div className="flex min-h-[320px] items-center justify-center"><Loader variant="report" label="Формируем XYZ-отчёт" badge="XYZ-анализ" title="Рассчитываем стабильность продаж" description="Собираем продажи по интервалам и вычисляем коэффициент вариации." pipeline="XYZ-анализ" steps={["Продажи", "Отклонение", "Категории"]} /></div> : null}
-        {state === "error" ? <div className="flex min-h-[280px] flex-col items-center justify-center rounded-2xl border border-rose-200 bg-rose-50/60 p-6 text-center"><AlertTriangle className="h-9 w-9 text-rose-600" /><h2 className="mt-3 text-lg font-semibold text-slate-900">Не удалось сформировать отчёт</h2><p role="alert" className="mt-2 max-w-2xl whitespace-pre-wrap break-words text-sm text-slate-700">{error}</p><Button variant="outline" className="mt-5 rounded-xl border-rose-200 bg-white" onClick={() => lastRequest.current && void load(lastRequest.current)}><RefreshCw className="mr-2 h-4 w-4" />Повторить загрузку</Button></div> : null}
-        {state === "success" && !visibleRows.length ? <EmptyState title="За выбранный период нет данных" description="Попробуйте изменить период, категорию или поисковый запрос и сформировать отчёт снова." /> : null}
-        {state === "success" && visibleRows.length ? <XyzTable rows={visibleRows} /> : null}
+      <Card className="overflow-hidden rounded-[28px] border-slate-200 bg-white/90 shadow-[0_24px_70px_-40px_rgba(15,23,42,0.3)]">
+        <div className="border-b border-slate-200/70 px-4 py-4 sm:px-6 sm:py-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div><div className="flex items-center gap-2 text-blue-700"><Activity className="h-4 w-4" /><span className="text-xs font-semibold uppercase tracking-[0.14em]">Результат</span></div><h2 className="mt-2 text-lg font-semibold text-slate-900 sm:text-xl">Товары и стабильность спроса</h2><p className="mt-1 text-sm text-slate-500">Нажмите на стрелку у товара, чтобы посмотреть продажи по отдельным периодам.</p></div>
+            {state === "success" ? <span className="inline-flex w-fit rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-600">Найдено товаров: {INTEGER.format(visibleRows.length)}</span> : null}
+          </div>
+        </div>
+        <div className="p-3 sm:p-4">
+          {state === "idle" ? <EmptyState title="Всё готово к анализу" description="Выберите период выше и нажмите «Показать результат». Мы разделим товары по стабильности спроса." icon={<CircleHelp className="h-5 w-5" />} /> : null}
+          {state === "loading" ? <div className="flex min-h-[320px] items-center justify-center"><Loader variant="report" label="Сравниваем продажи товаров" badge="Подготавливаем результат" title="Анализируем спрос за выбранный период" description="Смотрим, насколько ровно продавался каждый товар, и распределяем ассортимент по трём понятным группам." pipeline="Оценка спроса" steps={["Продажи", "Стабильность", "Результат"]} /></div> : null}
+          {state === "error" ? <div className="flex min-h-[280px] flex-col items-center justify-center rounded-2xl border border-rose-200 bg-rose-50/60 p-6 text-center"><AlertTriangle className="h-9 w-9 text-rose-600" /><h2 className="mt-3 text-lg font-semibold text-slate-900">Не удалось получить данные</h2><p role="alert" className="mt-2 max-w-2xl whitespace-pre-wrap break-words text-sm text-slate-700">{error}</p><Button variant="outline" className="mt-5 rounded-xl border-rose-200 bg-white" onClick={() => lastRequest.current && void load(lastRequest.current)}><RefreshCw className="mr-2 h-4 w-4" />Попробовать снова</Button></div> : null}
+          {state === "success" && !visibleRows.length ? <EmptyState title="Товары не найдены" description="Измените период, группу или поисковый запрос — возможно, нужные товары появятся в результате." /> : null}
+          {state === "success" && visibleRows.length ? <XyzTable rows={visibleRows} /> : null}
+        </div>
       </Card>
     </div>
   );

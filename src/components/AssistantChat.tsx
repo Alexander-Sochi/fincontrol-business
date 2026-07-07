@@ -19,6 +19,7 @@ import {
 import { toast } from "sonner";
 
 import ChatMessage from "@/components/AI/ChatMessage";
+import DatePicker from "@/components/DatePicker/DatePicker";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -43,6 +44,7 @@ import type {
   CashFlowViewMode,
   ProfitAndLossReportMethod,
 } from "@/lib/ai/types";
+import { formatApiDate, parseApiDate } from "@/lib/date";
 
 type ClientChatMessage = AssistantMessage & {
   id: string;
@@ -677,32 +679,32 @@ export default function AssistantChat() {
               Период анализа
             </div>
             <div className="grid gap-2 sm:grid-cols-2 min-[1024px]:grid-cols-1">
-              <label className="relative block">
-                <span className="absolute left-3 top-2 z-10 text-[10px] font-medium text-slate-400">
+              <label className="block space-y-1.5">
+                <span className="text-[10px] font-medium text-slate-400">
                   С даты
                 </span>
-                <Input
-                  type="date"
-                  value={context.dateFrom}
+                <DatePicker
                   aria-label="Дата начала периода"
-                  className="h-[52px] rounded-2xl border-slate-200 bg-white px-3 pb-1 pt-5 text-xs shadow-sm"
-                  onChange={(event) =>
-                    handleDateChange("dateFrom", event.target.value)
-                  }
+                  field={{
+                    value: parseApiDate(context.dateFrom),
+                    onChange: (date) =>
+                      handleDateChange("dateFrom", date ? formatApiDate(date) : ""),
+                  }}
+                  buttonClassName="h-11 w-full rounded-2xl text-xs sm:w-full"
                 />
               </label>
-              <label className="relative block">
-                <span className="absolute left-3 top-2 z-10 text-[10px] font-medium text-slate-400">
+              <label className="block space-y-1.5">
+                <span className="text-[10px] font-medium text-slate-400">
                   По дату
                 </span>
-                <Input
-                  type="date"
-                  value={context.dateTo}
+                <DatePicker
                   aria-label="Дата окончания периода"
-                  className="h-[52px] rounded-2xl border-slate-200 bg-white px-3 pb-1 pt-5 text-xs shadow-sm"
-                  onChange={(event) =>
-                    handleDateChange("dateTo", event.target.value)
-                  }
+                  field={{
+                    value: parseApiDate(context.dateTo),
+                    onChange: (date) =>
+                      handleDateChange("dateTo", date ? formatApiDate(date) : ""),
+                  }}
+                  buttonClassName="h-11 w-full rounded-2xl text-xs sm:w-full"
                 />
               </label>
             </div>

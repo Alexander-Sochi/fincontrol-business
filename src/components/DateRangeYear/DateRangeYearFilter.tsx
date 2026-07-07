@@ -155,13 +155,13 @@ export default function DateRangeYearFilter({
             />
 
             <div className="flex flex-wrap gap-2 xl:justify-end">
-              <Button type="submit" className="h-[38px] rounded-xl px-4 text-[12px]">
+              <Button type="submit" className="h-10 rounded-xl px-4 text-[12px]">
                 Применить
               </Button>
               <Button
                 type="button"
                 variant="outline"
-                className="h-[38px] rounded-xl px-4 text-[12px]"
+                className="h-10 rounded-xl px-4 text-[12px]"
                 onClick={handleClear}
               >
                 Сбросить

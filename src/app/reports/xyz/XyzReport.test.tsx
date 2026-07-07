@@ -43,8 +43,8 @@ describe("XYZ report states", () => {
     render(<XyzReport />);
 
     expect(mocks.fetchXyzReport).not.toHaveBeenCalled();
-    expect(screen.getByText("Отчёт ещё не сформирован")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Сформировать/i }));
+    expect(screen.getByText("Всё готово к анализу")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Показать результат/i }));
     expect(await screen.findByTestId("xyz-state-loading")).toBeInTheDocument();
 
     resolveRequest(emptyReport);
@@ -54,9 +54,9 @@ describe("XYZ report states", () => {
   it("показывает пустой результат", async () => {
     mocks.fetchXyzReport.mockResolvedValue(emptyReport);
     render(<XyzReport />);
-    fireEvent.click(screen.getByRole("button", { name: /Сформировать/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Показать результат/i }));
 
-    expect(await screen.findByText("За выбранный период нет данных")).toBeInTheDocument();
+    expect(await screen.findByText("Товары не найдены")).toBeInTheDocument();
   });
 
   it("показывает полный текст ошибки и позволяет повторить загрузку", async () => {
@@ -64,11 +64,11 @@ describe("XYZ report states", () => {
       .mockRejectedValueOnce(new Error("Доступ запрещён: недостаточно прав для XYZ"))
       .mockResolvedValueOnce(emptyReport);
     render(<XyzReport />);
-    fireEvent.click(screen.getByRole("button", { name: /Сформировать/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Показать результат/i }));
 
     expect(await screen.findByText("Доступ запрещён: недостаточно прав для XYZ")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Повторить загрузку/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Попробовать снова/i }));
     await waitFor(() => expect(mocks.fetchXyzReport).toHaveBeenCalledTimes(2));
-    expect(await screen.findByText("За выбранный период нет данных")).toBeInTheDocument();
+    expect(await screen.findByText("Товары не найдены")).toBeInTheDocument();
   });
 });

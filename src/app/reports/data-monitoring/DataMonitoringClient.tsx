@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { format, isAfter, isBefore, isValid } from "date-fns";
-import { ru } from "date-fns/locale";
 import {
   AlertCircle,
   ArrowDownToLine,
@@ -23,14 +22,9 @@ import {
   ReportMetricsGrid,
   ReportPill,
 } from "@/components/Reports/FintechReportChrome";
+import DatePicker from "@/components/DatePicker/DatePicker";
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
 import { Card } from "@/components/ui/card";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -104,37 +98,20 @@ function DateField({
   disabled?: { before: Date; after: Date };
 }) {
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          className="h-12 w-full justify-start rounded-2xl border-slate-200 bg-white/95 px-4 text-left text-slate-900 shadow-sm hover:bg-slate-50"
-        >
-          <CalendarRange className="mr-3 h-4 w-4 text-blue-600" />
-          <div className="flex flex-col items-start">
-            <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-slate-400">
-              {label}
-            </span>
-            <span className="text-sm font-semibold">
-              {value ? format(value, "dd.MM.yyyy", { locale: ru }) : "Выберите"}
-            </span>
-          </div>
-        </Button>
-      </PopoverTrigger>
-
-      <PopoverContent
-        align="start"
-        className="w-auto rounded-[24px] border-slate-200 bg-white/95 p-0 shadow-[0_28px_60px_-36px_rgba(15,23,42,0.35)]"
-      >
-        <Calendar
-          mode="single"
-          selected={value}
-          onSelect={onSelect}
-          locale={ru}
-          disabled={disabled}
-        />
-      </PopoverContent>
-    </Popover>
+    <div className="space-y-1.5">
+      <label className="text-[11px] font-medium uppercase tracking-[0.14em] text-slate-400">
+        {label}
+      </label>
+      <DatePicker
+        aria-label={label}
+        field={{
+          value,
+          onChange: (date) => onSelect(date ?? undefined),
+        }}
+        disabled={disabled}
+        buttonClassName="h-12 w-full rounded-2xl bg-white/95 px-4 text-sm font-semibold sm:w-full"
+      />
+    </div>
   );
 }
 

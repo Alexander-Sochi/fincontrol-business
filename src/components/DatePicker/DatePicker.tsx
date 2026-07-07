@@ -1,9 +1,8 @@
 "use client";
 
-import * as React from "react";
-import { format } from "date-fns";
-import { ru } from "date-fns/locale";
+import { useState } from "react";
 import { Calendar as CalendarIcon } from "lucide-react";
+import type { Matcher } from "react-day-picker";
 
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -13,35 +12,49 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { formatDisplayDate } from "@/lib/date";
 
-interface DatePickerProps {
+export interface DatePickerProps {
   field: {
-    value: Date | null;
+    value: Date | null | undefined;
     onChange: (date: Date | null) => void;
   };
   buttonClassName?: string;
   popoverClassName?: string;
+  placeholder?: string;
+  disabled?: boolean | Matcher | Matcher[];
+  id?: string;
+  "aria-label"?: string;
 }
 
 export default function DatePicker({
   field,
   buttonClassName,
   popoverClassName,
+  placeholder = "Выберите дату",
+  disabled,
+  id,
+  "aria-label": ariaLabel,
 }: DatePickerProps) {
+  const [open, setOpen] = useState(false);
+
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
           variant="outline"
+          id={id}
+          aria-label={ariaLabel}
+          disabled={disabled === true}
           className={cn(
-            "h-[34px] w-full justify-between rounded-xl px-3 text-left text-[12px] font-normal sm:w-[132px]",
+            "h-10 w-full justify-between rounded-xl border-slate-200 bg-white px-3 text-left text-sm font-normal text-slate-900 shadow-sm hover:border-blue-200 hover:bg-blue-50/60 focus-visible:ring-2 focus-visible:ring-blue-500 disabled:bg-slate-50 sm:w-[160px]",
             buttonClassName,
           )}
         >
           {field.value ? (
-            format(field.value, "dd.MM.yyyy", { locale: ru })
+            formatDisplayDate(field.value)
           ) : (
-            <span className="text-gray-400">Выберите дату</span>
+            <span className="text-slate-400">{placeholder}</span>
           )}
           <CalendarIcon className="h-4 w-4 shrink-0 opacity-60" />
         </Button>
@@ -50,15 +63,19 @@ export default function DatePicker({
       <PopoverContent
         align="start"
         className={cn(
-          "w-auto max-w-[calc(100vw-2rem)] rounded-[20px] p-0",
+          "w-auto max-w-[calc(100vw-1rem)] rounded-2xl border-slate-200 bg-white p-0 shadow-[0_24px_60px_-32px_rgba(15,23,42,0.38)]",
           popoverClassName,
         )}
       >
         <Calendar
           mode="single"
           selected={field.value ?? undefined}
-          onSelect={(date) => field.onChange(date ?? null)}
-          locale={ru}
+          defaultMonth={field.value ?? undefined}
+          onSelect={(date) => {
+            field.onChange(date ?? null);
+            if (date) setOpen(false);
+          }}
+          disabled={disabled === true ? undefined : disabled}
           initialFocus
         />
       </PopoverContent>

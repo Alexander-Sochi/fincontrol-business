@@ -50,7 +50,7 @@ export default function YearPicker({
     >
       <SelectTrigger
         className={cn(
-          "h-[38px] w-full rounded-xl border-slate-200 bg-white pl-3 text-left text-[12px] font-normal",
+          "h-10 w-full rounded-xl border-slate-200 bg-white pl-3 text-left text-[12px] font-normal shadow-sm focus:ring-2 focus:ring-blue-500",
           !field.value && "text-muted-foreground",
         )}
       >

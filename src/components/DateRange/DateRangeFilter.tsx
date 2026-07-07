@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 
-import DatePicker from "@/components/DatePicker/DatePicker";
-import { Form, FormField, FormItem, FormLabel } from "@/components/ui/form";
+import DateRangePicker from "@/components/DatePicker/DateRangePicker";
+import { Form, FormItem, FormLabel } from "@/components/ui/form";
 import { Button } from "@/components/ui/button";
 
 const dateRangeSchema = z
@@ -124,6 +124,10 @@ export default function DateRangeFilter({
 
   const hasError =
     !!form.formState.errors.dateFrom || !!form.formState.errors.dateTo;
+  const [dateFrom, dateTo] = useWatch({
+    control: form.control,
+    name: ["dateFrom", "dateTo"],
+  });
 
   const presetBtn = (key: string) =>
     `h-[34px] rounded-xl border px-3 text-[12px] transition ${
@@ -140,54 +144,33 @@ export default function DateRangeFilter({
           className="flex flex-col gap-2.5"
         >
           <div className="grid gap-2 sm:grid-cols-2 xl:flex xl:flex-wrap xl:items-end">
-            <FormField
-              control={form.control}
-              name="dateFrom"
-              render={({ field }) => (
-                <FormItem className="flex w-full flex-col">
-                  <FormLabel className="text-[11px] font-medium text-gray-500">
-                    С
-                  </FormLabel>
-                  <DatePicker
-                    buttonClassName="h-[36px] w-full rounded-xl px-3 text-[12px] min-[1450px]:w-[152px]"
-                    field={{
-                      ...field,
-                      onChange: (date) => {
-                        field.onChange(date);
-                        setActivePreset(null);
-                      },
-                    }}
-                  />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="dateTo"
-              render={({ field }) => (
-                <FormItem className="flex w-full flex-col">
-                  <FormLabel className="text-[11px] font-medium text-gray-500">
-                    По
-                  </FormLabel>
-                  <DatePicker
-                    buttonClassName="h-[36px] w-full rounded-xl px-3 text-[12px] min-[1450px]:w-[152px]"
-                    field={{
-                      ...field,
-                      onChange: (date) => {
-                        field.onChange(date);
-                        setActivePreset(null);
-                      },
-                    }}
-                  />
-                </FormItem>
-              )}
-            />
+            <FormItem className="flex w-full flex-col sm:col-span-2 xl:w-auto">
+              <FormLabel className="text-[11px] font-medium text-slate-500">
+                Период
+              </FormLabel>
+              <DateRangePicker
+                value={
+                  dateFrom
+                    ? { from: dateFrom, to: dateTo ?? undefined }
+                    : undefined
+                }
+                onChange={(range) => {
+                  form.setValue("dateFrom", range?.from ?? null, {
+                    shouldValidate: true,
+                  });
+                  form.setValue("dateTo", range?.to ?? null, {
+                    shouldValidate: true,
+                  });
+                  setActivePreset(null);
+                }}
+                buttonClassName="h-10 w-full rounded-xl px-3 text-[12px] xl:w-[270px]"
+              />
+            </FormItem>
 
             <Button
               type="submit"
-              className="h-[36px] w-full rounded-xl px-4 text-[12px] xl:w-auto"
-              disabled={hasError}
+              className="h-10 w-full rounded-xl px-4 text-[12px] xl:w-auto"
+              disabled={hasError || !dateFrom || !dateTo}
             >
               Применить
             </Button>
@@ -195,7 +178,7 @@ export default function DateRangeFilter({
             <Button
               type="button"
               variant="outline"
-              className="h-[36px] w-full rounded-xl px-4 text-[12px] xl:w-auto"
+              className="h-10 w-full rounded-xl px-4 text-[12px] xl:w-auto"
               onClick={handleClear}
             >
               Сбросить

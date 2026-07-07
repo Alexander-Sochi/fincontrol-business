@@ -187,12 +187,12 @@ export default function DateRangeFilter({
     : "flex w-full min-w-0 flex-col xl:min-w-[180px] xl:flex-1";
 
   const triggerClassName = compactControls
-    ? "h-[38px] w-full rounded-xl border-slate-200 bg-white text-[12px]"
-    : "h-[38px] w-full rounded-xl border-slate-200 bg-white text-[12px] xl:w-[210px] 2xl:w-[230px]";
+    ? "h-10 w-full rounded-xl border-slate-200 bg-white text-[12px] shadow-sm focus:ring-2 focus:ring-blue-500"
+    : "h-10 w-full rounded-xl border-slate-200 bg-white text-[12px] shadow-sm focus:ring-2 focus:ring-blue-500 xl:w-[210px] 2xl:w-[230px]";
 
   const submitButtonClassName = compactControls
-    ? "h-[38px] shrink-0 self-end rounded-xl px-4 text-[12px]"
-    : "h-[38px] w-full rounded-xl px-4 text-[12px] xl:w-auto";
+    ? "h-10 shrink-0 self-end rounded-xl px-4 text-[12px]"
+    : "h-10 w-full rounded-xl px-4 text-[12px] xl:w-auto";
 
   return (
     <div className="rounded-2xl p-2">

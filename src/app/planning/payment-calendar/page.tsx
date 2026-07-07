@@ -25,6 +25,18 @@ import {
 } from "@/lib/payment-calendar";
 import { fetchContractorsData } from "@/lib/contractors";
 import { fetchAccountsInformationData } from "@/lib/balances";
+import DatePicker from "@/components/DatePicker/DatePicker";
+import {
+  ReportHero,
+  ReportMetricCard,
+  ReportMetricsGrid,
+  ReportPill,
+} from "@/components/Reports/FintechReportChrome";
+import {
+  formatApiDate,
+  formatDisplayDate,
+  parseApiDate,
+} from "@/lib/date";
 
 const WEEK_DAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"] as const;
 
@@ -198,6 +210,33 @@ export default function PaymentCalendarPage() {
     };
   }, [currentMonthPayments]);
 
+  const calendarViewDays = useMemo(
+    () =>
+      calendar.map((day) => {
+        const dateISO = DateTime.fromJSDate(day.date).toISODate() ?? "";
+        const dayPayments = getPaymentsByDate(payments, day.date);
+        const income = dayPayments
+          .filter((payment) => payment.type === "Income")
+          .reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+        const expense = dayPayments
+          .filter((payment) => payment.type === "Expense")
+          .reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+
+        return {
+          ...day,
+          dateISO,
+          payments: dayPayments,
+          income,
+          expense,
+          isToday: DateTime.fromJSDate(day.date).hasSame(
+            DateTime.local(),
+            "day",
+          ),
+        };
+      }),
+    [calendar, payments],
+  );
+
   const monthLabel = useMemo(() => {
     const label = currentDate.toLocaleDateString("ru-RU", {
       month: "long",
@@ -332,6 +371,12 @@ export default function PaymentCalendarPage() {
   }
 
   async function handleDelete(id: string) {
+    const payment = payments.find((item) => item.id === id);
+    const confirmed = window.confirm(
+      `Удалить платёж${payment?.title ? ` «${payment.title}»` : ""}? Это действие нельзя отменить.`,
+    );
+    if (!confirmed) return;
+
     try {
       await deletePayments([id]);
       await loadPayments();
@@ -352,6 +397,19 @@ export default function PaymentCalendarPage() {
     setCurrentDate(new Date());
   }
 
+  function openCreateForVisibleMonth() {
+    const today = DateTime.local();
+    const visibleMonth = DateTime.fromJSDate(currentDate);
+    const date =
+      selectedDate && DateTime.fromISO(selectedDate).hasSame(visibleMonth, "month")
+        ? selectedDate
+        : today.hasSame(visibleMonth, "month")
+          ? today.toISODate()
+          : visibleMonth.startOf("month").toISODate();
+
+    if (date) openCreateOnDay(date);
+  }
+
   function getContractorName(value?: string) {
     if (!value) return "Не указан";
     return contractorMap[String(value)] || value;
@@ -363,276 +421,265 @@ export default function PaymentCalendarPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f7fb] text-slate-900">
-      <div className="mx-auto w-full max-w-[1640px] p-3 sm:p-4 min-[1366px]:p-5 min-[1920px]:max-w-[1740px] min-[1920px]:p-6">
-        {/* HERO / TOP SUMMARY */}
-        <section className="mb-6 overflow-hidden rounded-[30px] border border-slate-200/70 bg-white shadow-[0_20px_70px_-30px_rgba(15,23,42,0.35)]">
-          <div className="app-hero-surface relative overflow-hidden px-4 py-5 sm:px-6 sm:py-6 min-[1366px]:px-7 min-[1366px]:py-7">
-            <div className="relative flex flex-col gap-5 min-[1366px]:flex-row min-[1366px]:items-end min-[1366px]:justify-between">
-              <div className="max-w-2xl">
-                <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-slate-900/10 px-3 py-1.5 text-xs font-medium text-white/95 backdrop-blur">
-                  <CalendarIcon className="h-4 w-4" />
-                  Платёжный календарь
-                </div>
+    <div className="space-y-4 pb-8 text-slate-900 min-[1450px]:space-y-5">
+      <ReportHero
+        eyebrow="Планирование · Платёжный календарь"
+        title="Планируйте движение денег без кассовых разрывов"
+        description="Соберите будущие поступления и списания в одном календаре, чтобы заранее видеть нагрузку на денежный поток."
+        pills={
+          <>
+            <ReportPill
+              icon={<CalendarIcon className="h-4 w-4" />}
+              label={monthLabel}
+            />
+            <ReportPill
+              icon={<WalletIcon className="h-4 w-4" />}
+              label={`${monthStats.operations} операций`}
+              accent="blue"
+            />
+            <ReportPill
+              icon={<DotIcon className="h-4 w-4" />}
+              label={`${monthStats.activeDays} активных дней`}
+              accent="emerald"
+            />
+          </>
+        }
+      />
 
-                <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl min-[1366px]:text-[2.45rem]">
-                  Современное управление денежным потоком
-                </h1>
+      <ReportMetricsGrid>
+        <ReportMetricCard
+          label="Поступления"
+          value={formatCurrency(monthStats.income)}
+          description="Запланировано на выбранный месяц"
+          tone="emerald"
+          icon={<ArrowUpIcon className="h-5 w-5" />}
+        />
+        <ReportMetricCard
+          label="Списания"
+          value={formatCurrency(monthStats.expense)}
+          description="Предстоящая нагрузка на счета"
+          tone="rose"
+          icon={<ArrowDownIcon className="h-5 w-5" />}
+        />
+        <ReportMetricCard
+          label="Чистый денежный поток"
+          value={formatCurrency(monthStats.net)}
+          description={
+            monthStats.net >= 0
+              ? "Поступления покрывают списания"
+              : "Списания превышают поступления"
+          }
+          tone={monthStats.net >= 0 ? "blue" : "rose"}
+          icon={<WalletIcon className="h-5 w-5" />}
+        />
+        <ReportMetricCard
+          label="Плотность планирования"
+          value={`${monthStats.activeDays} из ${DateTime.fromJSDate(currentDate).daysInMonth ?? 0} дней`}
+          description={`${monthStats.operations} операций в календаре`}
+          tone="slate"
+          icon={<CalendarIcon className="h-5 w-5" />}
+        />
+      </ReportMetricsGrid>
 
-                <p className="mt-3 max-w-2xl text-sm leading-6 text-blue-100/90 md:text-base">
-                  Контролируйте плановые поступления и списания в едином
-                  календаре.
-                </p>
+      {loadError ? (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900 shadow-[0_18px_40px_-34px_rgba(180,83,9,0.35)]">
+          {loadError}
+        </div>
+      ) : null}
+
+      <section className="overflow-hidden rounded-[20px] border border-slate-200/80 bg-white shadow-[0_24px_70px_-38px_rgba(15,23,42,0.3)] min-[1450px]:rounded-[24px] min-[1920px]:rounded-[28px]">
+        <div className="border-b border-slate-200/80 bg-[linear-gradient(180deg,#ffffff,#f8fafc)] px-3.5 py-3.5 sm:px-5 sm:py-4 min-[1450px]:px-6 min-[1450px]:py-5">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-blue-600 xl:text-[11px]">
+                План движения денег
               </div>
+              <h2 className="mt-1 text-lg font-semibold capitalize text-slate-950 sm:text-xl min-[1450px]:text-2xl">
+                {monthLabel}
+              </h2>
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                  Поступления
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-rose-500" />
+                  Списания
+                </span>
+                <span>Нажмите на день, чтобы открыть операции</span>
+              </div>
+            </div>
 
-              <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+                <button
+                  type="button"
+                  aria-label="Предыдущий месяц"
+                  onClick={() => changeMonth(-1)}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 transition hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  <ChevronLeftIcon className="h-4 w-4" />
+                </button>
                 <button
                   type="button"
                   onClick={goToToday}
-                  className="inline-flex items-center gap-2 rounded-2xl border border-white/20 bg-slate-900/10 px-4 py-2.5 text-sm font-medium text-white backdrop-blur transition hover:bg-slate-900/15"
+                  className="h-9 border-x border-slate-100 px-3 text-xs font-semibold text-slate-700 transition hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
-                  <DotIcon className="h-4 w-4 text-emerald-300" />
                   Сегодня
                 </button>
-
-                <div className="inline-flex items-center gap-2 rounded-2xl border border-white/20 bg-slate-900/10 px-4 py-2.5 text-sm font-medium text-white backdrop-blur">
-                  <WalletIcon className="h-4 w-4 text-blue-200" />
-                  {monthLabel}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 p-3 sm:p-4 md:grid-cols-2 min-[1366px]:grid-cols-4 min-[1366px]:p-5">
-            <StatCard
-              label="Поступления месяца"
-              value={formatCurrency(monthStats.income)}
-              tone="emerald"
-              icon={<ArrowUpIcon className="h-5 w-5" />}
-            />
-
-            <StatCard
-              label="Списания месяца"
-              value={formatCurrency(monthStats.expense)}
-              tone="rose"
-              icon={<ArrowDownIcon className="h-5 w-5" />}
-            />
-
-            <StatCard
-              label="Чистый поток"
-              value={formatCurrency(monthStats.net)}
-              tone={monthStats.net >= 0 ? "blue" : "rose"}
-              icon={<WalletIcon className="h-5 w-5" />}
-            />
-
-            <StatCard
-              label="Операций / активных дней"
-              value={`${monthStats.operations} / ${monthStats.activeDays}`}
-              tone="slate"
-              icon={<CalendarIcon className="h-5 w-5" />}
-            />
-          </div>
-        </section>
-
-        {loadError ? (
-          <div className="mb-4 rounded-[20px] border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900 shadow-[0_18px_40px_-34px_rgba(180,83,9,0.35)]">
-            {loadError}
-          </div>
-        ) : null}
-
-        {/* CALENDAR */}
-        <section className="overflow-hidden rounded-[30px] border border-slate-200/70 bg-white shadow-[0_20px_70px_-30px_rgba(15,23,42,0.22)]">
-          <div className="border-b border-slate-200/80 px-4 py-4 md:px-6 md:py-5">
-            <div className="flex flex-col gap-4 min-[1366px]:flex-row min-[1366px]:items-center min-[1366px]:justify-between">
-              <div>
-                <div className="text-xs font-semibold uppercase tracking-[0.18em] text-blue-600">
-                  Финансовый календарь
-                </div>
-                <h2 className="mt-1 text-xl font-semibold text-slate-900 md:text-2xl">
-                  {monthLabel}
-                </h2>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => changeMonth(-1)}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
-                >
-                  <ChevronLeftIcon className="h-5 w-5" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={goToToday}
-                  className="inline-flex items-center rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
-                >
-                  Текущий месяц
-                </button>
-
-                <button
-                  type="button"
+                  aria-label="Следующий месяц"
                   onClick={() => changeMonth(1)}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 transition hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
-                  <ChevronRightIcon className="h-5 w-5" />
+                  <ChevronRightIcon className="h-4 w-4" />
                 </button>
               </div>
+
+              <button
+                type="button"
+                onClick={openCreateForVisibleMonth}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[linear-gradient(135deg,#0f172a,#1e3a8a)] px-4 text-xs font-semibold text-white shadow-[0_16px_30px_-20px_rgba(30,58,138,0.8)] transition hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+              >
+                <PlusIcon className="h-4 w-4" />
+                Запланировать платёж
+              </button>
             </div>
           </div>
+        </div>
 
-          <div className="overflow-x-auto p-3 sm:p-4 min-[1366px]:p-5">
-            <div className="min-w-[860px] min-[1200px]:min-w-[920px]">
-              <div className="mb-3 grid grid-cols-7 gap-2.5 min-[1366px]:gap-3">
-                {WEEK_DAYS.map((day) => (
-                  <div
-                    key={day}
-                    className="px-2 pb-1 text-center text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400"
+        <div className="p-2.5 sm:p-3 min-[1450px]:p-4">
+          <div className="md:hidden">
+            <div className="mb-1 grid grid-cols-7">
+              {WEEK_DAYS.map((day) => (
+                <div
+                  key={day}
+                  className="py-2 text-center text-[10px] font-semibold uppercase text-slate-400"
+                >
+                  {day}
+                </div>
+              ))}
+            </div>
+            <div className="grid grid-cols-7 gap-1">
+              {calendarViewDays.map((day, index) => {
+                const isSelected = selectedDate === day.dateISO;
+                return (
+                  <button
+                    key={`${day.dateISO}-mobile-${index}`}
+                    type="button"
+                    onClick={() => handleDayClick(day)}
+                    aria-label={`${formatDisplayDate(day.date)}, операций: ${day.payments.length}`}
+                    className={[
+                      "relative flex h-12 flex-col items-center justify-center rounded-xl text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
+                      day.currentMonth
+                        ? "text-slate-700 hover:bg-blue-50 hover:text-blue-700"
+                        : "text-slate-300",
+                      day.isToday ? "bg-blue-600 text-white hover:bg-blue-700 hover:text-white" : "",
+                      isSelected && !day.isToday ? "bg-blue-50 text-blue-700 ring-1 ring-blue-200" : "",
+                    ].join(" ")}
                   >
-                    {day}
-                  </div>
-                ))}
-              </div>
-
-              <div className="grid grid-cols-7 gap-2.5 min-[1366px]:gap-3">
-                {calendar.map((day, index) => {
-                  const dayISO =
-                    DateTime.fromJSDate(day.date).toISODate() ?? "";
-                  const dayPayments = getPaymentsByDate(payments, day.date);
-
-                  const dayIncome = dayPayments
-                    .filter((payment) => payment.type === "Income")
-                    .reduce(
-                      (sum, payment) => sum + Number(payment.amount || 0),
-                      0,
-                    );
-
-                  const dayExpense = dayPayments
-                    .filter((payment) => payment.type === "Expense")
-                    .reduce(
-                      (sum, payment) => sum + Number(payment.amount || 0),
-                      0,
-                    );
-
-                  const isToday = DateTime.fromJSDate(day.date).hasSame(
-                    DateTime.local(),
-                    "day",
-                  );
-
-                  const isSelected = selectedDate === dayISO;
-                  const visiblePayments = dayPayments.slice(0, 3);
-                  const hiddenCount =
-                    dayPayments.length - visiblePayments.length;
-
-                  return (
-                    <div
-                      key={`${dayISO}-${index}`}
-                      onClick={() => handleDayClick(day)}
-                      className={[
-                        "group relative min-h-[148px] cursor-pointer overflow-hidden rounded-[22px] border p-3 transition-all duration-200 min-[1366px]:min-h-[164px] min-[1366px]:rounded-[24px] min-[1366px]:p-4",
-                        day.currentMonth
-                          ? "border-slate-200 bg-white hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-[0_18px_30px_-20px_rgba(37,99,235,0.38)]"
-                          : "border-slate-100 bg-slate-50/80 text-slate-300",
-                        isSelected ? "ring-2 ring-blue-500/70" : "",
-                      ].join(" ")}
-                    >
-                      <div
-                        className={[
-                          "absolute inset-x-0 top-0 h-1",
-                          isToday
-                            ? "bg-gradient-to-r from-blue-500 via-cyan-400 to-blue-600"
-                            : "bg-transparent",
-                        ].join(" ")}
-                      />
-
-                      <div className="mb-3 flex items-start justify-between gap-3 min-[1366px]:mb-4">
-                        <div
-                          className={[
-                            "inline-flex h-9 min-w-9 items-center justify-center rounded-xl px-2 text-sm font-semibold",
-                            isToday
-                              ? "bg-blue-600 text-white shadow-lg shadow-blue-600/25"
-                              : day.currentMonth
-                                ? "bg-slate-100 text-slate-700"
-                                : "bg-slate-100 text-slate-400",
-                          ].join(" ")}
-                        >
-                          {day.date.getDate()}
-                        </div>
-
-                        {day.currentMonth && (
-                          <button
-                            type="button"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              openCreateOnDay(dayISO);
-                            }}
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 opacity-0 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 group-hover:opacity-100"
-                          >
-                            <PlusIcon className="h-4 w-4" />
-                          </button>
-                        )}
-                      </div>
-
-                      {dayPayments.length > 0 ? (
-                        <>
-                          <div className="mb-3 flex flex-wrap gap-2">
-                            {dayIncome > 0 && (
-                              <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-100">
-                                + {formatCompactCurrency(dayIncome)}
-                              </span>
-                            )}
-
-                            {dayExpense > 0 && (
-                              <span className="inline-flex items-center rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 ring-1 ring-rose-100">
-                                - {formatCompactCurrency(dayExpense)}
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="space-y-2">
-                            {visiblePayments.map((payment) => (
-                              <div
-                                key={payment.id}
-                                className={[
-                                  "rounded-2xl px-3 py-2 text-xs transition",
-                                  payment.type === "Income"
-                                    ? "bg-emerald-50 text-emerald-900 ring-1 ring-emerald-100"
-                                    : "bg-rose-50 text-rose-900 ring-1 ring-rose-100",
-                                ].join(" ")}
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="truncate font-medium">
-                                    {payment.title}
-                                  </span>
-                                  <span className="shrink-0 font-semibold tabular-nums">
-                                    {formatCompactCurrency(
-                                      Number(payment.amount || 0),
-                                    )}
-                                  </span>
-                                </div>
-                              </div>
-                            ))}
-
-                            {hiddenCount > 0 && (
-                              <div className="pt-1 text-xs font-medium text-slate-500">
-                                + ещё {hiddenCount}
-                              </div>
-                            )}
-                          </div>
-                        </>
-                      ) : (
-                        <div className="mt-6 rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-3 py-4 text-center text-xs font-medium text-slate-400 transition group-hover:border-blue-200 group-hover:bg-blue-50/50 group-hover:text-blue-600">
-                          Добавить платёж
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+                    {day.date.getDate()}
+                    {day.payments.length > 0 ? (
+                      <span className="absolute bottom-1.5 flex gap-0.5">
+                        {day.income > 0 ? <span className="h-1 w-1 rounded-full bg-emerald-500" /> : null}
+                        {day.expense > 0 ? <span className="h-1 w-1 rounded-full bg-rose-500" /> : null}
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-3 rounded-xl bg-slate-50 px-3 py-2.5 text-center text-[11px] leading-5 text-slate-500">
+              Цветные точки показывают дни с запланированными операциями.
             </div>
           </div>
-        </section>
-      </div>
+
+          <div className="hidden md:block">
+            <div className="grid grid-cols-7 rounded-t-2xl border border-b-0 border-slate-200 bg-slate-50/90">
+              {WEEK_DAYS.map((day) => (
+                <div
+                  key={day}
+                  className="border-r border-slate-200 px-2 py-2.5 text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400 last:border-r-0"
+                >
+                  {day}
+                </div>
+              ))}
+            </div>
+            <div className="grid grid-cols-7 gap-px overflow-hidden rounded-b-2xl border border-slate-200 bg-slate-200">
+              {calendarViewDays.map((day, index) => {
+                const isSelected = selectedDate === day.dateISO;
+                const visiblePayments = day.payments.slice(0, 2);
+                const hiddenCount = day.payments.length - visiblePayments.length;
+
+                return (
+                  <button
+                    key={`${day.dateISO}-${index}`}
+                    type="button"
+                    onClick={() => handleDayClick(day)}
+                    aria-label={`${formatDisplayDate(day.date)}, операций: ${day.payments.length}`}
+                    className={[
+                      "group relative min-h-[126px] min-w-0 bg-white p-2.5 text-left transition focus:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 min-[1366px]:min-h-[142px] min-[1450px]:p-3",
+                      day.currentMonth
+                        ? "hover:z-10 hover:bg-blue-50/40"
+                        : "bg-slate-50/85 text-slate-300",
+                      isSelected ? "z-10 bg-blue-50/70 ring-2 ring-inset ring-blue-500/70" : "",
+                    ].join(" ")}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span
+                        className={[
+                          "inline-flex h-7 min-w-7 items-center justify-center rounded-lg px-1.5 text-xs font-semibold",
+                          day.isToday
+                            ? "bg-blue-600 text-white shadow-sm"
+                            : day.currentMonth
+                              ? "text-slate-700"
+                              : "text-slate-300",
+                        ].join(" ")}
+                      >
+                        {day.date.getDate()}
+                      </span>
+                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-300 opacity-0 transition group-hover:bg-white group-hover:text-blue-600 group-hover:opacity-100">
+                        <PlusIcon className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
+
+                    {day.payments.length ? (
+                      <div className="mt-2 space-y-1.5">
+                        <div className="flex flex-wrap gap-1">
+                          {day.income > 0 ? (
+                            <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-700 min-[1450px]:text-[10px]">
+                              +{formatCompactCurrency(day.income)}
+                            </span>
+                          ) : null}
+                          {day.expense > 0 ? (
+                            <span className="rounded-md bg-rose-50 px-1.5 py-0.5 text-[9px] font-semibold text-rose-700 min-[1450px]:text-[10px]">
+                              −{formatCompactCurrency(day.expense)}
+                            </span>
+                          ) : null}
+                        </div>
+                        {visiblePayments.map((payment) => (
+                          <div key={payment.id} className="flex min-w-0 items-center gap-1.5 text-[10px] text-slate-600 min-[1450px]:text-[11px]">
+                            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${payment.type === "Income" ? "bg-emerald-500" : "bg-rose-500"}`} />
+                            <span className="truncate">{payment.title}</span>
+                          </div>
+                        ))}
+                        {hiddenCount > 0 ? (
+                          <div className="text-[10px] font-medium text-blue-600">Ещё {hiddenCount}</div>
+                        ) : null}
+                      </div>
+                    ) : day.currentMonth ? (
+                      <div className="mt-8 text-[10px] text-slate-300 opacity-0 transition group-hover:opacity-100">
+                        Добавить операцию
+                      </div>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* RIGHT DRAWER */}
       <Transition appear show={isDrawerOpen} as={Fragment}>
@@ -666,7 +713,7 @@ export default function PaymentCalendarPage() {
                   leaveFrom="translate-x-0"
                   leaveTo="translate-x-full"
                 >
-                  <Dialog.Panel className="pointer-events-auto ml-auto h-full w-screen max-w-2xl">
+                  <Dialog.Panel className="pointer-events-auto ml-auto h-full w-screen max-w-xl">
                     <div className="flex h-full flex-col border-l border-slate-200 bg-white shadow-[0_0_0_1px_rgba(15,23,42,0.04),0_24px_80px_-28px_rgba(15,23,42,0.45)]">
                       <div className="app-hero-surface border-b border-slate-200 px-6 py-5 text-white">
                         <div className="flex items-start justify-between gap-4">
@@ -706,24 +753,24 @@ export default function PaymentCalendarPage() {
                         </div>
                       </div>
 
-                      <div className="flex-1 overflow-y-auto bg-[#f8fafc] px-6 py-6">
+                      <div className="flex-1 overflow-y-auto bg-slate-50/90 px-3.5 py-4 sm:px-5 sm:py-5">
                         {drawerMode === "list" && (
                           <div className="space-y-5">
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                               <MiniSummaryCard
-                                label="Сальдо"
+                                label="Поступления"
                                 value={formatCurrency(selectedDayTotals.income)}
                                 tone="emerald"
                               />
                               <MiniSummaryCard
-                                label="Сальдо"
+                                label="Списания"
                                 value={formatCurrency(
                                   selectedDayTotals.expense,
                                 )}
                                 tone="rose"
                               />
                               <MiniSummaryCard
-                                label="Сальдо"
+                                label="Итог дня"
                                 value={formatCurrency(selectedDayTotals.net)}
                                 tone={
                                   selectedDayTotals.net >= 0 ? "blue" : "rose"
@@ -786,7 +833,7 @@ export default function PaymentCalendarPage() {
                                     <div
                                       key={payment.id}
                                       className={[
-                                        "overflow-hidden rounded-[24px] border bg-white p-4 shadow-sm transition hover:shadow-md",
+                                        "overflow-hidden rounded-[20px] border bg-white p-4 shadow-[0_16px_34px_-28px_rgba(15,23,42,0.35)] transition hover:shadow-md",
                                         isIncome
                                           ? "border-emerald-100"
                                           : "border-rose-100",
@@ -807,8 +854,9 @@ export default function PaymentCalendarPage() {
                                             </span>
 
                                             <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600">
-                                              {payment.paymentDate ||
-                                                payment.date}
+                                              {formatPaymentDate(
+                                                payment.paymentDate || payment.date,
+                                              )}
                                             </span>
                                           </div>
 
@@ -964,16 +1012,17 @@ export default function PaymentCalendarPage() {
                                   </Field>
 
                                   <Field label="Дата">
-                                    <input
-                                      type="date"
-                                      className="h-12 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-900 outline-none transition focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-100"
-                                      value={form.date || ""}
-                                      onChange={(event) =>
-                                        setForm({
-                                          ...form,
-                                          date: event.target.value,
-                                        })
-                                      }
+                                    <DatePicker
+                                      aria-label="Дата платежа"
+                                      field={{
+                                        value: parseApiDate(form.date),
+                                        onChange: (date) =>
+                                          setForm({
+                                            ...form,
+                                            date: date ? formatApiDate(date) : "",
+                                          }),
+                                      }}
+                                      buttonClassName="h-12 w-full rounded-2xl bg-slate-50 px-4 sm:w-full"
                                     />
                                   </Field>
                                 </div>
@@ -1105,66 +1154,6 @@ function Field({
   );
 }
 
-function StatCard({
-  label,
-  value,
-  tone,
-  icon,
-}: {
-  label: string;
-  value: string;
-  tone: "emerald" | "rose" | "blue" | "slate";
-  icon: React.ReactNode;
-}) {
-  const toneMap = {
-    emerald: {
-      wrap: "bg-emerald-50 ring-1 ring-emerald-100",
-      icon: "bg-emerald-100 text-emerald-700",
-      label: "text-emerald-700",
-      value: "text-emerald-950",
-    },
-    rose: {
-      wrap: "bg-rose-50 ring-1 ring-rose-100",
-      icon: "bg-rose-100 text-rose-700",
-      label: "text-rose-700",
-      value: "text-rose-950",
-    },
-    blue: {
-      wrap: "bg-blue-50 ring-1 ring-blue-100",
-      icon: "bg-blue-100 text-blue-700",
-      label: "text-blue-700",
-      value: "text-blue-950",
-    },
-    slate: {
-      wrap: "bg-slate-50 ring-1 ring-slate-200",
-      icon: "bg-slate-100 text-slate-700",
-      label: "text-slate-600",
-      value: "text-slate-950",
-    },
-  }[tone];
-
-  return (
-    <div className={`rounded-[24px] p-5 ${toneMap.wrap}`}>
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <div className={`text-sm font-medium ${toneMap.label}`}>{label}</div>
-          <div
-            className={`mt-2 text-2xl font-semibold tracking-tight ${toneMap.value}`}
-          >
-            {value}
-          </div>
-        </div>
-
-        <div
-          className={`flex h-11 w-11 items-center justify-center rounded-2xl ${toneMap.icon}`}
-        >
-          {icon}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function MiniSummaryCard({
   label,
   value,
@@ -1204,6 +1193,11 @@ function formatCompactCurrency(value: number) {
   return new Intl.NumberFormat("ru-RU", {
     maximumFractionDigits: 0,
   }).format(Number(value || 0));
+}
+
+function formatPaymentDate(value?: string | null) {
+  const date = parseApiDate(value);
+  return date ? formatDisplayDate(date) : value || "Дата не указана";
 }
 
 function capitalize(value: string) {

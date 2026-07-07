@@ -97,13 +97,13 @@ export function validateXyzPeriod(
 
   const inclusiveDays = differenceInCalendarDays(to, from) + 1;
   if (interval === "Day" && inclusiveDays < 3) {
-    return "Для интервала «День» выберите период не менее 3 дней.";
+    return "Для сравнения по дням выберите период не менее 3 дней.";
   }
   if (interval === "Week" && inclusiveDays < 21) {
-    return "Для интервала «Неделя» выберите период не менее 21 дня.";
+    return "Для сравнения по неделям выберите период не менее 21 дня.";
   }
   if (interval === "Month" && to < addDays(addMonths(from, 3), -1)) {
-    return "Для интервала «Месяц» выберите период не менее 3 календарных месяцев.";
+    return "Для сравнения по месяцам выберите период не менее 3 календарных месяцев.";
   }
 
   return null;

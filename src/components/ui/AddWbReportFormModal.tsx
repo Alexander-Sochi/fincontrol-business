@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import { toast } from "sonner";
 import { WbBackendWeeklyReport } from "@/types/types";
 import { postWbReport } from "@/lib/accountDataWb";
+import DatePicker from "@/components/DatePicker/DatePicker";
+import { formatApiDate, parseApiDate } from "@/lib/date";
 
 type Props = {
   onSuccess?: () => void;
@@ -78,25 +80,33 @@ export default function AddWbReportFormModal({ onSuccess, onClose }: Props) {
         <form onSubmit={handleSubmit} className="space-y-5">
           <label className="block">
             <span className="text-gray-700 font-medium mb-1 block">Дата начала недели</span>
-            <input
-              type="date"
-              name="weekStartDate"
-              value={formData.weekStartDate}
-              onChange={handleChange}
-              required
-              className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+            <DatePicker
+              aria-label="Дата начала недели"
+              field={{
+                value: parseApiDate(formData.weekStartDate),
+                onChange: (date) =>
+                  setFormData((current) => ({
+                    ...current,
+                    weekStartDate: date ? formatApiDate(date) : "",
+                  })),
+              }}
+              buttonClassName="h-11 w-full rounded-xl sm:w-full"
             />
           </label>
 
           <label className="block">
             <span className="text-gray-700 font-medium mb-1 block">Дата конца недели</span>
-            <input
-              type="date"
-              name="weekEndDate"
-              value={formData.weekEndDate}
-              onChange={handleChange}
-              required
-              className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+            <DatePicker
+              aria-label="Дата конца недели"
+              field={{
+                value: parseApiDate(formData.weekEndDate),
+                onChange: (date) =>
+                  setFormData((current) => ({
+                    ...current,
+                    weekEndDate: date ? formatApiDate(date) : "",
+                  })),
+              }}
+              buttonClassName="h-11 w-full rounded-xl sm:w-full"
             />
           </label>
 

@@ -118,7 +118,7 @@ export default function Filters({
                     disabled={!!activeFilter && activeFilter !== "accountId"}
                   >
                     <FormControl>
-                      <SelectTrigger className="mt-1.5 h-[38px] rounded-xl border-slate-200 bg-white text-[12px]">
+                      <SelectTrigger className="mt-1.5 h-10 rounded-xl border-slate-200 bg-white text-[12px] shadow-sm focus:ring-2 focus:ring-blue-500">
                         <SelectValue placeholder="Расчетный счет" />
                       </SelectTrigger>
                     </FormControl>
@@ -150,7 +150,7 @@ export default function Filters({
                     disabled={!!activeFilter && activeFilter !== "month"}
                   >
                     <FormControl>
-                      <SelectTrigger className="mt-1.5 h-[38px] rounded-xl border-slate-200 bg-white text-[12px]">
+                      <SelectTrigger className="mt-1.5 h-10 rounded-xl border-slate-200 bg-white text-[12px] shadow-sm focus:ring-2 focus:ring-blue-500">
                         <SelectValue placeholder="Выберите месяц" />
                       </SelectTrigger>
                     </FormControl>
@@ -174,14 +174,14 @@ export default function Filters({
             <div className="flex flex-wrap gap-2 xl:justify-end">
               <Button
                 type="submit"
-                className="h-[38px] rounded-xl px-4 text-[12px]"
+                className="h-10 rounded-xl px-4 text-[12px]"
               >
                 Применить
               </Button>
               <Button
                 type="button"
                 variant="outline"
-                className="h-[38px] rounded-xl px-4 text-[12px]"
+                className="h-10 rounded-xl px-4 text-[12px]"
                 onClick={handleReset}
               >
                 Сбросить
