@@ -119,13 +119,11 @@ const BANKS: BankConfig[] = [
       "Подключите Райффайзенбанк по OAuth 2.0, чтобы управлять банковским доступом в FinTandem.",
     badgeClassName: "border-yellow-300 bg-yellow-50 text-slate-800",
     logoSurfaceClassName: "border-yellow-300 bg-yellow-50",
-    logoSrc: "",
-    logoAlt: "Райффайзенбанк",
-    logoWidth: 200,
-    logoHeight: 60,
-    logoFallbackText: "Райффайзенбанк",
-    logoFallbackClassName:
-      "bg-[#fff200] text-base text-slate-950 shadow-[inset_0_0_0_1px_rgba(15,23,42,0.12)]",
+    logoSrc: "/bank-logos/raiffeisen.svg",
+    logoAlt: "Логотип Райффайзенбанка",
+    logoWidth: 144,
+    logoHeight: 40,
+    logoImageClassName: "h-12 w-auto",
     glowClassName:
       "bg-[radial-gradient(circle_at_top_left,rgba(255,242,0,0.3),transparent_56%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.92))]",
     reconnectButtonLabel: "Переподключить",

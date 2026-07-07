@@ -24,7 +24,6 @@ import {
   importTransactionTxt,
   prepareTransactionPayload,
   resolveDirectionIdForSave,
-  type BankSyncResult,
   updateTransactions,
 } from "@/lib/transaction";
 import { getDdsDirectoryDisplayName } from "@/lib/ddsDirectorySystem";
@@ -70,10 +69,8 @@ import {
   Paperclip,
   ArrowDownRight,
   ArrowUpRight,
-  CheckCircle2,
   CircleAlert,
   Filter,
-  XCircle,
 } from "lucide-react";
 
 const UI = {
@@ -180,7 +177,6 @@ export default function TransactionLog() {
     dateFrom: Date | null;
     dateTo: Date | null;
   }>({ dateFrom: null, dateTo: null });
-  const [bankSync, setBankSync] = useState<BankSyncResult | null>(null);
   const [filters, setFilters] = useState<Partial<TransactionFiltersUI>>({
     dateFrom: null,
     dateTo: null,
@@ -211,21 +207,17 @@ export default function TransactionLog() {
       setLoading(true);
 
       let resultData: TransactionLogData[] = [];
-      let nextBankSync: BankSyncResult | null = null;
-
       if (dateRange.dateFrom && dateRange.dateTo) {
         const result = await fetchTransactionDataWithDate(
           dateRange.dateFrom,
           dateRange.dateTo,
         );
         resultData = result.transactions;
-        nextBankSync = result.bankSync;
       } else {
         resultData = await fetchTransactionData();
       }
 
       setData(mapTransactionRows(resultData));
-      setBankSync(nextBankSync);
       setAdditionalData(await fetchAdditionalDataTransactions());
     } catch (error) {
       console.error("TransactionLog fetchData error:", error);
@@ -810,8 +802,6 @@ export default function TransactionLog() {
               tone="rose"
             />
           </div>
-
-          <BankSyncProvidersPanel bankSync={bankSync} />
         </section>
 
         <Card className="overflow-hidden rounded-[20px] border border-slate-200/70 bg-white/90 shadow-[0_28px_80px_-36px_rgba(15,23,42,0.3)] min-[1450px]:rounded-[24px]">
@@ -1074,73 +1064,6 @@ export default function TransactionLog() {
       />
     </>
   );
-}
-
-function BankSyncProvidersPanel({
-  bankSync,
-}: {
-  bankSync: BankSyncResult | null;
-}) {
-  const providers = bankSync?.providers ?? [];
-
-  if (!providers.length) {
-    return null;
-  }
-
-  return (
-    <div className="border-t border-slate-200/70 bg-white/85 px-2 py-2.5 md:px-2.5 min-[1450px]:px-4">
-      <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
-        <ShieldCheckSmall />
-        Синхронизация банков
-      </div>
-
-      <div className="grid gap-2 md:grid-cols-3">
-        {providers.map((provider) => {
-          const isSuccess = provider.success;
-          const operationsLabel =
-            provider.operationsLoaded === null
-              ? "Операции: —"
-              : `Операции: ${provider.operationsLoaded}`;
-
-          return (
-            <div
-              key={`${provider.provider ?? provider.providerName}-${provider.providerName}`}
-              className={`rounded-[14px] border px-3 py-2.5 text-sm shadow-[0_18px_40px_-34px_rgba(15,23,42,0.32)] ${
-                isSuccess
-                  ? "border-emerald-200 bg-emerald-50/80 text-emerald-950"
-                  : "border-rose-200 bg-rose-50/80 text-rose-950"
-              }`}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="font-semibold">{provider.providerName}</div>
-                  <div className="mt-1 text-xs opacity-80">
-                    {isSuccess ? "Выписки обновлены" : "Не удалось обновить"}
-                  </div>
-                </div>
-                {isSuccess ? (
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                ) : (
-                  <XCircle className="h-4 w-4 shrink-0 text-rose-600" />
-                )}
-              </div>
-
-              <div className="mt-2 text-xs font-medium">{operationsLabel}</div>
-              {!isSuccess ? (
-                <div className="mt-1 text-xs leading-5 text-rose-700">
-                  {provider.error ?? "Причина не указана"}
-                </div>
-              ) : null}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function ShieldCheckSmall() {
-  return <CheckCircle2 className="h-3.5 w-3.5 text-blue-600" />;
 }
 
 function JournalPill({

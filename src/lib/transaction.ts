@@ -14,7 +14,6 @@ import { normalizeDdsDirectoryTree } from "./ddsDirectorySystem";
 const TOAST_IDS = {
   fetchTransactionData: "fetch-transaction-data",
   fetchTransactionDataWithDate: "fetch-transaction-data-with-date",
-  bankSyncWarning: "transaction-bank-sync-warning",
   fetchAdditionalDataTransactions: "fetch-additional-data-transactions",
   sendTransactionData: "send-transaction-data",
   createTransactions: "create-transactions",
@@ -347,22 +346,6 @@ const normalizeSyncAndGetDateResponse = (
   };
 };
 
-const getBankSyncWarningDescription = (bankSync: BankSyncResult) => {
-  const failedProviders =
-    bankSync.providers?.filter((provider) => !provider.success) ?? [];
-
-  if (failedProviders.length) {
-    return failedProviders
-      .map(
-        (provider) =>
-          `${provider.providerName}: ${provider.error ?? "причина не указана"}`,
-      )
-      .join("\n");
-  }
-
-  return bankSync.error ?? "Причина не указана.";
-};
-
 type TransactionMutationOptions = {
   method: "POST" | "PUT";
   transactions: TransactionLogData[];
@@ -549,13 +532,6 @@ export const fetchTransactionDataWithDate = async (
     }
 
     const payload = normalizeSyncAndGetDateResponse(await res.json());
-
-    if (payload.bankSync?.success === false) {
-      toast.warning("Журнал загружен, но часть банков не обновилась", {
-        id: TOAST_IDS.bankSyncWarning,
-        description: getBankSyncWarningDescription(payload.bankSync),
-      });
-    }
 
     return {
       transactions: payload.transactions ?? [],

@@ -427,6 +427,9 @@ describe("интеграция Райффайзенбанка", () => {
 
     const card = getRaiffeisenCard();
     expect(
+      within(card).getByRole("img", { name: "Логотип Райффайзенбанка" }),
+    ).toHaveAttribute("src", "/bank-logos/raiffeisen.svg");
+    expect(
       within(card).getByRole("button", { name: "Подключить" }),
     ).toBeDisabled();
     expect(
