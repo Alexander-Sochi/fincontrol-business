@@ -26,7 +26,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const backendUrl = new URL("/Xyz/Period", getReportBackendBaseUrl());
+    const backendUrl = new URL("/finapi/Xyz/Period", getReportBackendBaseUrl());
     backendUrl.search = new URLSearchParams({ dateFrom, dateTo, interval }).toString();
 
     const response = await fetch(backendUrl, {
