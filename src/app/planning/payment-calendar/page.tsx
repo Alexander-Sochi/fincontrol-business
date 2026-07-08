@@ -32,11 +32,11 @@ import {
   ReportMetricsGrid,
   ReportPill,
 } from "@/components/Reports/FintechReportChrome";
+import { formatApiDate, formatDisplayDate, parseApiDate } from "@/lib/date";
 import {
-  formatApiDate,
-  formatDisplayDate,
-  parseApiDate,
-} from "@/lib/date";
+  RussianCalendarDayInfo,
+  getRussianCalendarDayInfo,
+} from "@/lib/russianHolidays";
 
 const WEEK_DAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"] as const;
 
@@ -214,6 +214,7 @@ export default function PaymentCalendarPage() {
     () =>
       calendar.map((day) => {
         const dateISO = DateTime.fromJSDate(day.date).toISODate() ?? "";
+        const dayInfo = getRussianCalendarDayInfo(day.date);
         const dayPayments = getPaymentsByDate(payments, day.date);
         const income = dayPayments
           .filter((payment) => payment.type === "Income")
@@ -225,6 +226,7 @@ export default function PaymentCalendarPage() {
         return {
           ...day,
           dateISO,
+          dayInfo,
           payments: dayPayments,
           income,
           expense,
@@ -366,7 +368,9 @@ export default function PaymentCalendarPage() {
       setEditing(null); // Очищаем состояние редактирования
       setForm({ date: String(form.date), type: "Expense" }); // Сбрасываем форму
     } catch {
-      setLoadError("Не удалось сохранить изменения платежа. Попробуйте ещё раз.");
+      setLoadError(
+        "Не удалось сохранить изменения платежа. Попробуйте ещё раз.",
+      );
     }
   }
 
@@ -401,7 +405,8 @@ export default function PaymentCalendarPage() {
     const today = DateTime.local();
     const visibleMonth = DateTime.fromJSDate(currentDate);
     const date =
-      selectedDate && DateTime.fromISO(selectedDate).hasSame(visibleMonth, "month")
+      selectedDate &&
+      DateTime.fromISO(selectedDate).hasSame(visibleMonth, "month")
         ? selectedDate
         : today.hasSame(visibleMonth, "month")
           ? today.toISODate()
@@ -555,7 +560,7 @@ export default function PaymentCalendarPage() {
               {WEEK_DAYS.map((day) => (
                 <div
                   key={day}
-                  className="py-2 text-center text-[10px] font-semibold uppercase text-slate-400"
+                  className={getWeekDayHeaderClasses(day, "mobile")}
                 >
                   {day}
                 </div>
@@ -564,26 +569,52 @@ export default function PaymentCalendarPage() {
             <div className="grid grid-cols-7 gap-1">
               {calendarViewDays.map((day, index) => {
                 const isSelected = selectedDate === day.dateISO;
+                const dayAriaLabel = getDayAriaLabel(
+                  day.date,
+                  day.dayInfo,
+                  day.payments.length,
+                );
+
                 return (
                   <button
                     key={`${day.dateISO}-mobile-${index}`}
                     type="button"
                     onClick={() => handleDayClick(day)}
-                    aria-label={`${formatDisplayDate(day.date)}, операций: ${day.payments.length}`}
+                    aria-label={dayAriaLabel}
+                    title={day.dayInfo.tooltip}
                     className={[
-                      "relative flex h-12 flex-col items-center justify-center rounded-xl text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
-                      day.currentMonth
-                        ? "text-slate-700 hover:bg-blue-50 hover:text-blue-700"
-                        : "text-slate-300",
-                      day.isToday ? "bg-blue-600 text-white hover:bg-blue-700 hover:text-white" : "",
-                      isSelected && !day.isToday ? "bg-blue-50 text-blue-700 ring-1 ring-blue-200" : "",
+                      "relative flex h-12 flex-col items-center justify-center rounded-xl border border-transparent text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
+                      getMobileDaySurfaceClasses(day.dayInfo, day.currentMonth),
+                      isSelected
+                        ? "z-10 border-blue-300 ring-2 ring-blue-500/75 ring-offset-1"
+                        : "",
                     ].join(" ")}
                   >
-                    {day.date.getDate()}
+                    <span
+                      className={[
+                        "inline-flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-lg px-1.5",
+                        day.isToday ? "bg-blue-600 text-white shadow-sm" : "",
+                      ].join(" ")}
+                    >
+                      <span>{day.date.getDate()}</span>
+                      {day.dayInfo.isPublicHoliday ? (
+                        <span
+                          className={
+                            day.isToday ? "text-yellow-200" : "text-amber-500"
+                          }
+                        >
+                          ★
+                        </span>
+                      ) : null}
+                    </span>
                     {day.payments.length > 0 ? (
                       <span className="absolute bottom-1.5 flex gap-0.5">
-                        {day.income > 0 ? <span className="h-1 w-1 rounded-full bg-emerald-500" /> : null}
-                        {day.expense > 0 ? <span className="h-1 w-1 rounded-full bg-rose-500" /> : null}
+                        {day.income > 0 ? (
+                          <span className="h-1 w-1 rounded-full bg-emerald-500" />
+                        ) : null}
+                        {day.expense > 0 ? (
+                          <span className="h-1 w-1 rounded-full bg-rose-500" />
+                        ) : null}
                       </span>
                     ) : null}
                   </button>
@@ -600,7 +631,7 @@ export default function PaymentCalendarPage() {
               {WEEK_DAYS.map((day) => (
                 <div
                   key={day}
-                  className="border-r border-slate-200 px-2 py-2.5 text-center text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400 last:border-r-0"
+                  className={getWeekDayHeaderClasses(day, "desktop")}
                 >
                   {day}
                 </div>
@@ -610,34 +641,54 @@ export default function PaymentCalendarPage() {
               {calendarViewDays.map((day, index) => {
                 const isSelected = selectedDate === day.dateISO;
                 const visiblePayments = day.payments.slice(0, 2);
-                const hiddenCount = day.payments.length - visiblePayments.length;
+                const hiddenCount =
+                  day.payments.length - visiblePayments.length;
+                const dayAriaLabel = getDayAriaLabel(
+                  day.date,
+                  day.dayInfo,
+                  day.payments.length,
+                );
 
                 return (
                   <button
                     key={`${day.dateISO}-${index}`}
                     type="button"
                     onClick={() => handleDayClick(day)}
-                    aria-label={`${formatDisplayDate(day.date)}, операций: ${day.payments.length}`}
+                    aria-label={dayAriaLabel}
+                    title={day.dayInfo.tooltip}
                     className={[
-                      "group relative min-h-[126px] min-w-0 bg-white p-2.5 text-left transition focus:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 min-[1366px]:min-h-[142px] min-[1450px]:p-3",
-                      day.currentMonth
-                        ? "hover:z-10 hover:bg-blue-50/40"
-                        : "bg-slate-50/85 text-slate-300",
-                      isSelected ? "z-10 bg-blue-50/70 ring-2 ring-inset ring-blue-500/70" : "",
+                      "group relative min-h-[126px] min-w-0 overflow-hidden p-2.5 text-left transition focus:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 min-[1366px]:min-h-[142px] min-[1450px]:p-3",
+                      getDesktopDaySurfaceClasses(
+                        day.dayInfo,
+                        day.currentMonth,
+                      ),
+                      isSelected
+                        ? "z-10 shadow-[inset_0_0_0_999px_rgba(239,246,255,0.42)] ring-2 ring-inset ring-blue-500/75"
+                        : "",
                     ].join(" ")}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <span
                         className={[
-                          "inline-flex h-7 min-w-7 items-center justify-center rounded-lg px-1.5 text-xs font-semibold",
+                          "inline-flex h-7 min-w-7 items-center justify-center gap-1 rounded-lg px-1.5 text-xs font-semibold",
                           day.isToday
                             ? "bg-blue-600 text-white shadow-sm"
-                            : day.currentMonth
-                              ? "text-slate-700"
-                              : "text-slate-300",
+                            : getDateBadgeTextClasses(
+                                day.dayInfo,
+                                day.currentMonth,
+                              ),
                         ].join(" ")}
                       >
-                        {day.date.getDate()}
+                        <span>{day.date.getDate()}</span>
+                        {day.dayInfo.isPublicHoliday ? (
+                          <span
+                            className={
+                              day.isToday ? "text-yellow-200" : "text-amber-500"
+                            }
+                          >
+                            ★
+                          </span>
+                        ) : null}
                       </span>
                       <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-300 opacity-0 transition group-hover:bg-white group-hover:text-blue-600 group-hover:opacity-100">
                         <PlusIcon className="h-3.5 w-3.5" />
@@ -659,13 +710,20 @@ export default function PaymentCalendarPage() {
                           ) : null}
                         </div>
                         {visiblePayments.map((payment) => (
-                          <div key={payment.id} className="flex min-w-0 items-center gap-1.5 text-[10px] text-slate-600 min-[1450px]:text-[11px]">
-                            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${payment.type === "Income" ? "bg-emerald-500" : "bg-rose-500"}`} />
+                          <div
+                            key={payment.id}
+                            className="flex min-w-0 items-center gap-1.5 text-[10px] text-slate-600 min-[1450px]:text-[11px]"
+                          >
+                            <span
+                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${payment.type === "Income" ? "bg-emerald-500" : "bg-rose-500"}`}
+                            />
                             <span className="truncate">{payment.title}</span>
                           </div>
                         ))}
                         {hiddenCount > 0 ? (
-                          <div className="text-[10px] font-medium text-blue-600">Ещё {hiddenCount}</div>
+                          <div className="text-[10px] font-medium text-blue-600">
+                            Ещё {hiddenCount}
+                          </div>
                         ) : null}
                       </div>
                     ) : day.currentMonth ? (
@@ -678,6 +736,7 @@ export default function PaymentCalendarPage() {
               })}
             </div>
           </div>
+          <CalendarLegend />
         </div>
       </section>
 
@@ -855,7 +914,8 @@ export default function PaymentCalendarPage() {
 
                                             <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600">
                                               {formatPaymentDate(
-                                                payment.paymentDate || payment.date,
+                                                payment.paymentDate ||
+                                                  payment.date,
                                               )}
                                             </span>
                                           </div>
@@ -1019,7 +1079,9 @@ export default function PaymentCalendarPage() {
                                         onChange: (date) =>
                                           setForm({
                                             ...form,
-                                            date: date ? formatApiDate(date) : "",
+                                            date: date
+                                              ? formatApiDate(date)
+                                              : "",
                                           }),
                                       }}
                                       buttonClassName="h-12 w-full rounded-2xl bg-slate-50 px-4 sm:w-full"
@@ -1179,7 +1241,158 @@ function MiniSummaryCard({
   );
 }
 
+function CalendarLegend() {
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 text-[11px] font-medium text-slate-600">
+      <LegendItem label="Рабочий день">
+        <span className="h-3.5 w-3.5 rounded-md border border-slate-200 bg-white" />
+      </LegendItem>
+      <LegendItem label="Суббота">
+        <span className="relative h-3.5 w-3.5 overflow-hidden rounded-md border border-sky-100 bg-[linear-gradient(180deg,#f8fbff_0%,#ffffff_100%)] before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-sky-300/70" />
+      </LegendItem>
+      <LegendItem label="Воскресенье">
+        <span className="relative h-3.5 w-3.5 overflow-hidden rounded-md border border-rose-100 bg-[linear-gradient(180deg,#fff9fb_0%,#ffffff_100%)] before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-rose-300/70" />
+      </LegendItem>
+      <LegendItem label="Госпраздник">
+        <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-md border border-amber-200 bg-amber-50 text-[9px] leading-none text-amber-500">
+          ★
+        </span>
+      </LegendItem>
+      <LegendItem label="Сегодня">
+        <span className="h-3.5 w-3.5 rounded-md bg-blue-600" />
+      </LegendItem>
+      <LegendItem label="Выбрано">
+        <span className="h-3.5 w-3.5 rounded-md border-2 border-blue-500 bg-blue-50" />
+      </LegendItem>
+      <LegendItem label="Есть платежи">
+        <span className="inline-flex h-3.5 w-4 items-center justify-center gap-0.5">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+        </span>
+      </LegendItem>
+    </div>
+  );
+}
+
+function LegendItem({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+      {children}
+      {label}
+    </span>
+  );
+}
+
 /* ---------- HELPERS ---------- */
+
+function getDayAriaLabel(
+  date: Date,
+  dayInfo: RussianCalendarDayInfo,
+  paymentsCount: number,
+) {
+  return [
+    formatDisplayDate(date),
+    getDayKindLabel(dayInfo),
+    `операций: ${paymentsCount}`,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
+function getDayKindLabel(dayInfo: RussianCalendarDayInfo) {
+  if (dayInfo.tooltip) return dayInfo.tooltip;
+  if (dayInfo.kind === "saturday") return "суббота";
+  if (dayInfo.kind === "sunday") return "воскресенье";
+
+  return "рабочий день";
+}
+
+function getWeekDayHeaderClasses(
+  day: (typeof WEEK_DAYS)[number],
+  viewport: "mobile" | "desktop",
+) {
+  const base =
+    viewport === "mobile"
+      ? "py-2 text-center text-[10px] font-semibold uppercase"
+      : "border-r border-slate-200 px-2 py-2.5 text-center text-[10px] font-semibold uppercase tracking-[0.14em] last:border-r-0";
+
+  if (day === "Сб") {
+    return `${base} bg-sky-50/45 text-sky-600`;
+  }
+
+  if (day === "Вс") {
+    return `${base} bg-rose-50/45 text-rose-600`;
+  }
+
+  return `${base} text-slate-400`;
+}
+
+function getMobileDaySurfaceClasses(
+  dayInfo: RussianCalendarDayInfo,
+  currentMonth: boolean,
+) {
+  if (!currentMonth) {
+    return "bg-slate-50/80 text-slate-300";
+  }
+
+  switch (dayInfo.kind) {
+    case "official-holiday":
+    case "transferred-holiday":
+      return "bg-[linear-gradient(135deg,#fffbeb_0%,#fff7ed_48%,#ffffff_100%)] text-amber-900 shadow-[inset_0_3px_0_rgba(252,211,77,0.55)] hover:bg-amber-50";
+    case "saturday":
+      return "bg-[linear-gradient(180deg,#f8fbff_0%,#ffffff_72%)] text-sky-800 shadow-[inset_0_3px_0_rgba(125,211,252,0.45)] hover:bg-sky-50/70";
+    case "sunday":
+      return "bg-[linear-gradient(180deg,#fff9fb_0%,#ffffff_72%)] text-rose-800 shadow-[inset_0_3px_0_rgba(253,164,175,0.45)] hover:bg-rose-50/70";
+    default:
+      return "bg-white text-slate-700 hover:bg-blue-50 hover:text-blue-700";
+  }
+}
+
+function getDesktopDaySurfaceClasses(
+  dayInfo: RussianCalendarDayInfo,
+  currentMonth: boolean,
+) {
+  if (!currentMonth) {
+    return "bg-slate-50/85 text-slate-300";
+  }
+
+  switch (dayInfo.kind) {
+    case "official-holiday":
+    case "transferred-holiday":
+      return "bg-[linear-gradient(135deg,#fffbeb_0%,#fffaf0_52%,#ffffff_100%)] before:absolute before:inset-x-3 before:top-0 before:h-1 before:rounded-b-full before:bg-amber-300/65 hover:z-10 hover:bg-amber-50";
+    case "saturday":
+      return "bg-[linear-gradient(180deg,#f8fbff_0%,#ffffff_68%)] before:absolute before:inset-y-3 before:left-0 before:w-1 before:rounded-r-full before:bg-sky-300/60 hover:z-10 hover:bg-sky-50/60";
+    case "sunday":
+      return "bg-[linear-gradient(180deg,#fff9fb_0%,#ffffff_68%)] before:absolute before:inset-y-3 before:left-0 before:w-1 before:rounded-r-full before:bg-rose-300/60 hover:z-10 hover:bg-rose-50/60";
+    default:
+      return "bg-white hover:z-10 hover:bg-blue-50/40";
+  }
+}
+
+function getDateBadgeTextClasses(
+  dayInfo: RussianCalendarDayInfo,
+  currentMonth: boolean,
+) {
+  if (!currentMonth) return "text-slate-300";
+
+  switch (dayInfo.kind) {
+    case "official-holiday":
+    case "transferred-holiday":
+      return "text-amber-900";
+    case "saturday":
+      return "text-sky-700";
+    case "sunday":
+      return "text-rose-700";
+    default:
+      return "text-slate-700";
+  }
+}
 
 function formatCurrency(value: number) {
   return new Intl.NumberFormat("ru-RU", {

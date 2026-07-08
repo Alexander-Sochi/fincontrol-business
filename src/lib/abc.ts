@@ -14,6 +14,12 @@ const isAbortError = (error: unknown) =>
 type LegacyABCReportResult = Partial<ABCReportResult>;
 type RawABCReportResult = ABCBackendReportResult & LegacyABCReportResult;
 type RawABCTotals = Partial<ABCGeneralTotals & ABCBackendGeneralTotals>;
+type ApiErrorPayload = {
+  message?: unknown;
+  error?: unknown;
+  title?: unknown;
+  details?: unknown;
+};
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -112,6 +118,51 @@ const normalizeABCReportResult = (payload: unknown): ABCReportResult => {
   };
 };
 
+const EMPTY_ABC_REPORT: ABCReportResult = {
+  Items: [],
+  Totals: null,
+};
+
+const parseErrorPayload = (text: string) => {
+  if (!text) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return text;
+  }
+};
+
+const extractErrorMessage = (payload: unknown): string => {
+  if (typeof payload === "string") {
+    return payload;
+  }
+
+  if (!isRecord(payload)) {
+    return "";
+  }
+
+  const errorPayload = payload as ApiErrorPayload;
+  const candidates = [
+    errorPayload.message,
+    errorPayload.error,
+    errorPayload.title,
+    isRecord(errorPayload.details) ? errorPayload.details.message : null,
+    typeof errorPayload.details === "string" ? errorPayload.details : null,
+  ];
+
+  return candidates
+    .filter((value): value is string => typeof value === "string")
+    .join(" ");
+};
+
+const isNoRecordsError = (payload: unknown) =>
+  extractErrorMessage(payload).toLowerCase().includes(
+    "записей за период не найдено",
+  );
+
 /**
  * Получение ABC отчёта за прошлый месяц
  */
@@ -157,6 +208,12 @@ export const fetchABCWithDate = async (
 
     if (!res.ok) {
       const text = await res.text();
+      const payload = parseErrorPayload(text);
+
+      if (res.status === 400 && isNoRecordsError(payload)) {
+        return EMPTY_ABC_REPORT;
+      }
+
       console.error("[fetchABCWithDate] Error response:", text);
       throw new Error(`Ошибка загрузки ABC: ${res.status}`);
     }

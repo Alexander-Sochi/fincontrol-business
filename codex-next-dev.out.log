@@ -1,23 +1,5 @@
 
 > fincontrol-business@0.1.0 dev
-> next dev
+> next dev --hostname 127.0.0.1 --port 3000
 
-▲ Next.js 16.1.7 (Turbopack)
-- Local:         http://localhost:3000
-- Network:       http://10.0.0.1:3000
-- Environments: .env.local, .env
-
-✓ Starting...
-✓ Ready in 1595ms
- GET /settings/bank-integration 200 in 1677ms (compile: 965ms, proxy.ts: 133ms, render: 579ms)
- GET /api/auth/user 200 in 293ms (compile: 80ms, render: 213ms)
- GET /api/costPrice/GetQuantitiesNotFilled 401 in 366ms (compile: 119ms, render: 247ms)
- GET /api/bank-oauth/modulbank/status 401 in 752ms (compile: 652ms, render: 100ms)
- GET /api/bank-oauth/tbank/status 401 in 756ms (compile: 653ms, render: 103ms)
- GET /api/bank-oauth/sber/status 401 in 822ms (compile: 650ms, render: 172ms)
- GET /api/bank-oauth/tochka/status 401 in 85ms (compile: 12ms, render: 73ms)
- GET /api/bank-oauth/zenmoney/status 401 in 97ms (compile: 21ms, render: 76ms)
- GET /api/bank-oauth/vtb/status 401 in 648ms (compile: 425ms, render: 223ms)
- GET /api/bank-oauth/alfa/status 401 in 728ms (compile: 500ms, render: 228ms)
- GET /api/bank-oauth/wb-bank/status 401 in 882ms (compile: 651ms, render: 232ms)
 [?25h

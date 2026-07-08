@@ -12,7 +12,7 @@ import {
   Sparkles,
   TrendingUp,
 } from "lucide-react";
-import { format } from "date-fns";
+import { endOfMonth, format, startOfMonth, subMonths } from "date-fns";
 import AccordionFilters from "@/components/AccordionFilters/AccordionFilters";
 import DateRangeFilter from "@/components/DateRange/DateRangeFilter";
 import {
@@ -69,6 +69,15 @@ const getPeriodLabel = (dateFrom: Date | null, dateTo: Date | null) => {
   )}`;
 };
 
+const getDefaultABCDateRange = () => {
+  const previousMonth = subMonths(new Date(), 1);
+
+  return {
+    dateFrom: startOfMonth(previousMonth),
+    dateTo: endOfMonth(previousMonth),
+  };
+};
+
 const sumBy = (
   items: Abc[],
   selector: (item: Abc) => number | null | undefined,
@@ -81,13 +90,11 @@ export default function ABC() {
   const [data, setData] = useState<Abc[]>([]);
   const [totals, setTotals] = useState<ABCGeneralTotals>(EMPTY_TOTALS);
   const [isLoading, setIsLoading] = useState(true);
+  const [defaultDateRange] = useState(() => getDefaultABCDateRange());
   const [dateRange, setDateRange] = useState<{
     dateFrom: Date | null;
     dateTo: Date | null;
-  }>({
-    dateFrom: null,
-    dateTo: null,
-  });
+  }>(() => defaultDateRange);
   const [filters, setFilters] = useState<FiltersABC>({
     tax: "0",
     kpiManager: "0",
@@ -316,12 +323,16 @@ export default function ABC() {
                     Выберите диапазон дат
                   </h3>
                   <p className="mt-1 text-sm text-slate-500">
-                    Если период не задан, отчет покажет прошлый полный месяц.
+                    По умолчанию выбран прошлый полный месяц. Измените даты,
+                    если нужен другой период анализа.
                   </p>
                 </div>
 
                 <div className="rounded-[24px] border border-slate-200 bg-slate-50/80 p-1.5">
                   <DateRangeFilter
+                    initialDateFrom={defaultDateRange.dateFrom}
+                    initialDateTo={defaultDateRange.dateTo}
+                    initialPreset="lastMonth"
                     onDateRangeChange={(nextDateFrom, nextDateTo) =>
                       setDateRange({
                         dateFrom: nextDateFrom,

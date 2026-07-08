@@ -6,11 +6,11 @@ import Header from "@/components/Header/Header";
 import { Toaster } from "@/components/ui/sonner";
 import { SideBarProvider } from "@/providers/SideBarContext/SideBarContext";
 import CostPriceNotificationsProvider from "@/providers/CostPriceNotificationsProvider/CostPriceNotificationsProvider";
+import FetchInterceptorProvider from "@/providers/FetchInterceptorProvider/FetchInterceptorProvider";
 import MainContainer from "@/components/MainContainer/MainContainer";
 import ScrollToTop from "@/components/Buttons/ScrollToTop/ScrollToTop";
 import PageTransition from "@/components/PageTransition/PageTransition";
 import CookieBanner from "@/components/CookieBanner/CookieBanner";
-import "../lib/fetchInterceptor";
 import "./globals.css";
 
 const ptSans = PT_Sans({
@@ -38,24 +38,26 @@ export default function RootLayout({
       <body
         className={`${ptSans.variable} flex min-h-screen w-full overflow-x-clip bg-gradient-to-br from-slate-100 via-white to-blue-100 antialiased`}
       >
-        <SideBarProvider>
-          <SideBar />
+        <FetchInterceptorProvider>
+          <SideBarProvider>
+            <SideBar />
 
-          <MainContainer>
-            <>
-              <Header />
-              <main className="min-w-0">
-                <CostPriceNotificationsProvider>
-                  <PageTransition>{children}</PageTransition>
-                </CostPriceNotificationsProvider>
-                <ScrollToTop />
-              </main>
-            </>
-          </MainContainer>
+            <MainContainer>
+              <>
+                <Header />
+                <main className="min-w-0">
+                  <CostPriceNotificationsProvider>
+                    <PageTransition>{children}</PageTransition>
+                  </CostPriceNotificationsProvider>
+                  <ScrollToTop />
+                </main>
+              </>
+            </MainContainer>
 
-          <CookieBanner />
-          <Toaster />
-        </SideBarProvider>
+            <CookieBanner />
+            <Toaster />
+          </SideBarProvider>
+        </FetchInterceptorProvider>
       </body>
     </html>
   );

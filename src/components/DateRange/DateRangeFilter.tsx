@@ -32,21 +32,29 @@ type DateRangeFormValues = z.infer<typeof dateRangeSchema>;
 
 interface DateRangeFilterProps {
   onDateRangeChange: (dateFrom: Date | null, dateTo: Date | null) => void;
+  initialDateFrom?: Date | null;
+  initialDateTo?: Date | null;
+  initialPreset?: string | null;
 }
 
 export default function DateRangeFilter({
   onDateRangeChange,
+  initialDateFrom = null,
+  initialDateTo = null,
+  initialPreset = null,
 }: DateRangeFilterProps) {
   const form = useForm<DateRangeFormValues>({
     resolver: zodResolver(dateRangeSchema),
     mode: "onChange",
     defaultValues: {
-      dateFrom: null,
-      dateTo: null,
+      dateFrom: initialDateFrom,
+      dateTo: initialDateTo,
     },
   });
 
-  const [activePreset, setActivePreset] = useState<string | null>(null);
+  const [activePreset, setActivePreset] = useState<string | null>(
+    initialPreset,
+  );
 
   const setRange = (from: Date, to: Date, presetKey?: string) => {
     form.setValue("dateFrom", from);
@@ -112,9 +120,12 @@ export default function DateRangeFilter({
   };
 
   const handleClear = () => {
-    form.reset();
-    onDateRangeChange(null, null);
-    setActivePreset(null);
+    form.reset({
+      dateFrom: initialDateFrom,
+      dateTo: initialDateTo,
+    });
+    onDateRangeChange(initialDateFrom, initialDateTo);
+    setActivePreset(initialPreset);
   };
 
   const onSubmit = (data: DateRangeFormValues) => {
