@@ -1,5 +1,5 @@
 import type { ProfitAndLossReportMethod } from "@/lib/profitAndLoss";
-import type { ABCReportType } from "@/types/types";
+import type { ABCReportSource, ABCReportType } from "@/types/types";
 
 export type AssistantMessageRole = "user" | "assistant";
 
@@ -12,6 +12,7 @@ export type AiReportType = "profit-and-loss" | "cash-flow" | "abc";
 export type { ProfitAndLossReportMethod };
 export type CashFlowViewMode = "monthly" | "quarterly";
 export type { ABCReportType };
+export type { ABCReportSource };
 
 export interface ProfitAndLossChatContextRequest {
   type: "profit-and-loss";
@@ -31,6 +32,7 @@ export interface ABCChatContextRequest {
   type: "abc";
   dateFrom: string;
   dateTo: string;
+  source: ABCReportSource;
   reportType: ABCReportType;
   tax: string;
   kpiManager: string;

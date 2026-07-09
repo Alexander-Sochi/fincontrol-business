@@ -6,6 +6,7 @@ import type {
 import {
   getProfitAndLossMethodLabel,
   normalizeJournalProfitAndLossPayload,
+  normalizeOzonProfitAndLossPayload,
   normalizeWildberriesProfitAndLossPayload,
   type CategoryData,
   type PnLReportData,
@@ -119,7 +120,8 @@ function buildNotableSignals(
         continue;
       }
 
-      const deltaPercent = ((metric.current - metric.previous) / metric.previous) * 100;
+      const deltaPercent =
+        ((metric.current - metric.previous) / metric.previous) * 100;
 
       if (Math.abs(deltaPercent) >= 10) {
         const direction = deltaPercent > 0 ? "выросла" : "снизилась";
@@ -167,12 +169,18 @@ async function fetchProfitAndLossData({
   reportMethod: ProfitAndLossReportMethod;
 }) {
   const isWildberries = reportMethod === "wildberries";
+  const isOzon = reportMethod === "ozon";
   const backendBaseUrl = getReportBackendBaseUrl();
-  const endpoint = isWildberries
-    ? `${backendBaseUrl}/finapi/IncomeStatement/GetDate?dateFrom=${dateFrom}&dateTo=${dateTo}`
-    : `${backendBaseUrl}/finapi/JournalPnL/${
-        reportMethod === "cash" ? "GetCashMethodByDate" : "GetAccuralMethodByDate"
-      }`;
+  const endpoint =
+    isWildberries || isOzon
+      ? `${backendBaseUrl}/finapi/${
+          isOzon ? "IncomeStatementOzon" : "IncomeStatement"
+        }/GetDate?dateFrom=${dateFrom}&dateTo=${dateTo}`
+      : `${backendBaseUrl}/finapi/JournalPnL/${
+          reportMethod === "cash"
+            ? "GetCashMethodByDate"
+            : "GetAccuralMethodByDate"
+        }`;
 
   const response = await fetch(endpoint, {
     cache: "no-store",
@@ -192,6 +200,10 @@ async function fetchProfitAndLossData({
   }
 
   const payload = await response.json();
+  if (isOzon) {
+    return normalizeOzonProfitAndLossPayload(payload);
+  }
+
   return isWildberries
     ? normalizeWildberriesProfitAndLossPayload(payload)
     : normalizeJournalProfitAndLossPayload(payload);

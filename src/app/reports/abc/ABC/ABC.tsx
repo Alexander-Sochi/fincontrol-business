@@ -100,13 +100,20 @@ export default function ABC() {
     kpiManager: "0",
     reportType: "Barcode",
     isUnit: false,
+    source: "wildberries",
   });
   const [columnVisibility, setColumnVisibility] = useState<
     Record<string, boolean>
   >(DEFAULT_ABC_COLUMN_VISIBILITY);
 
   const { dateFrom, dateTo } = dateRange;
-  const { tax, kpiManager, reportType, isUnit } = filters;
+  const {
+    tax,
+    kpiManager,
+    reportType,
+    isUnit,
+    source = "wildberries",
+  } = filters;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -119,6 +126,7 @@ export default function ABC() {
           tax: tax ?? "0",
           kpiManager: kpiManager ?? "0",
           isUnit: isUnit ?? false,
+          source,
         };
 
         const response =
@@ -157,7 +165,7 @@ export default function ABC() {
     void fetchData();
 
     return () => controller.abort();
-  }, [dateFrom, dateTo, tax, kpiManager, reportType, isUnit]);
+  }, [dateFrom, dateTo, tax, kpiManager, reportType, isUnit, source]);
 
   const visibleColumnsCount = useMemo(
     () =>
@@ -176,9 +184,11 @@ export default function ABC() {
   );
 
   const modeLabel = isUnit ? "Поштучный режим" : "Сводный режим";
+  const sourceLabel = source === "ozon" ? "Ozon" : "Wildberries";
   const assistantQuery = useMemo(() => {
     const params = new URLSearchParams({
       context: "abc",
+      source,
       reportType,
       tax: tax ?? "0",
       kpiManager: kpiManager ?? "0",
@@ -191,7 +201,7 @@ export default function ABC() {
     }
 
     return params.toString();
-  }, [dateFrom, dateTo, isUnit, kpiManager, reportType, tax]);
+  }, [dateFrom, dateTo, isUnit, kpiManager, reportType, source, tax]);
 
   const fallbackRevenue = useMemo(
     () =>
@@ -250,7 +260,7 @@ export default function ABC() {
             />
             <ReportPill
               icon={<ScanSearch className="h-4 w-4" />}
-              label={reportTypeLabel}
+              label={`${sourceLabel}: ${reportTypeLabel}`}
               accent="blue"
             />
             <ReportPill
@@ -279,7 +289,7 @@ export default function ABC() {
         <ReportMetricCard
           label="Позиции в выборке"
           value={formatInteger(data.length)}
-          description={`Срез: ${reportTypeLabel}`}
+          description={`Источник: ${sourceLabel}`}
           icon={<Boxes className="h-5 w-5" />}
           tone="slate"
         />
@@ -383,6 +393,9 @@ export default function ABC() {
                 <FileSpreadsheet className="mr-2 h-4 w-4" />
                 Скачать Excel
               </Button>
+              <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 shadow-sm">
+                {sourceLabel}
+              </span>
               <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 shadow-sm">
                 {reportTypeLabel}
               </span>

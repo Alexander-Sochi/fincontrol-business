@@ -1,6 +1,14 @@
-import type { SalesAnalyticsResponse } from "@/types/types";
+import type {
+  OzonIncomeStatement,
+  OzonIncomeStatementGroup,
+  SalesAnalyticsResponse,
+} from "@/types/types";
 
-export type ProfitAndLossReportMethod = "cash" | "accrual" | "wildberries";
+export type ProfitAndLossReportMethod =
+  | "cash"
+  | "accrual"
+  | "wildberries"
+  | "ozon";
 
 export interface CategoryData {
   CategoryName: string;
@@ -169,7 +177,9 @@ const pickArray = <T>(...values: Array<T[] | undefined>): T[] => {
     return firstNonEmpty;
   }
 
-  const firstDefined = values.find((value): value is T[] => Array.isArray(value));
+  const firstDefined = values.find((value): value is T[] =>
+    Array.isArray(value),
+  );
   return firstDefined ?? [];
 };
 
@@ -320,7 +330,9 @@ const mapJournalReport = (report: JournalApiReport = {}): PnLReportData => ({
   OperatingProfitMargin: toNumber(
     report.operatingProfitMargin ?? report.OperatingProfitMargin,
   ),
-  OtherIncome: mapJournalCategories(pickArray(report.otherIncome, report.OtherIncome)),
+  OtherIncome: mapJournalCategories(
+    pickArray(report.otherIncome, report.OtherIncome),
+  ),
   OtherIncomeSum: toNumber(report.otherIncomeSum ?? report.OtherIncomeSum),
   OtherExpense: mapJournalCategories(
     pickArray(report.otherExpense, report.OtherExpense),
@@ -334,7 +346,9 @@ const mapJournalReport = (report: JournalApiReport = {}): PnLReportData => ({
   ProfitWithdrawalSum: toNumber(
     report.profitWithdrawalSum ?? report.ProfitWithdrawalSum,
   ),
-  RetainedEarnings: toNumber(report.retainedEarnings ?? report.RetainedEarnings),
+  RetainedEarnings: toNumber(
+    report.retainedEarnings ?? report.RetainedEarnings,
+  ),
 });
 
 const mapOperationCategories = (
@@ -350,7 +364,8 @@ const mapOperationCategories = (
       const amount =
         sign *
         pickArray(article.result, article.Result).reduce(
-          (sum, item) => sum + toNumber(item.paymentAmount ?? item.PaymentAmount),
+          (sum, item) =>
+            sum + toNumber(item.paymentAmount ?? item.PaymentAmount),
           0,
         );
 
@@ -383,12 +398,18 @@ const mapWildberriesIncomeCategories = (
     const details = incomeBlock.incomeDetailing ?? [];
 
     if (!details.length) {
-      appendCategory(categories, createCategory("Продажи", toNumber(incomeBlock.income)));
+      appendCategory(
+        categories,
+        createCategory("Продажи", toNumber(incomeBlock.income)),
+      );
       return;
     }
 
     details.forEach((detail) => {
-      appendCategory(categories, createCategory("Продажи", toNumber(detail.sales)));
+      appendCategory(
+        categories,
+        createCategory("Продажи", toNumber(detail.sales)),
+      );
       appendCategory(
         categories,
         createCategory("Самовыкупы", toNumber(detail.selfPurchasesIncome)),
@@ -411,7 +432,10 @@ const mapWildberriesDirectExpenseCategories = (
 
       appendCategory(
         categories,
-        createCategory("Комиссия Wildberries", toNumber(saleDetail?.commissionPercent)),
+        createCategory(
+          "Комиссия Wildberries",
+          toNumber(saleDetail?.commissionPercent),
+        ),
       );
       appendCategory(
         categories,
@@ -422,7 +446,10 @@ const mapWildberriesDirectExpenseCategories = (
       (saleDetail?.logisticReport ?? []).forEach((item) => {
         appendCategory(
           logisticsChildren,
-          createCategory(pickText(item.bonusTypeName), toNumber(item.deliveryRub)),
+          createCategory(
+            pickText(item.bonusTypeName),
+            toNumber(item.deliveryRub),
+          ),
         );
       });
       appendCategory(
@@ -440,7 +467,10 @@ const mapWildberriesDirectExpenseCategories = (
       );
       appendCategory(
         categories,
-        createCategory("Платная приемка", toNumber(saleDetail?.paidAcceptances)),
+        createCategory(
+          "Платная приемка",
+          toNumber(saleDetail?.paidAcceptances),
+        ),
       );
       appendCategory(
         categories,
@@ -452,7 +482,10 @@ const mapWildberriesDirectExpenseCategories = (
       );
       appendCategory(
         categories,
-        createCategory("Продвижение Wildberries", toNumber(saleDetail?.promotionWb)),
+        createCategory(
+          "Продвижение Wildberries",
+          toNumber(saleDetail?.promotionWb),
+        ),
       );
       appendCategory(
         categories,
@@ -649,7 +682,8 @@ const mapWildberriesOtherCategories = (
 
   const expectedNetImpact = netProfit - operatingProfit;
   const currentNetImpact =
-    sumCategoryAmounts(incomeCategories) - sumCategoryAmounts(expenseCategories);
+    sumCategoryAmounts(incomeCategories) -
+    sumCategoryAmounts(expenseCategories);
   const deltaImpact = expectedNetImpact - currentNetImpact;
 
   if (deltaImpact > EPSILON) {
@@ -702,7 +736,9 @@ const mapWildberriesReport = (entry: SalesAnalyticsResponse): PnLReportData => {
   );
 
   const operationalIncomeTotal = toNumber(entry.operationalIncome?.totalIncome);
-  const operationalExpenseTotal = toNumber(entry.operationalExpenses?.totalExpenses);
+  const operationalExpenseTotal = toNumber(
+    entry.operationalExpenses?.totalExpenses,
+  );
   const knownIndirectSum = operationalExpenseTotal - operationalIncomeTotal;
 
   const providedOperatingProfit = toNumber(entry.operationalProfit);
@@ -720,7 +756,9 @@ const mapWildberriesReport = (entry: SalesAnalyticsResponse): PnLReportData => {
       1,
     ),
     mapOperationCategories(
-      entry.operationalIncome?.incomeDetail as OperationCategoryInput[] | undefined,
+      entry.operationalIncome?.incomeDetail as
+        | OperationCategoryInput[]
+        | undefined,
       -1,
     ),
   );
@@ -745,7 +783,10 @@ const mapWildberriesReport = (entry: SalesAnalyticsResponse): PnLReportData => {
     resolvedProfitBeforeTax -
     toNumber(entry.nds) -
     toNumber(entry.taxesExceptSalary);
-  const netProfit = chooseResolvedAmount(providedNetProfit, calculatedNetProfit);
+  const netProfit = chooseResolvedAmount(
+    providedNetProfit,
+    calculatedNetProfit,
+  );
 
   const { incomeCategories: otherIncomeCategories, expenseCategories } =
     mapWildberriesOtherCategories(entry, operatingProfit, netProfit);
@@ -784,6 +825,158 @@ const mapWildberriesReport = (entry: SalesAnalyticsResponse): PnLReportData => {
   };
 };
 
+const mapOzonIncomeCategories = (
+  report: OzonIncomeStatement,
+  expectedSum: number,
+) => {
+  const categories: CategoryData[] = [];
+
+  appendCategory(
+    categories,
+    createCategory("Продажи Ozon", toNumber(report.sales)),
+  );
+  appendCategory(
+    categories,
+    createCategory("Возвраты Ozon", -toNumber(report.returns)),
+  );
+
+  return reconcileCategoryList(
+    categories,
+    expectedSum,
+    "Корректировка выручки Ozon",
+  );
+};
+
+const mapOzonDirectExpenseCategories = (report: OzonIncomeStatement) => {
+  const categories: CategoryData[] = [];
+  const commissionChildren: CategoryData[] = [];
+
+  appendCategory(
+    commissionChildren,
+    createCategory("Комиссия продаж", toNumber(report.salesCommission)),
+  );
+  appendCategory(
+    commissionChildren,
+    createCategory("Комиссия возвратов", toNumber(report.returnsCommission)),
+  );
+  appendCategory(
+    categories,
+    createCategory(
+      "Комиссия Ozon",
+      sumCategoryAmounts(commissionChildren),
+      commissionChildren,
+    ),
+  );
+
+  const standardFeeChildren: CategoryData[] = [];
+  appendCategory(
+    standardFeeChildren,
+    createCategory("Тариф продаж", toNumber(report.salesStandartFee)),
+  );
+  appendCategory(
+    standardFeeChildren,
+    createCategory("Тариф возвратов", toNumber(report.returnsStandartFee)),
+  );
+  appendCategory(
+    categories,
+    createCategory(
+      "Стандартные услуги Ozon",
+      sumCategoryAmounts(standardFeeChildren),
+      standardFeeChildren,
+    ),
+  );
+
+  const costPrice = chooseResolvedAmount(
+    toNumber(report.costPriceRealization),
+    toNumber(report.costPriceTransactions),
+  );
+  appendCategory(categories, createCategory("Себестоимость", costPrice));
+
+  (report.operationTotalsByType ?? []).forEach((operation) => {
+    appendCategory(
+      categories,
+      createCategory(
+        pickText(
+          operation.operationTypeName ?? undefined,
+          operation.operationType ?? undefined,
+        ) || "Операции Ozon",
+        toNumber(operation.totalAmount),
+      ),
+    );
+  });
+
+  const serviceChildren: CategoryData[] = [];
+  (report.serviceTotalsByType ?? []).forEach((service) => {
+    appendCategory(
+      serviceChildren,
+      createCategory(
+        pickText(service.serviceTypeName ?? undefined) || "Услуга Ozon",
+        toNumber(service.totalAmount),
+      ),
+    );
+  });
+  appendCategory(
+    categories,
+    createCategory(
+      "Сервисы Ozon",
+      sumCategoryAmounts(serviceChildren),
+      serviceChildren,
+    ),
+  );
+
+  return categories;
+};
+
+const mapOzonReport = (entry: OzonIncomeStatementGroup): PnLReportData => {
+  const report = entry.report ?? ({} as OzonIncomeStatement);
+  const incomeSum = chooseResolvedAmount(
+    toNumber(report.saledAmount),
+    toNumber(report.sales) - toNumber(report.returns),
+  );
+  const incomeCategories = mapOzonIncomeCategories(report, incomeSum);
+  const directExpenseCategories = mapOzonDirectExpenseCategories(report);
+  const directExpensesSum = sumCategoryAmounts(directExpenseCategories);
+  const grossProfit = incomeSum - directExpensesSum;
+
+  const otherIncomeCategories: CategoryData[] = [];
+  appendCategory(
+    otherIncomeCategories,
+    createCategory("Бонусы продаж Ozon", toNumber(report.salesBonuses)),
+  );
+
+  const otherExpenseCategories: CategoryData[] = [];
+  appendCategory(
+    otherExpenseCategories,
+    createCategory("Бонусы возвратов Ozon", toNumber(report.returnBonuses)),
+  );
+
+  const otherIncomeSum = sumCategoryAmounts(otherIncomeCategories);
+  const otherExpenseSum = sumCategoryAmounts(otherExpenseCategories);
+  const netProfit = grossProfit + otherIncomeSum - otherExpenseSum;
+
+  return {
+    Income: incomeCategories,
+    IncomeSum: incomeSum,
+    DirectExpenses: directExpenseCategories,
+    DirectExpensesSum: directExpensesSum,
+    GrossProfitSum: grossProfit,
+    GrossProfitMargin: calculateMargin(grossProfit, incomeSum),
+    IndirectExpense: [],
+    IndirectExpenseSum: 0,
+    OperatingProfitSum: grossProfit,
+    OperatingProfitMargin: calculateMargin(grossProfit, incomeSum),
+    OtherIncome: otherIncomeCategories,
+    OtherIncomeSum: otherIncomeSum,
+    OtherExpense: otherExpenseCategories,
+    OtherExpenseSum: otherExpenseSum,
+    NetProfitSum: netProfit,
+    NetProfitMargin: calculateMargin(netProfit, incomeSum),
+    ProfitWithdrawal: [],
+    ProfitWithdrawalSum: 0,
+    RetainedEarnings: netProfit,
+  };
+};
+
 const unwrapWildberriesEntries = (
   payload: unknown,
 ): SalesAnalyticsResponse[] | null => {
@@ -817,6 +1010,43 @@ const unwrapWildberriesEntries = (
   return null;
 };
 
+const unwrapOzonIncomeStatementGroups = (
+  payload: unknown,
+): OzonIncomeStatementGroup[] | null => {
+  if (Array.isArray(payload)) {
+    return payload as OzonIncomeStatementGroup[];
+  }
+
+  if (!payload || typeof payload !== "object") {
+    return null;
+  }
+
+  const record = payload as Record<string, unknown>;
+
+  if (typeof record.periodStart === "string" && record.report) {
+    return [payload as OzonIncomeStatementGroup];
+  }
+
+  for (const key of [
+    "data",
+    "Data",
+    "result",
+    "Result",
+    "payload",
+    "Payload",
+    "items",
+    "Items",
+  ]) {
+    const nested = unwrapOzonIncomeStatementGroups(record[key]);
+
+    if (nested) {
+      return nested;
+    }
+  }
+
+  return null;
+};
+
 export function getProfitAndLossMethodLabel(
   reportMethod: ProfitAndLossReportMethod,
 ) {
@@ -827,6 +1057,8 @@ export function getProfitAndLossMethodLabel(
       return "Метод начисления";
     case "wildberries":
       return "Wildberries";
+    case "ozon":
+      return "Ozon";
     default:
       return "ОПиУ";
   }
@@ -912,15 +1144,18 @@ export function normalizeJournalProfitAndLossPayload(
   payload: JournalApiPayload,
 ): NormalizedProfitAndLossPayload {
   return {
-    PnLReportTotal: mapJournalReport(payload.pnLReportTotal ?? payload.PnLReportTotal),
-    MonthlyReports: pickArray(payload.monthlyReports, payload.MonthlyReports).map(
-      (month) => ({
-        JournalPnLDate: pickText(month.journalPnLDate, month.JournalPnLDate),
-        JournalPnLReport: mapJournalReport(
-          month.journalPnLReport ?? month.JournalPnLReport,
-        ),
-      }),
+    PnLReportTotal: mapJournalReport(
+      payload.pnLReportTotal ?? payload.PnLReportTotal,
     ),
+    MonthlyReports: pickArray(
+      payload.monthlyReports,
+      payload.MonthlyReports,
+    ).map((month) => ({
+      JournalPnLDate: pickText(month.journalPnLDate, month.JournalPnLDate),
+      JournalPnLReport: mapJournalReport(
+        month.journalPnLReport ?? month.JournalPnLReport,
+      ),
+    })),
   };
 }
 
@@ -934,7 +1169,29 @@ export function normalizeWildberriesProfitAndLossPayload(
       JournalPnLReport: mapWildberriesReport(entry),
     }))
     .filter((entry) => entry.JournalPnLDate.length > 0)
-    .sort((left, right) => left.JournalPnLDate.localeCompare(right.JournalPnLDate));
+    .sort((left, right) =>
+      left.JournalPnLDate.localeCompare(right.JournalPnLDate),
+    );
+
+  return {
+    MonthlyReports: monthlyReports,
+    PnLReportTotal: sumProfitAndLossReports(monthlyReports),
+  };
+}
+
+export function normalizeOzonProfitAndLossPayload(
+  payload: unknown,
+): NormalizedProfitAndLossPayload {
+  const entries = unwrapOzonIncomeStatementGroups(payload) ?? [];
+  const monthlyReports = entries
+    .map((entry) => ({
+      JournalPnLDate: pickText(entry.periodStart).slice(0, 7),
+      JournalPnLReport: mapOzonReport(entry),
+    }))
+    .filter((entry) => entry.JournalPnLDate.length > 0)
+    .sort((left, right) =>
+      left.JournalPnLDate.localeCompare(right.JournalPnLDate),
+    );
 
   return {
     MonthlyReports: monthlyReports,
@@ -962,4 +1219,26 @@ export async function fetchProfitAndLossWithDate(
   }
 
   return normalizeWildberriesProfitAndLossPayload(await response.json());
+}
+
+export async function fetchOzonProfitAndLossWithDate(
+  dateFrom: string,
+  dateTo: string,
+): Promise<NormalizedProfitAndLossPayload> {
+  const response = await fetch(`/api/opiuOzon/${dateFrom}/${dateTo}`, {
+    method: "GET",
+    cache: "no-store",
+    headers: {
+      "Content-Type": "application/json",
+    },
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text().catch(() => "");
+    throw new Error(
+      `Не удалось получить данные по ОПиУ Ozon (${response.status}). ${errorText}`.trim(),
+    );
+  }
+
+  return normalizeOzonProfitAndLossPayload(await response.json());
 }

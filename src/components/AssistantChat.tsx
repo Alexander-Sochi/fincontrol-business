@@ -37,6 +37,7 @@ import {
 } from "@/lib/abcReportConfig";
 import type {
   ABCReportType,
+  ABCReportSource,
   AiChatContextRequest,
   AiChatResponse,
   AiReportType,
@@ -127,6 +128,10 @@ function getMethodLabel(reportMethod: ProfitAndLossReportMethod) {
     return "Метод начисления";
   }
 
+  if (reportMethod === "ozon") {
+    return "Ozon";
+  }
+
   return "Wildberries";
 }
 
@@ -136,6 +141,10 @@ function getViewModeLabel(viewMode: CashFlowViewMode) {
 
 function getABCModeLabel(isUnit: boolean) {
   return isUnit ? "Поштучный режим" : "Сводный режим";
+}
+
+function getABCSourceLabel(source: ABCReportSource) {
+  return source === "ozon" ? "Ozon" : "Wildberries";
 }
 
 function normalizePercentInput(value: string) {
@@ -179,6 +188,7 @@ function buildInitialContext(searchParams: ReturnType<typeof useSearchParams>) {
   const queryReportMethod = searchParams.get("reportMethod");
   const queryViewMode = searchParams.get("viewMode");
   const queryABCReportType = searchParams.get("reportType");
+  const queryABCSource = searchParams.get("source");
   const queryTax = searchParams.get("tax");
   const queryKpiManager = searchParams.get("kpiManager");
   const queryIsUnit = searchParams.get("isUnit");
@@ -200,6 +210,7 @@ function buildInitialContext(searchParams: ReturnType<typeof useSearchParams>) {
       type: "abc",
       dateFrom: queryDateFrom ?? abcDefaultRange.dateFrom,
       dateTo: queryDateTo ?? abcDefaultRange.dateTo,
+      source: queryABCSource === "ozon" ? "ozon" : "wildberries",
       reportType:
         queryABCReportType === "Article" || queryABCReportType === "ProductType"
           ? queryABCReportType
@@ -219,7 +230,9 @@ function buildInitialContext(searchParams: ReturnType<typeof useSearchParams>) {
         ? "accrual"
         : queryReportMethod === "wildberries"
           ? "wildberries"
-          : "cash",
+          : queryReportMethod === "ozon"
+            ? "ozon"
+            : "cash",
   } satisfies AiChatContextRequest;
 }
 
@@ -232,9 +245,9 @@ function createWelcomeMessage(
       ? getMethodLabel(context.reportMethod)
       : context.type === "cash-flow"
         ? getViewModeLabel(context.viewMode)
-        : `${getABCReportTypeLabel(context.reportType)}, ${getABCModeLabel(
-            context.isUnit,
-          )}`;
+        : `${getABCSourceLabel(context.source)}, ${getABCReportTypeLabel(
+            context.reportType,
+          )}, ${getABCModeLabel(context.isUnit)}`;
 
   return {
     id: createId(),
@@ -260,6 +273,8 @@ function getContextAccentText(context: AiChatContextRequest) {
   if (context.type === "abc") {
     return `${getABCReportTypeLabel(context.reportType)}, ${getABCModeLabel(
       context.isUnit,
+    )}, ${getABCSourceLabel(
+      context.source,
     )}. Можно анализировать выручку, маржу, рейтинг ABC и слабые позиции ассортимента.`;
   }
 
@@ -340,6 +355,7 @@ export default function AssistantChat() {
         type: "abc",
         dateFrom: context.dateFrom,
         dateTo: context.dateTo,
+        source: "wildberries",
         reportType: "Barcode",
         tax: "0",
         kpiManager: "0",
@@ -388,6 +404,17 @@ export default function AssistantChat() {
     applyContext({
       ...context,
       reportType,
+    });
+  };
+
+  const handleABCSourceChange = (source: ABCReportSource) => {
+    if (context.type !== "abc") {
+      return;
+    }
+
+    applyContext({
+      ...context,
+      source,
     });
   };
 
@@ -527,9 +554,9 @@ export default function AssistantChat() {
       ? getMethodLabel(context.reportMethod)
       : context.type === "cash-flow"
         ? getViewModeLabel(context.viewMode)
-        : `${getABCReportTypeLabel(context.reportType)}, ${getABCModeLabel(
-            context.isUnit,
-          )}`;
+        : `${getABCSourceLabel(context.source)}, ${getABCReportTypeLabel(
+            context.reportType,
+          )}, ${getABCModeLabel(context.isUnit)}`;
 
   return (
     <div className="grid items-start gap-3 sm:gap-4 min-[1024px]:h-[calc(100svh-2rem)] min-[1024px]:min-h-[620px] min-[1024px]:grid-cols-[280px_minmax(0,1fr)] min-[1024px]:items-stretch min-[1280px]:grid-cols-[296px_minmax(0,1fr)] min-[1450px]:gap-5 min-[1800px]:grid-cols-[320px_minmax(0,1fr)]">
@@ -634,6 +661,7 @@ export default function AssistantChat() {
                     <SelectItem value="cash">Кассовый метод</SelectItem>
                     <SelectItem value="accrual">Метод начисления</SelectItem>
                     <SelectItem value="wildberries">Wildberries</SelectItem>
+                    <SelectItem value="ozon">Ozon</SelectItem>
                   </SelectContent>
                 </Select>
               ) : context.type === "cash-flow" ? (
@@ -688,7 +716,10 @@ export default function AssistantChat() {
                   field={{
                     value: parseApiDate(context.dateFrom),
                     onChange: (date) =>
-                      handleDateChange("dateFrom", date ? formatApiDate(date) : ""),
+                      handleDateChange(
+                        "dateFrom",
+                        date ? formatApiDate(date) : "",
+                      ),
                   }}
                   buttonClassName="h-11 w-full rounded-2xl text-xs sm:w-full"
                 />
@@ -702,7 +733,10 @@ export default function AssistantChat() {
                   field={{
                     value: parseApiDate(context.dateTo),
                     onChange: (date) =>
-                      handleDateChange("dateTo", date ? formatApiDate(date) : ""),
+                      handleDateChange(
+                        "dateTo",
+                        date ? formatApiDate(date) : "",
+                      ),
                   }}
                   buttonClassName="h-11 w-full rounded-2xl text-xs sm:w-full"
                 />
@@ -715,6 +749,26 @@ export default function AssistantChat() {
               <div className="mb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
                 Параметры ABC
               </div>
+              <div className="mb-3 space-y-1.5">
+                <label className="text-xs font-medium text-slate-500">
+                  Источник ABC
+                </label>
+                <Select
+                  value={context.source}
+                  onValueChange={(value) =>
+                    handleABCSourceChange(value as ABCReportSource)
+                  }
+                >
+                  <SelectTrigger className="h-10 rounded-xl border-slate-200 bg-white text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="wildberries">Wildberries</SelectItem>
+                    <SelectItem value="ozon">Ozon</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
               <div className="grid gap-2 sm:grid-cols-2 min-[1024px]:grid-cols-1">
                 <label className="space-y-1.5 text-xs font-medium text-slate-500">
                   Налоговая ставка, %

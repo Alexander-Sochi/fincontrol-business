@@ -31,7 +31,7 @@ export default function OzonCards({
             {
               key: "name",
               label: "Именование",
-              value: item.name,
+              value: item.name ?? "",
             },
             {
               key: "clientId",

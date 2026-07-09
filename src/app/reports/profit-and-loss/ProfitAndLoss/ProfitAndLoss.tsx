@@ -30,6 +30,7 @@ import {
 } from "@/lib/journalPnL";
 import {
   emptyProfitAndLossSummary,
+  fetchOzonProfitAndLossWithDate,
   fetchProfitAndLossWithDate,
   getProfitAndLossMethodLabel,
   type CategoryData,
@@ -304,6 +305,10 @@ const loadProfitAndLossData = async (
 
   if (reportType === "accrual") {
     return fetchProfitAndLossAccrual(dateFrom, dateTo);
+  }
+
+  if (reportType === "ozon") {
+    return fetchOzonProfitAndLossWithDate(dateFrom, dateTo);
   }
 
   return fetchProfitAndLossWithDate(dateFrom, dateTo);

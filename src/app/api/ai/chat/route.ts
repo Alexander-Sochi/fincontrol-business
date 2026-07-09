@@ -89,7 +89,9 @@ function normalizeMessages(value: unknown): AssistantMessage[] {
   }
 
   if (normalized[normalized.length - 1]?.role !== "user") {
-    throw new ValidationError("Последнее сообщение должно быть от пользователя.");
+    throw new ValidationError(
+      "Последнее сообщение должно быть от пользователя.",
+    );
   }
 
   return normalized;
@@ -134,6 +136,7 @@ function normalizeContext(value: unknown): AiChatContextRequest {
       type: "abc",
       dateFrom,
       dateTo,
+      source: candidate.source === "ozon" ? "ozon" : "wildberries",
       reportType: isABCReportType(candidate.reportType)
         ? candidate.reportType
         : "Barcode",
@@ -155,7 +158,9 @@ function normalizeContext(value: unknown): AiChatContextRequest {
       ? "accrual"
       : candidate.reportMethod === "wildberries"
         ? "wildberries"
-        : "cash";
+        : candidate.reportMethod === "ozon"
+          ? "ozon"
+          : "cash";
 
   if (!isIsoDate(dateFrom) || !isIsoDate(dateTo)) {
     throw new ValidationError("Период передан в неверном формате.");

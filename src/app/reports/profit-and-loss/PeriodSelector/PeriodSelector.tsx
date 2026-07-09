@@ -21,7 +21,7 @@ import {
 import DateRangeFilter from "@/components/DateRange/DateRangeMonthFilter";
 import type { ProfitAndLossReportMethod } from "@/lib/ai/types";
 
-const REPORT_METHODS = ["cash", "accrual", "wildberries"] as const;
+const REPORT_METHODS = ["cash", "accrual", "wildberries", "ozon"] as const;
 
 const schema = z.object({
   dateFrom: z.date().nullable(),
@@ -132,6 +132,7 @@ export function PeriodSelector({ onSubmit }: PeriodSelectorProps) {
                       <SelectItem value="cash">Кассовый метод</SelectItem>
                       <SelectItem value="accrual">Метод начисления</SelectItem>
                       <SelectItem value="wildberries">Wildberries</SelectItem>
+                      <SelectItem value="ozon">Ozon</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

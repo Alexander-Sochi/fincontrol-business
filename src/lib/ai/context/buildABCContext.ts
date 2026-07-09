@@ -1,4 +1,5 @@
 import type { ABCChatContextRequest, PreparedAiContext } from "@/lib/ai/types";
+import { normalizeOzonABCReportResult } from "@/lib/abc";
 import { getABCReportTypeLabel } from "@/lib/abcReportConfig";
 import { getReportBackendBaseUrl } from "@/lib/reportBackend";
 import type {
@@ -133,7 +134,9 @@ function sumBy(items: Abc[], selector: (item: Abc) => unknown) {
 }
 
 function getItemRevenue(item: Abc) {
-  return toNumber(item.retailPriceSum ?? item.revenueSales ?? item.retailAmount);
+  return toNumber(
+    item.retailPriceSum ?? item.revenueSales ?? item.retailAmount,
+  );
 }
 
 function getCombinedRating(item: Abc) {
@@ -170,7 +173,9 @@ function mapItem(item: Abc, context: ABCChatContextRequest) {
     rating: getCombinedRating(item),
     revenue: roundMetric(getItemRevenue(item)),
     successfulSales: toNumber(item.successfulSales),
-    marginBeforeAdvertising: roundMetric(toNumber(item.marginBeforeAdvertising)),
+    marginBeforeAdvertising: roundMetric(
+      toNumber(item.marginBeforeAdvertising),
+    ),
     finalMargin: roundMetric(toNumber(item.finalMargin)),
     marginalityFinalMargin: roundMetric(toNumber(item.marginalityFinalMargin)),
     logistics: roundMetric(toNumber(item.logistics)),
@@ -280,14 +285,20 @@ async function fetchABCData({
   token: string;
   context: ABCChatContextRequest;
 }) {
+  const isOzon = context.source === "ozon";
   const backendUrl = new URL(
-    `/finapi/ABC/${context.reportType}`,
+    isOzon ? "/finapi/AbcOzon/GetDate" : `/finapi/ABC/${context.reportType}`,
     getReportBackendBaseUrl(),
   );
 
-  backendUrl.searchParams.set("tax", context.tax || "0");
-  backendUrl.searchParams.set("kpiManager", context.kpiManager || "0");
-  backendUrl.searchParams.set("view", context.isUnit ? "Unit" : "Default");
+  backendUrl.searchParams.set("dateFrom", context.dateFrom);
+  backendUrl.searchParams.set("dateTo", context.dateTo);
+
+  if (!isOzon) {
+    backendUrl.searchParams.set("tax", context.tax || "0");
+    backendUrl.searchParams.set("kpiManager", context.kpiManager || "0");
+    backendUrl.searchParams.set("view", context.isUnit ? "Unit" : "Default");
+  }
 
   const response = await fetch(backendUrl, {
     cache: "no-store",
@@ -306,7 +317,10 @@ async function fetchABCData({
     );
   }
 
-  return normalizeABCReportResult(await response.json());
+  const payload = await response.json();
+  return isOzon
+    ? normalizeOzonABCReportResult(payload)
+    : normalizeABCReportResult(payload);
 }
 
 export async function buildABCContext({
@@ -322,13 +336,15 @@ export async function buildABCContext({
   const periodLabel = formatPeriodLabel(context.dateFrom, context.dateTo);
   const reportTypeLabel = getABCReportTypeLabel(context.reportType);
   const modeLabel = context.isUnit ? "Поштучный режим" : "Сводный режим";
+  const sourceLabel = context.source === "ozon" ? "Ozon" : "Wildberries";
 
   const totalRevenue =
     totals?.GeneralRetailPrice || sumBy(items, (item) => getItemRevenue(item));
   const totalRetailAmount =
     totals?.GeneralRetailAmount || sumBy(items, (item) => item.retailAmount);
   const totalSuccessfulSales =
-    totals?.GeneralSuccessfulSales || sumBy(items, (item) => item.successfulSales);
+    totals?.GeneralSuccessfulSales ||
+    sumBy(items, (item) => item.successfulSales);
   const totalLogistics =
     totals?.GeneralLogistic || sumBy(items, (item) => item.logistics);
   const totalAcquiring =
@@ -341,13 +357,12 @@ export async function buildABCContext({
   const totalFinalMargin = sumBy(items, (item) => item.finalMargin);
   const totalAdvertising = sumBy(
     items,
-    (item) => toNumber(item.externalAdvertising) + toNumber(item.internalAdvertising),
+    (item) =>
+      toNumber(item.externalAdvertising) + toNumber(item.internalAdvertising),
   );
   const totalDirectCosts = sumBy(items, (item) => item.directCosts);
-  const topRevenueItems = getTopItems(
-    items,
-    context,
-    (item) => getItemRevenue(item),
+  const topRevenueItems = getTopItems(items, context, (item) =>
+    getItemRevenue(item),
   );
   const topMarginItems = getTopItems(
     items,
@@ -369,9 +384,10 @@ export async function buildABCContext({
   return {
     type: "abc",
     title: "ABC-отчет",
-    periodLabel: `${reportTypeLabel}, ${modeLabel}, ${periodLabel}`,
+    periodLabel: `${sourceLabel}, ${reportTypeLabel}, ${modeLabel}, ${periodLabel}`,
     data: {
       report: "ABC-анализ ассортимента",
+      source: sourceLabel,
       reportType: reportTypeLabel,
       mode: modeLabel,
       filters: {

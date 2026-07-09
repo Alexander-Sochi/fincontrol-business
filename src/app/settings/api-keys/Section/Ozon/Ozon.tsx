@@ -25,6 +25,8 @@ function normalizeOzon(item: ApiKeysDataOzon): ApiKeysDataOzon {
           ? ((item as { client_id?: string }).client_id ?? "")
           : "",
     isDeleted: item.isDeleted ?? false,
+    companyId: item.companyId ?? "",
+    createdDate: item.createdDate ?? null,
   };
 }
 
@@ -63,6 +65,8 @@ export default function Ozon() {
       key: "",
       clientId: "",
       isDeleted: false,
+      companyId: "",
+      createdDate: null,
     });
     setIsChanged(true);
   };
@@ -148,7 +152,7 @@ export default function Ozon() {
         {
           key: "name",
           label: "Имя",
-          value: data.name,
+          value: data.name ?? "",
         },
         {
           key: "clientId",

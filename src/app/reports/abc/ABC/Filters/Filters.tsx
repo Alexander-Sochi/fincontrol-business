@@ -33,6 +33,7 @@ import { cn } from "@/lib/utils";
 import type { FiltersABC } from "@/types/types";
 
 const filterSchema = z.object({
+  source: z.enum(["wildberries", "ozon"]).default("wildberries"),
   tax: z
     .string()
     .nullable()
@@ -119,6 +120,7 @@ export default function Filters({
   const form = useForm<FilterFormValues>({
     resolver: zodResolver(filterSchema),
     defaultValues: {
+      source: "wildberries",
       tax: null,
       kpiManager: null,
       reportType: "Barcode",
@@ -155,11 +157,13 @@ export default function Filters({
       kpiManager: normalizeValue(values.kpiManager),
       reportType: values.reportType,
       isUnit: values.isUnit ?? false,
+      source: values.source,
     });
   };
 
   const handleReset = () => {
     form.reset({
+      source: "wildberries",
       tax: null,
       kpiManager: null,
       reportType: "Barcode",
@@ -171,6 +175,7 @@ export default function Filters({
       kpiManager: null,
       reportType: "Barcode",
       isUnit: false,
+      source: "wildberries",
     });
 
     setVisibleColumns(defaultVisibleColumns);
@@ -196,6 +201,33 @@ export default function Filters({
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
+            <FormField
+              control={form.control}
+              name="source"
+              render={({ field }) => (
+                <FormItem className="rounded-[24px] border border-slate-200 bg-slate-50/80 p-4 shadow-sm">
+                  <FormLabel className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                    Источник данных
+                  </FormLabel>
+                  <FormControl>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <SelectTrigger className="h-11 rounded-2xl border-slate-200 bg-white text-sm">
+                        <SelectValue placeholder="Выберите источник" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="wildberries">Wildberries</SelectItem>
+                        <SelectItem value="ozon">Ozon</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormControl>
+                  <FormDescription>
+                    Выберите маркетплейс, из которого собрать ABC-отчет.
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
             <FormField
               control={form.control}
               name="tax"

@@ -234,11 +234,26 @@ export interface ApiKeysDataWb {
 }
 export interface ApiKeysDataOzon {
   id: string;
-  name: string;
+  name: string | null;
+  clientId: string;
+  isDeleted: boolean;
+  createdDate?: string | null;
+  companyId?: string;
+  key: string;
+}
+
+export type CreateOzonApiKeyRequest = {
+  name?: string | null;
   key: string;
   clientId: string;
-  isDeleted?: boolean;
-}
+};
+
+export type UpdateOzonApiKeyRequest = {
+  name?: string | null;
+  key: string;
+  clientId: string;
+  isDeleted: boolean;
+};
 
 export type FieldNames = "name" | "token" | "clientId";
 
@@ -726,6 +741,7 @@ export interface StrictFiltersABC {
   tax?: string;
   kpiManager?: string;
   isUnit?: boolean;
+  source?: ABCReportSource;
   companyId?: string;
 }
 
@@ -734,9 +750,69 @@ export interface FiltersABC {
   kpiManager: string | null;
   reportType: "Article" | "Barcode" | "ProductType";
   isUnit?: boolean;
+  source?: ABCReportSource;
 }
 
+export type ABCReportSource = "wildberries" | "ozon";
 export type ABCReportType = "Article" | "Barcode" | "ProductType";
+
+export type OzonAbcReportResult = {
+  reportStart: string;
+  reportEnd: string;
+  reports: OzonAbcReport[];
+};
+
+export type OzonAbcReport = {
+  sku: number;
+  itemName: string;
+  netSales: number;
+  netCommission: number;
+  netQuantity: number;
+  services: OzonAbcService[];
+};
+
+export type OzonAbcService = {
+  serviceName: string;
+  totalPrice: number;
+};
+
+export type OzonIncomeStatementGroup = {
+  periodStart: string;
+  periodEnd: string;
+  report: OzonIncomeStatement;
+};
+
+export type OzonIncomeStatement = {
+  sales: number;
+  salesCommission: number;
+  returns: number;
+  returnsCommission: number;
+  returnedAmounts: number;
+  quantityOrdered: number;
+  quantityReturned: number;
+  quantityAccrualsSales: number;
+  quantityAccrualsReturns: number;
+  saledAmount: number;
+  salesBonuses: number;
+  returnBonuses: number;
+  salesStandartFee: number;
+  returnsStandartFee: number;
+  costPriceTransactions: number;
+  costPriceRealization: number;
+  operationTotalsByType: OzonIncomeStatementOperation[];
+  serviceTotalsByType: OzonIncomeStatementService[];
+};
+
+export type OzonIncomeStatementOperation = {
+  operationTypeName: string | null;
+  operationType: string | null;
+  totalAmount: number;
+};
+
+export type OzonIncomeStatementService = {
+  serviceTypeName: string | null;
+  totalAmount: number;
+};
 export interface OperationalDetail {
   name: string;
   amount: number;
