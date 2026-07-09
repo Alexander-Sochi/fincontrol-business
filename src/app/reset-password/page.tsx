@@ -1,7 +1,21 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import PasswordReset from "@/components/Forms/PasswordReset/PasswordReset";
 import Heading from "@/components/Heading/Heading";
 import { BookMarkedIcon, MoveLeftIcon, MoveRightIcon } from "lucide-react";
+
+export const metadata: Metadata = {
+  title: "Восстановление пароля ФинТандем",
+  description:
+    "Восстановление доступа к личному кабинету ФинТандем для пользователей финансовой платформы.",
+  alternates: {
+    canonical: "/reset-password",
+  },
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 export default function page() {
   return (

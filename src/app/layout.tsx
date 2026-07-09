@@ -11,6 +11,7 @@ import MainContainer from "@/components/MainContainer/MainContainer";
 import ScrollToTop from "@/components/Buttons/ScrollToTop/ScrollToTop";
 import PageTransition from "@/components/PageTransition/PageTransition";
 import CookieBanner from "@/components/CookieBanner/CookieBanner";
+import { SITE_NAME, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
 const ptSans = PT_Sans({
@@ -20,11 +21,23 @@ const ptSans = PT_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "",
-  description: "",
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
+  title: {
+    default: SITE_NAME,
+    template: `%s | ${SITE_NAME}`,
+  },
   icons: {
     icon: "/icon.svg",
     shortcut: "/icon.svg",
+  },
+  robots: {
+    index: false,
+    follow: false,
+    googleBot: {
+      index: false,
+      follow: false,
+    },
   },
 };
 
@@ -34,7 +47,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="ru">
       <body
         className={`${ptSans.variable} flex min-h-screen w-full overflow-x-clip bg-gradient-to-br from-slate-100 via-white to-blue-100 antialiased`}
       >

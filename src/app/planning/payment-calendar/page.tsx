@@ -239,6 +239,20 @@ export default function PaymentCalendarPage() {
     [calendar, payments],
   );
 
+  const calendarDayStats = useMemo(() => {
+    const monthDays = calendarViewDays.filter((day) => day.currentMonth);
+
+    return {
+      workdays: monthDays.filter((day) => !day.dayInfo.isNonWorkingDay).length,
+      weekends: monthDays.filter(
+        (day) => day.dayInfo.isWeekend && !day.dayInfo.isPublicHoliday,
+      ).length,
+      holidays: monthDays.filter((day) => day.dayInfo.isPublicHoliday).length,
+      shortened: monthDays.filter((day) => day.dayInfo.isShortenedWorkday)
+        .length,
+    };
+  }, [calendarViewDays]);
+
   const monthLabel = useMemo(() => {
     const label = currentDate.toLocaleDateString("ru-RU", {
       month: "long",
@@ -492,43 +506,74 @@ export default function PaymentCalendarPage() {
         </div>
       ) : null}
 
-      <section className="overflow-hidden rounded-[20px] border border-slate-200/80 bg-white shadow-[0_24px_70px_-38px_rgba(15,23,42,0.3)] min-[1450px]:rounded-[24px] min-[1920px]:rounded-[28px]">
-        <div className="border-b border-slate-200/80 bg-[linear-gradient(180deg,#ffffff,#f8fafc)] px-3.5 py-3.5 sm:px-5 sm:py-4 min-[1450px]:px-6 min-[1450px]:py-5">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <section className="overflow-hidden rounded-[24px] border border-slate-200/80 bg-white shadow-[0_26px_80px_-42px_rgba(15,23,42,0.34)] min-[1450px]:rounded-[28px]">
+        <div className="relative border-b border-slate-200/80 bg-[linear-gradient(180deg,#ffffff_0%,#f8fafc_100%)] px-3.5 pb-4 pt-5 sm:px-5 sm:py-5 min-[1450px]:px-6 min-[1450px]:py-6">
+          <div className="absolute inset-x-0 top-0 h-1 bg-[linear-gradient(90deg,#2563eb_0%,#14b8a6_34%,#f59e0b_68%,#f43f5e_100%)]" />
+          <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
             <div className="min-w-0">
-              <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-blue-600 xl:text-[11px]">
+              <div className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-blue-700 xl:text-[11px]">
+                <CalendarIcon className="h-3.5 w-3.5" />
                 План движения денег
               </div>
-              <h2 className="mt-1 text-lg font-semibold capitalize text-slate-950 sm:text-xl min-[1450px]:text-2xl">
-                {monthLabel}
-              </h2>
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                  Поступления
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-rose-500" />
-                  Списания
-                </span>
-                <span>Нажмите на день, чтобы открыть операции</span>
+              <div className="mt-3 flex flex-col gap-3 lg:flex-row lg:items-end">
+                <div>
+                  <h2 className="text-2xl font-semibold capitalize tracking-tight text-slate-950 sm:text-3xl min-[1450px]:text-[34px]">
+                    {monthLabel}
+                  </h2>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.12)]" />
+                      Поступления
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full bg-rose-500 shadow-[0_0_0_3px_rgba(244,63,94,0.12)]" />
+                      Списания
+                    </span>
+                    <span>Нажмите на день, чтобы открыть операции</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <CalendarStatusPill
+                    label="Рабочие"
+                    value={calendarDayStats.workdays}
+                    tone="workday"
+                  />
+                  <CalendarStatusPill
+                    label="Выходные"
+                    value={calendarDayStats.weekends}
+                    tone="weekend"
+                  />
+                  <CalendarStatusPill
+                    label="Праздники"
+                    value={calendarDayStats.holidays}
+                    tone="holiday"
+                  />
+                  {calendarDayStats.shortened > 0 ? (
+                    <CalendarStatusPill
+                      label="Сокращённые"
+                      value={calendarDayStats.shortened}
+                      tone="shortened"
+                    />
+                  ) : null}
+                </div>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+              <div className="inline-flex rounded-2xl border border-slate-200 bg-white p-1 shadow-[0_14px_32px_-24px_rgba(15,23,42,0.35)]">
                 <button
                   type="button"
                   aria-label="Предыдущий месяц"
                   onClick={() => changeMonth(-1)}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 transition hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   <ChevronLeftIcon className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
                   onClick={goToToday}
-                  className="h-9 border-x border-slate-100 px-3 text-xs font-semibold text-slate-700 transition hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className="h-10 border-x border-slate-100 px-4 text-xs font-semibold text-slate-700 transition hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   Сегодня
                 </button>
@@ -536,7 +581,7 @@ export default function PaymentCalendarPage() {
                   type="button"
                   aria-label="Следующий месяц"
                   onClick={() => changeMonth(1)}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 transition hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   <ChevronRightIcon className="h-4 w-4" />
                 </button>
@@ -545,7 +590,7 @@ export default function PaymentCalendarPage() {
               <button
                 type="button"
                 onClick={openCreateForVisibleMonth}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[linear-gradient(135deg,#0f172a,#1e3a8a)] px-4 text-xs font-semibold text-white shadow-[0_16px_30px_-20px_rgba(30,58,138,0.8)] transition hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-[linear-gradient(135deg,#0f172a_0%,#1d4ed8_100%)] px-5 text-xs font-semibold text-white shadow-[0_22px_42px_-26px_rgba(30,64,175,0.85)] transition hover:-translate-y-0.5 hover:shadow-[0_26px_48px_-28px_rgba(30,64,175,0.95)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
               >
                 <PlusIcon className="h-4 w-4" />
                 Запланировать платёж
@@ -554,9 +599,9 @@ export default function PaymentCalendarPage() {
           </div>
         </div>
 
-        <div className="p-2.5 sm:p-3 min-[1450px]:p-4">
+        <div className="bg-[linear-gradient(180deg,#ffffff_0%,#f8fafc_100%)] p-2.5 sm:p-3 min-[1450px]:p-4">
           <div className="md:hidden">
-            <div className="mb-1 grid grid-cols-7">
+            <div className="mb-1 grid grid-cols-7 gap-1 rounded-2xl bg-slate-100/70 p-1">
               {WEEK_DAYS.map((day) => (
                 <div
                   key={day}
@@ -566,7 +611,7 @@ export default function PaymentCalendarPage() {
                 </div>
               ))}
             </div>
-            <div className="grid grid-cols-7 gap-1">
+            <div className="grid grid-cols-7 gap-1.5">
               {calendarViewDays.map((day, index) => {
                 const isSelected = selectedDate === day.dateISO;
                 const dayAriaLabel = getDayAriaLabel(
@@ -583,10 +628,10 @@ export default function PaymentCalendarPage() {
                     aria-label={dayAriaLabel}
                     title={day.dayInfo.tooltip}
                     className={[
-                      "relative flex h-12 flex-col items-center justify-center rounded-xl border border-transparent text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
+                      "relative flex h-14 flex-col items-center justify-center overflow-hidden rounded-2xl border text-xs font-semibold shadow-sm transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
                       getMobileDaySurfaceClasses(day.dayInfo, day.currentMonth),
                       isSelected
-                        ? "z-10 border-blue-300 ring-2 ring-blue-500/75 ring-offset-1"
+                        ? "z-10 border-blue-300 ring-2 ring-blue-500/75 ring-offset-1 ring-offset-white"
                         : "",
                     ].join(" ")}
                   >
@@ -627,7 +672,7 @@ export default function PaymentCalendarPage() {
           </div>
 
           <div className="hidden md:block">
-            <div className="grid grid-cols-7 rounded-t-2xl border border-b-0 border-slate-200 bg-slate-50/90">
+            <div className="grid grid-cols-7 gap-2 rounded-2xl bg-slate-100/75 p-2 ring-1 ring-slate-200/80">
               {WEEK_DAYS.map((day) => (
                 <div
                   key={day}
@@ -637,7 +682,7 @@ export default function PaymentCalendarPage() {
                 </div>
               ))}
             </div>
-            <div className="grid grid-cols-7 gap-px overflow-hidden rounded-b-2xl border border-slate-200 bg-slate-200">
+            <div className="mt-2 grid grid-cols-7 gap-2">
               {calendarViewDays.map((day, index) => {
                 const isSelected = selectedDate === day.dateISO;
                 const visiblePayments = day.payments.slice(0, 2);
@@ -657,23 +702,29 @@ export default function PaymentCalendarPage() {
                     aria-label={dayAriaLabel}
                     title={day.dayInfo.tooltip}
                     className={[
-                      "group relative min-h-[126px] min-w-0 overflow-hidden p-2.5 text-left transition focus:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 min-[1366px]:min-h-[142px] min-[1450px]:p-3",
+                      "group relative isolate min-h-[132px] min-w-0 overflow-hidden rounded-[18px] border p-2.5 text-left shadow-[0_14px_34px_-32px_rgba(15,23,42,0.55)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-30px_rgba(15,23,42,0.5)] focus:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 min-[1366px]:min-h-[148px] min-[1450px]:p-3",
                       getDesktopDaySurfaceClasses(
                         day.dayInfo,
                         day.currentMonth,
                       ),
                       isSelected
-                        ? "z-10 shadow-[inset_0_0_0_999px_rgba(239,246,255,0.42)] ring-2 ring-inset ring-blue-500/75"
+                        ? "z-10 border-blue-300 shadow-[0_20px_44px_-28px_rgba(37,99,235,0.6),inset_0_0_0_999px_rgba(239,246,255,0.46)] ring-2 ring-blue-500/75"
                         : "",
                     ].join(" ")}
                   >
-                    <div className="flex items-start justify-between gap-2">
+                    {getWeekendMarkLabel(day.dayInfo) ? (
+                      <span className={getWeekendMarkClasses(day.dayInfo)}>
+                        {getWeekendMarkLabel(day.dayInfo)}
+                      </span>
+                    ) : null}
+
+                    <div className="relative z-10 flex items-start justify-between gap-2">
                       <span
                         className={[
-                          "inline-flex h-7 min-w-7 items-center justify-center gap-1 rounded-lg px-1.5 text-xs font-semibold",
+                          "inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-xl px-2 text-sm font-semibold shadow-sm",
                           day.isToday
                             ? "bg-blue-600 text-white shadow-sm"
-                            : getDateBadgeTextClasses(
+                            : getDateBadgeClasses(
                                 day.dayInfo,
                                 day.currentMonth,
                               ),
@@ -690,21 +741,44 @@ export default function PaymentCalendarPage() {
                           </span>
                         ) : null}
                       </span>
-                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-300 opacity-0 transition group-hover:bg-white group-hover:text-blue-600 group-hover:opacity-100">
-                        <PlusIcon className="h-3.5 w-3.5" />
-                      </span>
+                      <div className="flex items-center gap-1">
+                        {getDayStateLabel(day.dayInfo) ? (
+                          <span className={getDayStateChipClasses(day.dayInfo)}>
+                            {getDayStateLabel(day.dayInfo)}
+                          </span>
+                        ) : null}
+                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200/80 bg-white/80 text-slate-300 opacity-0 shadow-sm transition group-hover:text-blue-600 group-hover:opacity-100">
+                          <PlusIcon className="h-3.5 w-3.5" />
+                        </span>
+                      </div>
                     </div>
 
+                    {day.dayInfo.tooltip ? (
+                      <div
+                        className={[
+                          "relative z-10 mt-2 flex min-h-5 items-center gap-1.5 truncate text-[10px] font-semibold",
+                          day.dayInfo.isPublicHoliday
+                            ? "text-amber-700"
+                            : "text-slate-500",
+                        ].join(" ")}
+                      >
+                        {day.dayInfo.isPublicHoliday ? (
+                          <span className="text-amber-500">★</span>
+                        ) : null}
+                        <span className="truncate">{day.dayInfo.tooltip}</span>
+                      </div>
+                    ) : null}
+
                     {day.payments.length ? (
-                      <div className="mt-2 space-y-1.5">
+                      <div className="relative z-10 mt-2 space-y-1.5">
                         <div className="flex flex-wrap gap-1">
                           {day.income > 0 ? (
-                            <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-700 min-[1450px]:text-[10px]">
+                            <span className="rounded-lg border border-emerald-100 bg-emerald-50/90 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-700 shadow-sm min-[1450px]:text-[10px]">
                               +{formatCompactCurrency(day.income)}
                             </span>
                           ) : null}
                           {day.expense > 0 ? (
-                            <span className="rounded-md bg-rose-50 px-1.5 py-0.5 text-[9px] font-semibold text-rose-700 min-[1450px]:text-[10px]">
+                            <span className="rounded-lg border border-rose-100 bg-rose-50/90 px-1.5 py-0.5 text-[9px] font-semibold text-rose-700 shadow-sm min-[1450px]:text-[10px]">
                               −{formatCompactCurrency(day.expense)}
                             </span>
                           ) : null}
@@ -712,7 +786,7 @@ export default function PaymentCalendarPage() {
                         {visiblePayments.map((payment) => (
                           <div
                             key={payment.id}
-                            className="flex min-w-0 items-center gap-1.5 text-[10px] text-slate-600 min-[1450px]:text-[11px]"
+                            className="flex min-w-0 items-center gap-1.5 rounded-lg border border-white/70 bg-white/75 px-2 py-1 text-[10px] text-slate-600 shadow-sm min-[1450px]:text-[11px]"
                           >
                             <span
                               className={`h-1.5 w-1.5 shrink-0 rounded-full ${payment.type === "Income" ? "bg-emerald-500" : "bg-rose-500"}`}
@@ -721,13 +795,13 @@ export default function PaymentCalendarPage() {
                           </div>
                         ))}
                         {hiddenCount > 0 ? (
-                          <div className="text-[10px] font-medium text-blue-600">
+                          <div className="inline-flex rounded-lg bg-blue-50 px-2 py-1 text-[10px] font-semibold text-blue-700 ring-1 ring-blue-100">
                             Ещё {hiddenCount}
                           </div>
                         ) : null}
                       </div>
                     ) : day.currentMonth ? (
-                      <div className="mt-8 text-[10px] text-slate-300 opacity-0 transition group-hover:opacity-100">
+                      <div className="relative z-10 mt-6 inline-flex rounded-lg border border-dashed border-slate-200 bg-white/55 px-2 py-1 text-[10px] font-medium text-slate-400 opacity-0 transition group-hover:opacity-100">
                         Добавить операцию
                       </div>
                     ) : null}
@@ -1241,31 +1315,61 @@ function MiniSummaryCard({
   );
 }
 
+function CalendarStatusPill({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: number;
+  tone: "workday" | "weekend" | "holiday" | "shortened";
+}) {
+  const map = {
+    workday:
+      "border-emerald-100 bg-emerald-50/80 text-emerald-800 shadow-[0_10px_24px_-20px_rgba(16,185,129,0.7)]",
+    weekend:
+      "border-sky-100 bg-sky-50/80 text-sky-800 shadow-[0_10px_24px_-20px_rgba(14,165,233,0.7)]",
+    holiday:
+      "border-amber-200 bg-amber-50/90 text-amber-900 shadow-[0_10px_24px_-20px_rgba(245,158,11,0.75)]",
+    shortened:
+      "border-violet-100 bg-violet-50/80 text-violet-800 shadow-[0_10px_24px_-20px_rgba(124,58,237,0.65)]",
+  };
+
+  return (
+    <span
+      className={`inline-flex h-9 items-center gap-2 rounded-2xl border px-3 text-xs font-semibold ${map[tone]}`}
+    >
+      <span className="text-base leading-none">{value}</span>
+      {label}
+    </span>
+  );
+}
+
 function CalendarLegend() {
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2.5 text-[11px] font-medium text-slate-600">
+    <div className="mt-3 grid gap-2 rounded-2xl border border-slate-200/80 bg-white/85 p-2.5 text-[11px] font-medium text-slate-600 shadow-[0_18px_44px_-36px_rgba(15,23,42,0.32)] sm:flex sm:flex-wrap sm:items-center sm:gap-2">
       <LegendItem label="Рабочий день">
-        <span className="h-3.5 w-3.5 rounded-md border border-slate-200 bg-white" />
+        <span className="h-4 w-4 rounded-lg border border-slate-200 bg-white shadow-sm" />
       </LegendItem>
       <LegendItem label="Суббота">
-        <span className="relative h-3.5 w-3.5 overflow-hidden rounded-md border border-sky-100 bg-[linear-gradient(180deg,#f8fbff_0%,#ffffff_100%)] before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-sky-300/70" />
+        <span className="relative h-4 w-4 overflow-hidden rounded-lg bg-[linear-gradient(135deg,#ffffff_0%,#eef8ff_58%,#e6f3ff_100%)] shadow-sm before:absolute before:inset-x-1 before:top-0 before:h-1 before:rounded-b-full before:bg-sky-400/70" />
       </LegendItem>
       <LegendItem label="Воскресенье">
-        <span className="relative h-3.5 w-3.5 overflow-hidden rounded-md border border-rose-100 bg-[linear-gradient(180deg,#fff9fb_0%,#ffffff_100%)] before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-rose-300/70" />
+        <span className="relative h-4 w-4 overflow-hidden rounded-lg bg-[linear-gradient(135deg,#ffffff_0%,#fff1f4_58%,#ffe8ee_100%)] shadow-sm before:absolute before:inset-x-1 before:top-0 before:h-1 before:rounded-b-full before:bg-rose-400/70" />
       </LegendItem>
       <LegendItem label="Госпраздник">
-        <span className="inline-flex h-3.5 w-3.5 items-center justify-center rounded-md border border-amber-200 bg-amber-50 text-[9px] leading-none text-amber-500">
+        <span className="inline-flex h-4 w-4 items-center justify-center rounded-lg border border-amber-200 bg-amber-50 text-[10px] leading-none text-amber-500 shadow-sm">
           ★
         </span>
       </LegendItem>
       <LegendItem label="Сегодня">
-        <span className="h-3.5 w-3.5 rounded-md bg-blue-600" />
+        <span className="h-4 w-4 rounded-lg bg-blue-600 shadow-[0_0_0_3px_rgba(37,99,235,0.13)]" />
       </LegendItem>
       <LegendItem label="Выбрано">
-        <span className="h-3.5 w-3.5 rounded-md border-2 border-blue-500 bg-blue-50" />
+        <span className="h-4 w-4 rounded-lg border-2 border-blue-500 bg-blue-50" />
       </LegendItem>
       <LegendItem label="Есть платежи">
-        <span className="inline-flex h-3.5 w-4 items-center justify-center gap-0.5">
+        <span className="inline-flex h-4 w-5 items-center justify-center gap-0.5 rounded-lg bg-slate-50">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
           <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
         </span>
@@ -1282,7 +1386,7 @@ function LegendItem({
   children: React.ReactNode;
 }) {
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-1 py-0.5">
       {children}
       {label}
     </span>
@@ -1319,18 +1423,18 @@ function getWeekDayHeaderClasses(
 ) {
   const base =
     viewport === "mobile"
-      ? "py-2 text-center text-[10px] font-semibold uppercase"
-      : "border-r border-slate-200 px-2 py-2.5 text-center text-[10px] font-semibold uppercase tracking-[0.14em] last:border-r-0";
+      ? "rounded-xl py-2 text-center text-[10px] font-semibold uppercase"
+      : "rounded-xl px-2 py-2.5 text-center text-[10px] font-semibold uppercase tracking-[0.14em]";
 
   if (day === "Сб") {
-    return `${base} bg-sky-50/45 text-sky-600`;
+    return `${base} border border-slate-200 bg-white text-sky-700 shadow-sm`;
   }
 
   if (day === "Вс") {
-    return `${base} bg-rose-50/45 text-rose-600`;
+    return `${base} border border-slate-200 bg-white text-rose-700 shadow-sm`;
   }
 
-  return `${base} text-slate-400`;
+  return `${base} border border-white/70 bg-white/70 text-slate-400`;
 }
 
 function getMobileDaySurfaceClasses(
@@ -1344,13 +1448,13 @@ function getMobileDaySurfaceClasses(
   switch (dayInfo.kind) {
     case "official-holiday":
     case "transferred-holiday":
-      return "bg-[linear-gradient(135deg,#fffbeb_0%,#fff7ed_48%,#ffffff_100%)] text-amber-900 shadow-[inset_0_3px_0_rgba(252,211,77,0.55)] hover:bg-amber-50";
+      return "border-amber-200 bg-[linear-gradient(135deg,#fffbeb_0%,#fff7ed_48%,#ffffff_100%)] text-amber-900 shadow-[inset_0_4px_0_rgba(251,191,36,0.7),0_12px_28px_-24px_rgba(245,158,11,0.8)] hover:bg-amber-50";
     case "saturday":
-      return "bg-[linear-gradient(180deg,#f8fbff_0%,#ffffff_72%)] text-sky-800 shadow-[inset_0_3px_0_rgba(125,211,252,0.45)] hover:bg-sky-50/70";
+      return "border-0 bg-[linear-gradient(135deg,#ffffff_0%,#f3faff_48%,#e8f4ff_100%)] text-sky-800 shadow-[inset_0_3px_0_rgba(56,189,248,0.48),0_12px_26px_-22px_rgba(14,165,233,0.55)] hover:bg-sky-50/50";
     case "sunday":
-      return "bg-[linear-gradient(180deg,#fff9fb_0%,#ffffff_72%)] text-rose-800 shadow-[inset_0_3px_0_rgba(253,164,175,0.45)] hover:bg-rose-50/70";
+      return "border-0 bg-[linear-gradient(135deg,#ffffff_0%,#fff6f8_48%,#ffedf2_100%)] text-rose-800 shadow-[inset_0_3px_0_rgba(251,113,133,0.42),0_12px_26px_-22px_rgba(244,63,94,0.5)] hover:bg-rose-50/50";
     default:
-      return "bg-white text-slate-700 hover:bg-blue-50 hover:text-blue-700";
+      return "border-slate-200 bg-white text-slate-700 hover:bg-blue-50 hover:text-blue-700";
   }
 }
 
@@ -1359,39 +1463,97 @@ function getDesktopDaySurfaceClasses(
   currentMonth: boolean,
 ) {
   if (!currentMonth) {
-    return "bg-slate-50/85 text-slate-300";
+    return "border-slate-200/80 bg-slate-50/75 text-slate-300 shadow-none";
   }
 
   switch (dayInfo.kind) {
     case "official-holiday":
     case "transferred-holiday":
-      return "bg-[linear-gradient(135deg,#fffbeb_0%,#fffaf0_52%,#ffffff_100%)] before:absolute before:inset-x-3 before:top-0 before:h-1 before:rounded-b-full before:bg-amber-300/65 hover:z-10 hover:bg-amber-50";
+      return "border-amber-200 bg-[linear-gradient(135deg,#fff7ed_0%,#fffbeb_45%,#ffffff_100%)] before:absolute before:inset-x-4 before:top-0 before:h-1.5 before:rounded-b-full before:bg-amber-300 after:pointer-events-none after:absolute after:bottom-3 after:right-3 after:z-0 after:h-14 after:w-14 after:rounded-full after:border after:border-amber-200/60 after:bg-amber-100/25 hover:z-10 hover:border-amber-300 hover:bg-amber-50";
     case "saturday":
-      return "bg-[linear-gradient(180deg,#f8fbff_0%,#ffffff_68%)] before:absolute before:inset-y-3 before:left-0 before:w-1 before:rounded-r-full before:bg-sky-300/60 hover:z-10 hover:bg-sky-50/60";
+      return "border-0 bg-[linear-gradient(135deg,#ffffff_0%,#f2faff_44%,#e7f4ff_100%)] before:absolute before:inset-x-6 before:top-0 before:h-1 before:rounded-b-full before:bg-sky-400/65 hover:z-10 hover:bg-sky-50/50";
     case "sunday":
-      return "bg-[linear-gradient(180deg,#fff9fb_0%,#ffffff_68%)] before:absolute before:inset-y-3 before:left-0 before:w-1 before:rounded-r-full before:bg-rose-300/60 hover:z-10 hover:bg-rose-50/60";
+      return "border-0 bg-[linear-gradient(135deg,#ffffff_0%,#fff5f7_44%,#ffebf0_100%)] before:absolute before:inset-x-6 before:top-0 before:h-1 before:rounded-b-full before:bg-rose-400/65 hover:z-10 hover:bg-rose-50/50";
     default:
-      return "bg-white hover:z-10 hover:bg-blue-50/40";
+      return "border-slate-200/85 bg-white hover:z-10 hover:border-blue-200 hover:bg-blue-50/40";
   }
 }
 
-function getDateBadgeTextClasses(
+function getWeekendMarkLabel(dayInfo: RussianCalendarDayInfo) {
+  if (dayInfo.isPublicHoliday) return "";
+  if (dayInfo.kind === "saturday") return "СБ";
+  if (dayInfo.kind === "sunday") return "ВС";
+
+  return "";
+}
+
+function getWeekendMarkClasses(dayInfo: RussianCalendarDayInfo) {
+  const base =
+    "pointer-events-none absolute bottom-2 right-3 z-0 text-[28px] font-semibold tracking-[0.08em] opacity-[0.12] min-[1450px]:text-[34px]";
+
+  if (dayInfo.kind === "saturday") {
+    return `${base} text-sky-700`;
+  }
+
+  if (dayInfo.kind === "sunday") {
+    return `${base} text-rose-700`;
+  }
+
+  return base;
+}
+
+function getDateBadgeClasses(
   dayInfo: RussianCalendarDayInfo,
   currentMonth: boolean,
 ) {
-  if (!currentMonth) return "text-slate-300";
+  if (!currentMonth) return "bg-slate-100/70 text-slate-300 shadow-none";
 
   switch (dayInfo.kind) {
     case "official-holiday":
     case "transferred-holiday":
-      return "text-amber-900";
+      return "border border-amber-200 bg-white/85 text-amber-900";
     case "saturday":
-      return "text-sky-700";
+      return "bg-white/75 text-sky-700";
     case "sunday":
-      return "text-rose-700";
+      return "bg-white/75 text-rose-700";
     default:
-      return "text-slate-700";
+      return "border border-slate-100 bg-slate-50 text-slate-700";
   }
+}
+
+function getDayStateLabel(dayInfo: RussianCalendarDayInfo) {
+  if (dayInfo.kind === "official-holiday") return "Праздник";
+  if (dayInfo.kind === "transferred-holiday") return "Перенос";
+  if (dayInfo.isShortenedWorkday) return "Сокр.";
+
+  return "";
+}
+
+function getDayStateChipClasses(dayInfo: RussianCalendarDayInfo) {
+  const base =
+    "inline-flex h-7 items-center rounded-full border px-2 text-[10px] font-semibold shadow-sm";
+
+  if (dayInfo.kind === "official-holiday") {
+    return `${base} border-amber-200 bg-amber-100 text-amber-900`;
+  }
+
+  if (dayInfo.kind === "transferred-holiday") {
+    return `${base} border-amber-200 bg-amber-50 text-amber-800`;
+  }
+
+  if (dayInfo.isShortenedWorkday) {
+    return `${base} border-violet-100 bg-violet-50 text-violet-700`;
+  }
+
+  if (dayInfo.isSunday) {
+    return `${base} border-rose-100 bg-rose-50 text-rose-700`;
+  }
+
+  if (dayInfo.isSaturday) {
+    return `${base} border-sky-100 bg-sky-50 text-sky-700`;
+  }
+
+  return `${base} border-slate-200 bg-white text-slate-600`;
 }
 
 function formatCurrency(value: number) {

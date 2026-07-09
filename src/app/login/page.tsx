@@ -1,5 +1,20 @@
+import type { Metadata } from "next";
+
 import LoginForm from "@/components/Forms/LoginForm/LoginForm";
 import FinTandemLogo from "@/app/login/FinTandemLogo";
+
+export const metadata: Metadata = {
+  title: "Вход в ФинТандем",
+  description:
+    "Вход в личный кабинет ФинТандем для управления финансовым учетом, ДДС, ОПиУ, платежным календарем и отчетами бизнеса.",
+  alternates: {
+    canonical: "/login",
+  },
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 const backgroundGlows = [
   "left-[8%] top-[-120px] h-[320px] w-[320px] bg-[#2447ff]/14",
@@ -49,9 +64,14 @@ export default function Page() {
                 Защищённый вход
               </div>
 
-              <h2 className="text-[24px] font-semibold tracking-[-0.02em] text-white">
+              <h1 className="text-[24px] font-semibold tracking-normal text-white">
                 Вход в систему
-              </h2>
+              </h1>
+
+              <p className="mt-2 text-sm leading-6 text-slate-400">
+                ФинТандем объединяет финансовый учет, ДДС, ОПиУ,
+                платежный календарь и аналитику бизнеса в одном кабинете.
+              </p>
 
             </div>
 

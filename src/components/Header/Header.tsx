@@ -21,6 +21,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { whatsNewEntries } from "@/data/whatsNew";
 import { fetchCurrentAccountsBalance } from "@/lib/balances";
 import { COOKIE_NAMES } from "@/lib/cookieNames";
+import { isPublicShellPath } from "@/lib/publicRoutes";
 import { useSideBar } from "@/providers/SideBarContext/SideBarContext";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useStore } from "@/store/store";
@@ -74,7 +75,7 @@ export default function Header() {
     (item) => !item.read,
   ).length;
   const totalUnreadCount = unreadNotificationsCount + unreadWhatsNewCount;
-  const isAuthPage = pathName === "/login" || pathName === "/register";
+  const isAuthPage = isPublicShellPath(pathName);
   const licenseExpiresAt = profileData?.LicenseDateStop
     ? new Date(profileData.LicenseDateStop).getTime()
     : null;

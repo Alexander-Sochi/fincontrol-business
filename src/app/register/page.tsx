@@ -1,5 +1,20 @@
+import type { Metadata } from "next";
+
 import FinTandemLogo from "@/app/login/FinTandemLogo";
 import Registration from "@/components/Forms/Registration/Registration";
+
+export const metadata: Metadata = {
+  title: "Регистрация в ФинТандем",
+  description:
+    "Создайте аккаунт ФинТандем, чтобы автоматизировать финансовый учет бизнеса, ДДС, ОПиУ, платежный календарь и аналитику.",
+  alternates: {
+    canonical: "/register",
+  },
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 const backgroundGlows = [
   "left-[8%] top-[-120px] h-[320px] w-[320px] bg-[#2447ff]/14",
@@ -48,9 +63,9 @@ export default function Page() {
                 7 дней бесплатного доступа
               </div>
 
-              <h2 className="text-[24px] font-semibold tracking-[-0.02em] text-white">
+              <h1 className="text-[24px] font-semibold tracking-normal text-white">
                 Создание аккаунта
-              </h2>
+              </h1>
 
               <p className="mt-2 text-sm leading-6 text-slate-400">
                 Заполните данные, чтобы получить доступ к платформе и сразу

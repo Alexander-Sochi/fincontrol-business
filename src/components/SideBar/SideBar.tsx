@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { usePathname } from "next/navigation";
 
 import FinTandemLogo from "@/app/login/FinTandemLogo";
+import { isPublicShellPath } from "@/lib/publicRoutes";
 import { useSideBar } from "@/providers/SideBarContext/SideBarContext";
 import { useStore } from "@/store/store";
 import { PanelRightCloseIcon, PanelRightOpenIcon, X } from "lucide-react";
@@ -31,11 +33,17 @@ function useWindowSize() {
 export default function SideBar() {
   const { isOpen, toggleSideBar, isCollapsed, toggleCollapsed } = useSideBar();
   const profileData = useStore((state) => state.profileData);
+  const pathName = usePathname();
   const width = useWindowSize();
+  const isPublicShell = isPublicShellPath(pathName);
   const isMobileViewport = width > 0 ? width < 1200 : false;
   const isDesktopCollapsed = isCollapsed && !isMobileViewport;
 
   useEffect(() => {
+    if (isPublicShell) {
+      return;
+    }
+
     if (!width) {
       return;
     }
@@ -43,9 +51,13 @@ export default function SideBar() {
     if (width >= 1200 && !isOpen) {
       toggleSideBar(true);
     }
-  }, [isOpen, toggleSideBar, width]);
+  }, [isOpen, isPublicShell, toggleSideBar, width]);
 
   useEffect(() => {
+    if (isPublicShell) {
+      return;
+    }
+
     if (!isOpen || !isMobileViewport) {
       return;
     }
@@ -56,7 +68,7 @@ export default function SideBar() {
     return () => {
       document.body.style.overflow = previousOverflow;
     };
-  }, [isMobileViewport, isOpen]);
+  }, [isMobileViewport, isOpen, isPublicShell]);
 
   const handleMenuAction = () => {
     if (isMobileViewport) {
@@ -82,6 +94,10 @@ export default function SideBar() {
   ) : (
     <PanelRightCloseIcon className="h-4 w-4" />
   );
+
+  if (isPublicShell) {
+    return null;
+  }
 
   return (
     <>
