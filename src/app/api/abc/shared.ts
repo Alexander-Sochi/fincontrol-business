@@ -30,6 +30,29 @@ type BackendResult = BackendPayload & {
   url: string;
 };
 
+const NO_DATA_MARKERS = [
+  "записей за период не найдено",
+  "за выбранный период нет данных",
+  "за указанный период нет данных",
+  "данные за период не найдены",
+  "no records found",
+  "no data for the period",
+];
+
+const collectText = (value: unknown): string => {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.map(collectText).join(" ");
+  if (typeof value === "object" && value !== null) {
+    return Object.values(value).map(collectText).join(" ");
+  }
+  return "";
+};
+
+const isNoDataResult = (result: BackendResult) => {
+  const message = collectText(result.payload ?? result.rawText).toLowerCase();
+  return NO_DATA_MARKERS.some((marker) => message.includes(marker));
+};
+
 async function readBackendPayload(response: Response): Promise<BackendPayload> {
   // Backend errors may come as JSON or as plain text, so keep both forms.
   const rawText = (await response.text()).trim();
@@ -161,6 +184,10 @@ export async function proxyABCReport(req: Request, reportType: ABCReportType) {
 
     if (result.ok) {
       return NextResponse.json(result.payload);
+    }
+
+    if (isNoDataResult(result)) {
+      return NextResponse.json({ items: [], totals: null });
     }
 
     return buildABCErrorResponse(reportType, result, dateFrom, dateTo);

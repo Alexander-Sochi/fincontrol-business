@@ -17,12 +17,14 @@ const isAbortError = (error: unknown) =>
 type LegacyABCReportResult = Partial<ABCReportResult>;
 type RawABCReportResult = ABCBackendReportResult & LegacyABCReportResult;
 type RawABCTotals = Partial<ABCGeneralTotals & ABCBackendGeneralTotals>;
-type ApiErrorPayload = {
-  message?: unknown;
-  error?: unknown;
-  title?: unknown;
-  details?: unknown;
-};
+const NO_DATA_MARKERS = [
+  "записей за период не найдено",
+  "за выбранный период нет данных",
+  "за указанный период нет данных",
+  "данные за период не найдены",
+  "no records found",
+  "no data for the period",
+];
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -325,28 +327,24 @@ const extractErrorMessage = (payload: unknown): string => {
     return payload;
   }
 
+  if (Array.isArray(payload)) {
+    return payload.map(extractErrorMessage).filter(Boolean).join(" ");
+  }
+
   if (!isRecord(payload)) {
     return "";
   }
 
-  const errorPayload = payload as ApiErrorPayload;
-  const candidates = [
-    errorPayload.message,
-    errorPayload.error,
-    errorPayload.title,
-    isRecord(errorPayload.details) ? errorPayload.details.message : null,
-    typeof errorPayload.details === "string" ? errorPayload.details : null,
-  ];
-
-  return candidates
-    .filter((value): value is string => typeof value === "string")
+  return Object.values(payload)
+    .map(extractErrorMessage)
+    .filter(Boolean)
     .join(" ");
 };
 
 const isNoRecordsError = (payload: unknown) =>
-  extractErrorMessage(payload)
-    .toLowerCase()
-    .includes("записей за период не найдено");
+  NO_DATA_MARKERS.some((marker) =>
+    extractErrorMessage(payload).toLowerCase().includes(marker),
+  );
 
 /**
  * Получение ABC отчёта за прошлый месяц
@@ -399,7 +397,7 @@ export const fetchABCWithDate = async (
       const text = await res.text();
       const payload = parseErrorPayload(text);
 
-      if (res.status === 400 && isNoRecordsError(payload)) {
+      if (isNoRecordsError(payload)) {
         return EMPTY_ABC_REPORT;
       }
 
@@ -435,7 +433,7 @@ export const fetchOzonABCWithDate = async (
     const text = await res.text();
     const payload = parseErrorPayload(text);
 
-    if (res.status === 400 && isNoRecordsError(payload)) {
+    if (isNoRecordsError(payload)) {
       return EMPTY_ABC_REPORT;
     }
 

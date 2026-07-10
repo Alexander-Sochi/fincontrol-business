@@ -350,6 +350,10 @@ export default function ABC() {
                       })
                     }
                   />
+                  <p className="px-2 pb-2 text-xs font-medium text-slate-600">
+                    {isLoading ? "Выполняется запрос" : "Запрос выполнен"} за
+                    период: {periodLabel}
+                  </p>
                 </div>
               </section>
 
@@ -415,6 +419,7 @@ export default function ABC() {
               items={data}
               isLoading={isLoading}
               columnVisibility={columnVisibility}
+              periodLabel={periodLabel}
             />
           </div>
         </div>

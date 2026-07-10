@@ -118,6 +118,7 @@ interface DataTableProps {
   items: Abc[];
   isLoading?: boolean;
   columnVisibility: VisibilityState;
+  periodLabel?: string;
 }
 
 const abcSortingFn = (
@@ -191,6 +192,7 @@ export default function ABCTable({
   items,
   isLoading = false,
   columnVisibility,
+  periodLabel,
 }: DataTableProps) {
   const [sorting, setSorting] = useState<SortingState>([
     { id: "combinedABC", desc: false },
@@ -289,8 +291,12 @@ export default function ABCTable({
     return (
       <div className="rounded-[24px] border border-slate-200 bg-white p-3">
         <EmptyState
-          title="За выбранный период нет данных"
-          description="Попробуйте изменить даты или параметры отчета, чтобы построить новый срез ABC-анализа."
+          title={
+            periodLabel
+              ? `За период ${periodLabel} нет данных`
+              : "За выбранный период нет данных"
+          }
+          description="Запрос выполнен успешно. Попробуйте изменить даты или параметры отчета, чтобы построить новый срез ABC-анализа."
         />
       </div>
     );

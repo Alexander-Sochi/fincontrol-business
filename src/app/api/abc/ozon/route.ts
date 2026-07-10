@@ -16,6 +16,29 @@ type BackendResult = BackendPayload & {
   url: string;
 };
 
+const NO_DATA_MARKERS = [
+  "записей за период не найдено",
+  "за выбранный период нет данных",
+  "за указанный период нет данных",
+  "данные за период не найдены",
+  "no records found",
+  "no data for the period",
+];
+
+const collectText = (value: unknown): string => {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.map(collectText).join(" ");
+  if (typeof value === "object" && value !== null) {
+    return Object.values(value).map(collectText).join(" ");
+  }
+  return "";
+};
+
+const isNoDataResult = (result: BackendResult) => {
+  const message = collectText(result.payload ?? result.rawText).toLowerCase();
+  return NO_DATA_MARKERS.some((marker) => message.includes(marker));
+};
+
 const getRequiredDate = (request: Request, name: "dateFrom" | "dateTo") => {
   const url = new URL(request.url);
   const headerValue =
@@ -121,6 +144,10 @@ export async function GET(request: Request) {
 
     if (result.ok) {
       return NextResponse.json(result.payload);
+    }
+
+    if (isNoDataResult(result)) {
+      return NextResponse.json({ reports: [] });
     }
 
     return buildErrorResponse(result);

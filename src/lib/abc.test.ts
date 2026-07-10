@@ -39,4 +39,32 @@ describe("fetchABCWithDate", () => {
       Totals: null,
     });
   });
+
+  it("treats a nested no-data response with a non-400 status as an empty report", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            error: "Не удалось получить данные ABC",
+            details: {
+              errors: [{ description: "За выбранный период нет данных" }],
+            },
+          }),
+          { status: 404 },
+        ),
+      ),
+    );
+
+    await expect(
+      fetchABCWithDate("Barcode", "2026-06-01", "2026-06-30", {
+        tax: "0",
+        kpiManager: "0",
+        isUnit: false,
+      }),
+    ).resolves.toEqual({
+      Items: [],
+      Totals: null,
+    });
+  });
 });
