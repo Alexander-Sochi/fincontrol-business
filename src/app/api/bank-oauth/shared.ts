@@ -41,6 +41,14 @@ function getFinapiBaseUrl() {
   return backendUrl.endsWith("/finapi") ? backendUrl : `${backendUrl}/finapi`;
 }
 
+export async function proxyBankStatementSyncStatusRequest(jobId: number) {
+  return proxyFinapiRequest(
+    `BankApiStatements/sync-status/${jobId}`,
+    { method: "GET" },
+    "Не удалось получить статус загрузки выписок.",
+  );
+}
+
 function getProvider(value: string): BankOAuthProvider | null {
   return BANK_OAUTH_PROVIDERS.includes(value as BankOAuthProvider)
     ? (value as BankOAuthProvider)

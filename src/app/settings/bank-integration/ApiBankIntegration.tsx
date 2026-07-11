@@ -27,6 +27,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { BankStatementSyncOAuthHandler } from "./BankStatementSyncOAuthHandler";
 import {
   Dialog,
   DialogClose,
@@ -792,6 +793,9 @@ export default function ApiBankIntegration({
     searchParams.delete("message");
     searchParams.delete("provider");
     searchParams.delete("bank");
+    searchParams.delete("statementSync");
+    searchParams.delete("syncJobId");
+    searchParams.delete("syncEtaSeconds");
 
     const nextSearch = searchParams.toString();
     const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
@@ -896,6 +900,8 @@ export default function ApiBankIntegration({
 
   return (
     <>
+      <BankStatementSyncOAuthHandler onFinished={loadAllStatuses} />
+
       <section>
         <div className="grid gap-4 md:grid-cols-2 min-[1180px]:grid-cols-3 min-[1536px]:gap-5">
           {BANKS.map((bank) => {

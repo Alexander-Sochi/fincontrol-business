@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   routerReplace: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
+  toastInfo: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -24,6 +25,7 @@ vi.mock("sonner", () => ({
   toast: {
     success: mocks.toastSuccess,
     error: mocks.toastError,
+    info: mocks.toastInfo,
   },
 }));
 

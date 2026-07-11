@@ -61,6 +61,44 @@ export type WbBankSyncResponse = {
   to: string;
 };
 
+export type BankStatementSyncStatusValue =
+  | "queued"
+  | "running"
+  | "retry_scheduled"
+  | "succeeded"
+  | "failed"
+  | "cancelled";
+
+export type BankStatementSyncOAuthStatus =
+  | "queued"
+  | "running"
+  | "succeeded"
+  | "failed"
+  | "unavailable";
+
+export type BankStatementSyncStatus = {
+  jobId: number;
+  bankCode: string;
+  status: BankStatementSyncStatusValue;
+  message?: string | null;
+  progressPercent?: number | null;
+  completedChunks?: number | null;
+  totalChunks?: number | null;
+  estimatedSecondsRemaining?: number | null;
+  estimatedCompletionAt?: string | null;
+  nextRetryAt?: string | null;
+};
+
+export class BankApiError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "BankApiError";
+    this.status = status;
+  }
+}
+
 function getPayloadMessage(payload: unknown) {
   if (!payload || typeof payload !== "object") {
     return null;
@@ -114,8 +152,9 @@ async function requestJson<T>(
   const payload = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new Error(
+    throw new BankApiError(
       getRussianBankErrorMessage(getPayloadMessage(payload), fallbackError),
+      response.status,
     );
   }
 
@@ -198,6 +237,14 @@ export function syncWbBankOperations(request: WbBankSyncRequest) {
       body: JSON.stringify(body),
     },
     "Не удалось загрузить операции WB Банка.",
+  );
+}
+
+export function getBankStatementSyncStatus(jobId: number, signal?: AbortSignal) {
+  return requestJson<BankStatementSyncStatus>(
+    `/api/bank-statements/sync-status/${jobId}`,
+    { method: "GET", cache: "no-store", signal },
+    "Не удалось получить статус загрузки выписок.",
   );
 }
 
