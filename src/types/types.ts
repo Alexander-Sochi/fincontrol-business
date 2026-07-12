@@ -242,6 +242,27 @@ export interface ApiKeysDataOzon {
   key: string;
 }
 
+export interface ApiKeyAccessCheckResponse {
+  section: string;
+  endpoint: string;
+  isAvailable: boolean;
+  statusCode?: number | null;
+  message: string;
+}
+
+export interface ApiKeyInfoResponse {
+  companyId: string;
+  clientId: string;
+  name?: string | null;
+  keyMask: string;
+  isDeleted?: boolean | null;
+  createdDate?: string | null;
+  checkedAt: string;
+  isActive: boolean;
+  availableSections: string[];
+  accessChecks: ApiKeyAccessCheckResponse[];
+}
+
 export type CreateOzonApiKeyRequest = {
   name?: string | null;
   key: string;

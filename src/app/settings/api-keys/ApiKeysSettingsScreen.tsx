@@ -9,9 +9,24 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
-import type { ApiKeysDataOzon, ApiKeysDataWb } from "@/types/types";
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { fetchOzonApiKeyInfo } from "@/lib/apiKeysOzonInfo";
+import { cn } from "@/lib/utils";
+import type {
+  ApiKeyAccessCheckResponse,
+  ApiKeyInfoResponse,
+  ApiKeysDataOzon,
+  ApiKeysDataWb,
+} from "@/types/types";
+import {
+  AlertTriangle,
   Cable,
   CalendarClock,
   CheckCircle2,
@@ -22,7 +37,9 @@ import {
   Info,
   KeyRound,
   Layers3,
+  ListChecks,
   LockKeyhole,
+  PlugZap,
   RefreshCw,
   ShieldCheck,
   Store,
@@ -32,7 +49,7 @@ import {
 } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 const dateTimeFormatter = new Intl.DateTimeFormat("ru-RU", {
@@ -85,6 +102,13 @@ type OzonState = {
   lastSavedAt: string | null;
 };
 
+type OzonInfoState = {
+  data: ApiKeyInfoResponse | null;
+  isLoading: boolean;
+  isMissing: boolean;
+  error: string | null;
+};
+
 const emptyWildberriesState = (): WildberriesState => ({
   id: null,
   name: "",
@@ -112,6 +136,13 @@ const emptyOzonState = (): OzonState => ({
   isLoading: true,
   isSaving: false,
   lastSavedAt: null,
+});
+
+const emptyOzonInfoState = (): OzonInfoState => ({
+  data: null,
+  isLoading: true,
+  isMissing: false,
+  error: null,
 });
 
 const createWildberriesState = (
@@ -587,6 +618,10 @@ function displayTokenValue(value: string | null | undefined) {
   return value && value.trim() ? value : "—";
 }
 
+function displayStatusCode(value: number | null | undefined) {
+  return typeof value === "number" ? String(value) : "—";
+}
+
 function TokenInfoItem({
   icon,
   label,
@@ -753,6 +788,282 @@ function WildberriesTokenInfoCard({
   );
 }
 
+function AccessCheckStatusBadge({ isAvailable }: { isAvailable: boolean }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex w-fit items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold",
+        isAvailable
+          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+          : "border-amber-200 bg-amber-50 text-amber-700",
+      )}
+    >
+      {isAvailable ? (
+        <CheckCircle2 className="h-3.5 w-3.5" />
+      ) : (
+        <AlertTriangle className="h-3.5 w-3.5" />
+      )}
+      {isAvailable ? "Доступно" : "Нет доступа"}
+    </span>
+  );
+}
+
+function OzonAccessChecksTable({
+  checks,
+}: {
+  checks: ApiKeyAccessCheckResponse[];
+}) {
+  if (!checks.length) {
+    return (
+      <div className="rounded-[18px] border border-slate-200 bg-white p-4 text-sm font-medium text-slate-500">
+        Проверки доступов пока не вернулись.
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-hidden rounded-[18px] border border-slate-200 bg-white shadow-[0_18px_40px_-34px_rgba(15,23,42,0.32)]">
+      <Table className="table-natural-width">
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead>Раздел</TableHead>
+            <TableHead>Endpoint</TableHead>
+            <TableHead>Статус</TableHead>
+            <TableHead>Код</TableHead>
+            <TableHead>Сообщение</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {checks.map((check, index) => (
+            <TableRow
+              key={`${check.section}-${check.endpoint}-${index}`}
+              className={cn(
+                !check.isAvailable && "bg-amber-50/60 hover:bg-amber-50",
+              )}
+            >
+              <TableCell className="font-semibold text-slate-800">
+                {displayTokenValue(check.section)}
+              </TableCell>
+              <TableCell className="max-w-[300px] font-mono text-xs text-slate-600">
+                <span className="break-words">
+                  {displayTokenValue(check.endpoint)}
+                </span>
+              </TableCell>
+              <TableCell>
+                <AccessCheckStatusBadge isAvailable={check.isAvailable} />
+              </TableCell>
+              <TableCell className="font-mono text-xs text-slate-600">
+                {displayStatusCode(check.statusCode)}
+              </TableCell>
+              <TableCell className="max-w-[360px] text-sm text-slate-600">
+                <span className="break-words">
+                  {displayTokenValue(check.message)}
+                </span>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
+
+function OzonTokenInfoCard({
+  ozonInfo,
+  onRetry,
+}: {
+  ozonInfo: OzonInfoState;
+  onRetry: () => void;
+}) {
+  const data = ozonInfo.data;
+  const unavailableChecks =
+    data?.accessChecks.filter((check) => !check.isAvailable) ?? [];
+  const statusTone = ozonInfo.isLoading
+    ? "border-blue-200 bg-blue-50 text-blue-700"
+    : ozonInfo.error
+      ? "border-rose-200 bg-rose-50 text-rose-700"
+      : ozonInfo.isMissing || !data
+        ? "border-slate-200 bg-slate-50 text-slate-600"
+        : data.isActive && unavailableChecks.length === 0
+          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+          : "border-amber-200 bg-amber-50 text-amber-700";
+  const statusLabel = ozonInfo.isLoading
+    ? "Проверка"
+    : ozonInfo.error
+      ? "Ошибка"
+      : ozonInfo.isMissing || !data
+        ? "Не подключено"
+        : data.isActive && unavailableChecks.length === 0
+          ? "Доступно"
+          : "Требует внимания";
+
+  return (
+    <Card className="overflow-hidden rounded-[30px] border border-blue-100 bg-white/95 shadow-[0_30px_80px_-52px_rgba(37,99,235,0.28)]">
+      <div className="border-b border-blue-100 bg-[radial-gradient(circle_at_top_left,_rgba(37,99,235,0.14),_transparent_52%),linear-gradient(180deg,rgba(239,246,255,0.96),rgba(255,255,255,0.98))] px-6 py-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/80 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-blue-700">
+              <Info className="h-3.5 w-3.5" />
+              Ozon
+            </div>
+            <h3 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950">
+              Доступ Ozon
+            </h3>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              Backend проверяет активный ключ компании и показывает доступные
+              разделы без передачи API key с фронта.
+            </p>
+          </div>
+
+          <div
+            className={cn(
+              "inline-flex w-fit items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold uppercase tracking-[0.16em]",
+              statusTone,
+            )}
+          >
+            {ozonInfo.isLoading ? (
+              <RefreshCw className="h-4 w-4 animate-spin" />
+            ) : data?.isActive ? (
+              <CheckCircle2 className="h-4 w-4" />
+            ) : ozonInfo.error ? (
+              <AlertTriangle className="h-4 w-4" />
+            ) : (
+              <XCircle className="h-4 w-4" />
+            )}
+            {statusLabel}
+          </div>
+        </div>
+      </div>
+
+      {ozonInfo.isLoading ? (
+        <div className="bg-slate-50/70 p-4 sm:p-6">
+          <div className="flex min-h-[220px] flex-col items-center justify-center rounded-[22px] border border-blue-100 bg-white text-center">
+            <RefreshCw className="h-8 w-8 animate-spin text-blue-600" />
+            <div className="mt-4 text-base font-semibold text-slate-900">
+              Проверяем доступ Ozon
+            </div>
+            <p className="mt-2 max-w-md text-sm leading-6 text-slate-500">
+              Запрашиваем статус ключа и список доступных разделов.
+            </p>
+          </div>
+        </div>
+      ) : ozonInfo.error ? (
+        <div className="bg-slate-50/70 p-4 sm:p-6">
+          <div className="rounded-[22px] border border-rose-200 bg-rose-50 p-5">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div className="flex gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-rose-200 bg-white text-rose-600">
+                  <AlertTriangle className="h-5 w-5" />
+                </div>
+                <div>
+                  <h4 className="text-base font-semibold text-rose-900">
+                    Не удалось проверить Ozon
+                  </h4>
+                  <p className="mt-1 text-sm leading-6 text-rose-700">
+                    {ozonInfo.error}
+                  </p>
+                </div>
+              </div>
+
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onRetry}
+                className="h-10 shrink-0 rounded-2xl border-rose-200 bg-white text-rose-700 hover:bg-rose-50"
+              >
+                <RefreshCw className="mr-2 h-4 w-4" />
+                Повторить
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : ozonInfo.isMissing || !data ? (
+        <div className="bg-slate-50/70 p-4 sm:p-6">
+          <div className="flex min-h-[220px] flex-col items-center justify-center rounded-[22px] border border-slate-200 bg-white px-6 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-blue-100 bg-blue-50 text-blue-700">
+              <PlugZap className="h-5 w-5" />
+            </div>
+            <div className="mt-4 text-base font-semibold text-slate-900">
+              Ozon API ключ не подключен
+            </div>
+            <p className="mt-2 max-w-md text-sm leading-6 text-slate-500">
+              Добавьте Client-Id и API key в форме Ozon, чтобы подключить
+              интеграцию и проверить доступы.
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div className="grid gap-4 bg-slate-50/70 p-4 sm:p-6 lg:grid-cols-2">
+          <TokenInfoItem
+            icon={<ShieldCheck className="h-4 w-4" />}
+            label="Статус ключа"
+            value={data.isActive ? "Активен" : "Не активен"}
+          />
+          <TokenInfoItem
+            icon={<KeyRound className="h-4 w-4" />}
+            label="Маска ключа"
+            value={data.keyMask}
+            monospace
+          />
+          <TokenInfoItem
+            icon={<Store className="h-4 w-4" />}
+            label="Client-Id"
+            value={data.clientId}
+            monospace
+            copyable
+          />
+          {data.name ? (
+            <TokenInfoItem
+              icon={<Info className="h-4 w-4" />}
+              label="Название"
+              value={data.name}
+            />
+          ) : null}
+          {data.createdDate ? (
+            <TokenInfoItem
+              icon={<CalendarClock className="h-4 w-4" />}
+              label="Создан"
+              value={formatDateTime(data.createdDate)}
+            />
+          ) : null}
+          <TokenInfoItem
+            icon={<CalendarClock className="h-4 w-4" />}
+            label="Последняя проверка"
+            value={formatDateTime(data.checkedAt)}
+          />
+          <div className="bg-white/86 rounded-[18px] border border-slate-200 p-4 shadow-[0_18px_40px_-34px_rgba(15,23,42,0.32)] lg:col-span-2">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
+              <Layers3 className="h-4 w-4 text-blue-500" />
+              <span>Доступные разделы</span>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {data.availableSections.length ? (
+                data.availableSections.map((section) => (
+                  <span
+                    key={section}
+                    className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700"
+                  >
+                    {section}
+                  </span>
+                ))
+              ) : (
+                <span className="text-sm font-medium text-slate-500">—</span>
+              )}
+            </div>
+          </div>
+          <div className="space-y-3 lg:col-span-2">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
+              <ListChecks className="h-4 w-4 text-blue-500" />
+              <span>Проверки доступов</span>
+            </div>
+            <OzonAccessChecksTable checks={data.accessChecks} />
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 export default function ApiKeysSettingsScreen({
   initialWildberries,
   initialOzon,
@@ -767,6 +1078,52 @@ export default function ApiKeysSettingsScreen({
   const [ozon, setOzon] = useState<OzonState>(() =>
     createOzonState(initialOzon),
   );
+  const [ozonInfo, setOzonInfo] = useState<OzonInfoState>(() =>
+    emptyOzonInfoState(),
+  );
+
+  const loadOzonInfo = useCallback(async () => {
+    setOzonInfo((current) => ({
+      ...current,
+      isLoading: true,
+      error: null,
+    }));
+
+    try {
+      const result = await fetchOzonApiKeyInfo();
+
+      if (result.status === "missing") {
+        setOzonInfo({
+          data: null,
+          isLoading: false,
+          isMissing: true,
+          error: null,
+        });
+        return;
+      }
+
+      setOzonInfo({
+        data: result.data,
+        isLoading: false,
+        isMissing: false,
+        error: null,
+      });
+    } catch (error) {
+      setOzonInfo({
+        data: null,
+        isLoading: false,
+        isMissing: false,
+        error:
+          error instanceof Error
+            ? error.message
+            : "Не удалось проверить доступ Ozon",
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadOzonInfo();
+  }, [loadOzonInfo]);
 
   async function loadOzon() {
     setOzon((current) => ({ ...current, isLoading: true }));
@@ -960,6 +1317,7 @@ export default function ApiKeysSettingsScreen({
 
       toast.success("Ключ Ozon сохранён");
       await loadOzon();
+      await loadOzonInfo();
       setOzon((current) => ({ ...current, lastSavedAt: savedAt }));
     } catch (error) {
       setOzon((current) => ({ ...current, isSaving: false }));
@@ -976,6 +1334,12 @@ export default function ApiKeysSettingsScreen({
       setOzon({
         ...emptyOzonState(),
         isLoading: false,
+      });
+      setOzonInfo({
+        data: null,
+        isLoading: false,
+        isMissing: true,
+        error: null,
       });
       toast.success("Черновик Ozon очищен");
       return;
@@ -1009,6 +1373,12 @@ export default function ApiKeysSettingsScreen({
         ...emptyOzonState(),
         isLoading: false,
       });
+      setOzonInfo({
+        data: null,
+        isLoading: false,
+        isMissing: true,
+        error: null,
+      });
     } catch (error) {
       setOzon((current) => ({ ...current, isSaving: false }));
       toast.error(
@@ -1017,10 +1387,33 @@ export default function ApiKeysSettingsScreen({
     }
   }
 
-  const readyCount = [
-    wildberries.name && wildberries.token,
-    ozon.name && ozon.clientId && ozon.key,
-  ].filter(Boolean).length;
+  const ozonHasFormValues = Boolean(ozon.name && ozon.clientId && ozon.key);
+  const ozonReady =
+    ozonInfo.data?.isActive ?? (ozonInfo.isLoading && ozonHasFormValues);
+  const ozonCardStatusLabel = ozonInfo.isLoading
+    ? "Проверка"
+    : ozonInfo.error
+      ? "Ошибка проверки"
+      : ozonInfo.isMissing
+        ? "Не подключено"
+        : ozonInfo.data?.isActive
+          ? "Подключено"
+          : ozonInfo.data
+            ? "Требует внимания"
+            : ozonHasFormValues
+              ? "Заполнено"
+              : "Не заполнено";
+  const ozonCardStatusTone: VaultStatusTone = ozonInfo.isLoading
+    ? "blue"
+    : ozonInfo.error || (ozonInfo.data && !ozonInfo.data.isActive)
+      ? "amber"
+      : ozonInfo.data?.isActive
+        ? "emerald"
+        : "slate";
+
+  const readyCount = [wildberries.name && wildberries.token, ozonReady].filter(
+    Boolean,
+  ).length;
 
   const statusLabel =
     readyCount === 2
@@ -1204,72 +1597,64 @@ export default function ApiKeysSettingsScreen({
             <WildberriesTokenInfoCard wildberries={wildberries} />
           </div>
 
-          <VaultCard
-            badge="Ozon"
-            title="Ozon"
-            description="Доступ к кабинету Ozon."
-            logo="OZ"
-            logoClassName="bg-[#2563eb] text-white"
-            statusLabel={
-              ozon.isLoading
-                ? "Загрузка"
-                : ozon.name && ozon.clientId && ozon.key
-                  ? "Подключено"
-                  : "Не заполнено"
-            }
-            statusTone={
-              ozon.isLoading
-                ? "blue"
-                : ozon.name && ozon.clientId && ozon.key
-                  ? "emerald"
-                  : "slate"
-            }
-            tags={["Заказы", "Аналитика", "Операции"]}
-            fields={[
-              {
-                id: "ozon-name",
-                label: "Название подключения",
-                value: ozon.name,
-                placeholder: "Основной кабинет Ozon",
-                helper: "Название, чтобы не путать доступы.",
-                onChange: (value) =>
-                  setOzon((current) => ({ ...current, name: value })),
-              },
-              {
-                id: "ozon-client-id",
-                label: "Номер кабинета",
-                value: ozon.clientId,
-                placeholder: "Введите номер кабинета",
-                helper: "Номер кабинета Ozon.",
-                onChange: (value) =>
-                  setOzon((current) => ({ ...current, clientId: value })),
-                monospace: true,
-              },
-              {
-                id: "ozon-key",
-                label: "Ключ доступа",
-                value: ozon.key,
-                placeholder: "Введите ключ Ozon",
-                helper: "Нужен для работы с кабинетом Ozon.",
-                onChange: (value) =>
-                  setOzon((current) => ({ ...current, key: value })),
-                secret: true,
-                monospace: true,
-              },
-              {
-                id: "ozon-sync",
-                label: "Последнее сохранение",
-                value: formatDateTime(ozon.lastSavedAt),
-                helper: "Когда данные обновляли в последний раз.",
-                readOnly: true,
-              },
-            ]}
-            saveLabel="Сохранить ключ"
-            isBusy={ozon.isLoading || ozon.isSaving}
-            disableSave={!ozon.name || !ozon.clientId || !ozon.key}
-            onSave={handleSaveOzon}
-            onDelete={handleDeleteOzon}
-          />
+          <div className="space-y-6">
+            <VaultCard
+              badge="Ozon"
+              title="Ozon"
+              description="Доступ к кабинету Ozon."
+              logo="OZ"
+              logoClassName="bg-[#2563eb] text-white"
+              statusLabel={ozonCardStatusLabel}
+              statusTone={ozonCardStatusTone}
+              tags={["Заказы", "Аналитика", "Операции"]}
+              fields={[
+                {
+                  id: "ozon-name",
+                  label: "Название подключения",
+                  value: ozon.name,
+                  placeholder: "Основной кабинет Ozon",
+                  helper: "Название, чтобы не путать доступы.",
+                  onChange: (value) =>
+                    setOzon((current) => ({ ...current, name: value })),
+                },
+                {
+                  id: "ozon-client-id",
+                  label: "Номер кабинета",
+                  value: ozon.clientId,
+                  placeholder: "Введите номер кабинета",
+                  helper: "Номер кабинета Ozon.",
+                  onChange: (value) =>
+                    setOzon((current) => ({ ...current, clientId: value })),
+                  monospace: true,
+                },
+                {
+                  id: "ozon-key",
+                  label: "Ключ доступа",
+                  value: ozon.key,
+                  placeholder: "Введите ключ Ozon",
+                  helper: "Нужен для работы с кабинетом Ozon.",
+                  onChange: (value) =>
+                    setOzon((current) => ({ ...current, key: value })),
+                  secret: true,
+                  monospace: true,
+                },
+                {
+                  id: "ozon-sync",
+                  label: "Последнее сохранение",
+                  value: formatDateTime(ozon.lastSavedAt),
+                  helper: "Когда данные обновляли в последний раз.",
+                  readOnly: true,
+                },
+              ]}
+              saveLabel="Сохранить ключ"
+              isBusy={ozon.isLoading || ozon.isSaving}
+              disableSave={!ozon.name || !ozon.clientId || !ozon.key}
+              onSave={handleSaveOzon}
+              onDelete={handleDeleteOzon}
+            />
+
+            <OzonTokenInfoCard ozonInfo={ozonInfo} onRetry={loadOzonInfo} />
+          </div>
         </div>
       </section>
     </motion.div>
