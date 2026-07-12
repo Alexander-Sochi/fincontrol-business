@@ -12,13 +12,14 @@ import ApiBankIntegration from "./ApiBankIntegration";
 
 const mocks = vi.hoisted(() => ({
   routerReplace: vi.fn(),
+  routerRefresh: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
   toastInfo: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: mocks.routerReplace }),
+  useRouter: () => ({ replace: mocks.routerReplace, refresh: mocks.routerRefresh }),
 }));
 
 vi.mock("sonner", () => ({
@@ -33,6 +34,9 @@ type FetchMockOptions = {
   wbStatus?: ReturnType<typeof createStatus>;
   raiffeisenStatus?: ReturnType<typeof createStatus>;
   raiffeisenStatusResponse?: Promise<Response> | Response;
+  statementSyncStatus?: unknown;
+  statementSyncStatusResponse?: Promise<Response> | Response;
+  enqueueResponse?: Promise<Response> | Response;
   connectResponse?: Promise<Response> | Response;
   raiffeisenConnectResponse?: Promise<Response> | Response;
   raiffeisenDisconnectResponse?: Promise<Response> | Response;
@@ -51,6 +55,31 @@ function createStatus(connected: boolean, accessTokenExpired = false) {
     connectedAt: connected ? "2026-06-29T10:00:00Z" : null,
     expiresAt: connected ? "2026-07-29T10:00:00Z" : null,
     updatedAt: "2026-06-29T10:00:00Z",
+  };
+}
+
+function createStatementSyncJob(status: "running" | "succeeded" | "failed") {
+  return {
+    id: "job-123",
+    bankCode: "wb-bank",
+    syncType: "initial",
+    status,
+    from: "2026-07-01T00:00:00Z",
+    to: "2026-07-12T00:00:00Z",
+    processedUntil: status === "succeeded" ? "2026-07-12T00:00:00Z" : null,
+    progressPercent:
+      status === "succeeded" ? 100 : status === "failed" ? 30 : 45,
+    estimatedSeconds: 240,
+    estimatedRemainingSeconds: status === "running" ? 180 : 0,
+    accountsProcessed: status === "running" ? 1 : 2,
+    operationsLoaded: status === "running" ? 7 : 15,
+    attempts: status === "failed" ? 3 : 1,
+    maxAttempts: 3,
+    errorMessage:
+      status === "failed" ? "Банк временно не отдал выписку" : null,
+    requestedAt: "2026-07-12T10:00:00Z",
+    startedAt: "2026-07-12T10:01:00Z",
+    completedAt: status === "running" ? null : "2026-07-12T10:05:00Z",
   };
 }
 
@@ -73,6 +102,20 @@ function installFetchMock(options: FetchMockOptions = {}) {
           : input instanceof URL
             ? input.toString()
             : input.url;
+
+      if (url.startsWith("/api/bank-statements/sync/status")) {
+        return (
+          options.statementSyncStatusResponse ??
+          jsonResponse(options.statementSyncStatus ?? { jobs: [] })
+        );
+      }
+
+      if (
+        url === "/api/bank-statements/wb-bank/sync/enqueue" &&
+        init?.method === "POST"
+      ) {
+        return options.enqueueResponse ?? jsonResponse({ success: true });
+      }
 
       if (url.endsWith("/status")) {
         if (url.includes("/raiffeisen/")) {
@@ -277,6 +320,61 @@ describe("интеграция WB Банка", () => {
         String(input).includes("/wb-bank/status"),
       );
       expect(statusCalls.length).toBeGreaterThanOrEqual(2);
+    });
+  });
+
+  it("показывает статус загрузки выписок после OAuth callback", async () => {
+    window.history.replaceState(
+      {},
+      "",
+      "/settings/integrations/tbank?bank=wb-bank&status=connected&bankStatementSyncJobId=job-123&bankStatementSyncStatus=running&bankStatementSyncEstimatedSeconds=180&section=banks",
+    );
+    const fetchMock = installFetchMock({
+      wbStatus: createStatus(true),
+      statementSyncStatus: { jobs: [createStatementSyncJob("running")] },
+    });
+    render(<ApiBankIntegration />);
+
+    const card = getWbCard();
+    await waitFor(() => {
+      expect(within(card).getAllByText("Загрузка выписок").length).toBeGreaterThan(
+        0,
+      );
+    });
+    expect(within(card).getByText("Операций: 7")).toBeInTheDocument();
+    expect(within(card).getByText("Осталось: 3 мин.")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/bank-statements/sync/status?bankCode=wb-bank",
+      expect.objectContaining({ method: "GET" }),
+    );
+    expect(mocks.routerReplace).toHaveBeenCalledWith(
+      "/settings/integrations/tbank?section=banks",
+      { scroll: false },
+    );
+  });
+
+  it("повторяет загрузку выписок через enqueue endpoint после failed job", async () => {
+    window.history.replaceState(
+      {},
+      "",
+      "/settings/integrations/tbank?bank=wb-bank&status=connected&bankStatementSyncJobId=job-123&bankStatementSyncStatus=failed",
+    );
+    const fetchMock = installFetchMock({
+      wbStatus: createStatus(true),
+    });
+    render(<ApiBankIntegration />);
+
+    const card = getWbCard();
+    const retryButton = await waitFor(() =>
+      within(card).getByRole("button", { name: "Повторить загрузку" }),
+    );
+    fireEvent.click(retryButton);
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/bank-statements/wb-bank/sync/enqueue",
+        expect.objectContaining({ method: "POST" }),
+      );
     });
   });
 

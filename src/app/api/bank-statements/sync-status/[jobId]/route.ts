@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { proxyBankStatementSyncStatusRequest } from "../../../bank-oauth/shared";
+import { proxyBankStatementSyncStatusByJobRequest } from "../../../bank-oauth/shared";
 
 type RouteParams = {
   params: Promise<{
@@ -20,7 +20,7 @@ export async function GET(_req: Request, { params }: RouteParams) {
   }
 
   try {
-    return await proxyBankStatementSyncStatusRequest(jobId);
+    return await proxyBankStatementSyncStatusByJobRequest(jobId);
   } catch (error) {
     console.error("GET bank statement sync status error:", error);
     return NextResponse.json(

@@ -41,11 +41,49 @@ function getFinapiBaseUrl() {
   return backendUrl.endsWith("/finapi") ? backendUrl : `${backendUrl}/finapi`;
 }
 
-export async function proxyBankStatementSyncStatusRequest(jobId: number) {
+export async function proxyBankStatementSyncStatusByJobRequest(jobId: number) {
   return proxyFinapiRequest(
     `BankApiStatements/sync-status/${jobId}`,
     { method: "GET" },
     "Не удалось получить статус загрузки выписок.",
+  );
+}
+
+export async function proxyBankStatementSyncStatusRequest(
+  bankCodeParam: string,
+) {
+  const bankCode = getProvider(bankCodeParam);
+
+  if (!bankCode) {
+    return NextResponse.json(
+      { error: "Подключение банка не найдено." },
+      { status: 404 },
+    );
+  }
+
+  return proxyFinapiRequest(
+    `BankApiStatements/sync/status?bankCode=${encodeURIComponent(bankCode)}`,
+    { method: "GET" },
+    "Не удалось получить статус загрузки выписок.",
+  );
+}
+
+export async function proxyBankStatementSyncEnqueueRequest(
+  bankCodeParam: string,
+) {
+  const bankCode = getProvider(bankCodeParam);
+
+  if (!bankCode) {
+    return NextResponse.json(
+      { error: "Подключение банка не найдено." },
+      { status: 404 },
+    );
+  }
+
+  return proxyFinapiRequest(
+    `BankApiStatements/${encodeURIComponent(bankCode)}/sync/enqueue`,
+    { method: "POST" },
+    "Не удалось повторить загрузку выписок.",
   );
 }
 

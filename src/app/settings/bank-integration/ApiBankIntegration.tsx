@@ -27,7 +27,6 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { BankStatementSyncOAuthHandler } from "./BankStatementSyncOAuthHandler";
 import {
   Dialog,
   DialogClose,
@@ -38,9 +37,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
+  isActiveBankStatementSyncStatus,
+  isTerminalBankStatementSyncStatus,
+  useBankStatementSyncPolling,
+} from "@/hooks/useBankStatementSyncPolling";
+import {
   connectBankOAuth,
   createWbBankSyncRequest,
   disconnectBankOAuth,
+  enqueueBankStatementSync,
   getBankOAuthStatus,
   getRussianBankErrorMessage,
   getSafeOAuthRedirectUrl,
@@ -48,6 +53,9 @@ import {
   syncWbBankOperations,
   type BankOAuthProvider,
   type BankOAuthStatus,
+  type BankStatementSyncJob,
+  type BankStatementSyncStatusValue,
+  type BankStatementSyncType,
 } from "@/lib/bankIntegrationApi";
 import { cn } from "@/lib/utils";
 
@@ -280,6 +288,75 @@ function isSupportedBankProvider(
 
 const SUPPORTED_BANKS = BANKS.filter(isSupportedBank);
 
+function isBankStatementSyncStatus(
+  status: string | null,
+): status is BankStatementSyncStatusValue {
+  return (
+    status === "queued" ||
+    status === "running" ||
+    status === "retrying" ||
+    status === "succeeded" ||
+    status === "failed"
+  );
+}
+
+function parsePositiveInt(value: string | null) {
+  if (!value) {
+    return undefined;
+  }
+
+  const parsed = Number(value);
+
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
+}
+
+function clampPercent(value: number | null | undefined) {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return 0;
+  }
+
+  return Math.min(100, Math.max(0, Math.round(value)));
+}
+
+function createStatementSyncJobPlaceholder({
+  id,
+  bankCode,
+  status,
+  estimatedSeconds,
+  syncType = "initial",
+}: {
+  id: string;
+  bankCode: SupportedBankProvider;
+  status: BankStatementSyncStatusValue;
+  estimatedSeconds?: number;
+  syncType?: BankStatementSyncType;
+}): BankStatementSyncJob {
+  const now = new Date().toISOString();
+  const isSucceeded = status === "succeeded";
+  const isTerminal = isTerminalBankStatementSyncStatus(status);
+
+  return {
+    id,
+    bankCode,
+    syncType,
+    status,
+    from: "",
+    to: "",
+    processedUntil: null,
+    progressPercent: isSucceeded ? 100 : 0,
+    estimatedSeconds: estimatedSeconds ?? 0,
+    estimatedRemainingSeconds: isTerminal ? 0 : (estimatedSeconds ?? null),
+    accountsProcessed: 0,
+    operationsLoaded: 0,
+    attempts: 0,
+    maxAttempts: 0,
+    errorMessage: null,
+    requestedAt: now,
+    startedAt: null,
+    completedAt: isTerminal ? now : null,
+  };
+}
+
 function getBankLabel(provider: string | null) {
   return BANKS.find((bank) => bank.id === provider)?.name ?? "Банк";
 }
@@ -296,6 +373,53 @@ function formatDateTime(value: string | null | undefined) {
   }
 
   return dateTimeFormatter.format(date);
+}
+
+function formatSyncDuration(seconds: number | null | undefined) {
+  if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds <= 0) {
+    return "меньше минуты";
+  }
+
+  const minutes = Math.max(1, Math.ceil(seconds / 60));
+
+  if (minutes < 60) {
+    return `${minutes} мин.`;
+  }
+
+  const hours = Math.floor(minutes / 60);
+  const restMinutes = minutes % 60;
+
+  return restMinutes > 0 ? `${hours} ч ${restMinutes} мин.` : `${hours} ч`;
+}
+
+function getStatementSyncStatusLabel(status: BankStatementSyncStatusValue) {
+  return {
+    queued: "В очереди",
+    running: "Загрузка выписок",
+    retrying: "Повторная попытка",
+    succeeded: "Выписки загружены",
+    failed: "Ошибка загрузки",
+  }[status];
+}
+
+function getStatementSyncStatusDescription(job: BankStatementSyncJob) {
+  if (job.status === "queued") {
+    return "Backend поставил загрузку в очередь.";
+  }
+
+  if (job.status === "running") {
+    return "Операции загружаются и скоро появятся в журнале.";
+  }
+
+  if (job.status === "retrying") {
+    return "Предыдущая попытка не завершилась, идет повторная загрузка.";
+  }
+
+  if (job.status === "succeeded") {
+    return "Операции и балансы обновлены по данным банка.";
+  }
+
+  return job.errorMessage || "Backend не смог загрузить выписки.";
 }
 
 function getStatusClasses(tone: StatusTone) {
@@ -430,6 +554,121 @@ function BankDetailRow({
   );
 }
 
+function BankStatementSyncStatusPanel({
+  job,
+  error,
+  isPolling,
+  isRetrying,
+  onRetry,
+}: {
+  job: BankStatementSyncJob | null;
+  error: Error | null;
+  isPolling: boolean;
+  isRetrying: boolean;
+  onRetry: () => void;
+}) {
+  if (!job && !error) {
+    return null;
+  }
+
+  const progressPercent = clampPercent(job?.progressPercent);
+  const isActive = job ? isActiveBankStatementSyncStatus(job.status) : false;
+  const isFailed = job?.status === "failed";
+  const isSucceeded = job?.status === "succeeded";
+  const title = job
+    ? getStatementSyncStatusLabel(job.status)
+    : "Не удалось проверить загрузку выписок";
+  const description = job
+    ? getStatementSyncStatusDescription(job)
+    : (error?.message ?? "Попробуйте обновить страницу позже.");
+
+  return (
+    <div
+      className={cn(
+        "rounded-[16px] border px-3.5 py-3 text-sm leading-5 shadow-[0_16px_36px_-32px_rgba(15,23,42,0.32)]",
+        isFailed
+          ? "border-rose-200 bg-rose-50 text-rose-800"
+          : isSucceeded
+            ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+            : "border-blue-200 bg-blue-50 text-blue-800",
+      )}
+    >
+      <div className="flex items-start gap-3">
+        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/80">
+          {isActive || isPolling || isRetrying ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : isSucceeded ? (
+            <CheckCircle2 className="h-4 w-4" />
+          ) : (
+            <AlertTriangle className="h-4 w-4" />
+          )}
+        </span>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-semibold text-slate-950">{title}</p>
+            {job ? (
+              <span className="rounded-full bg-white/85 px-2 py-0.5 text-xs font-semibold text-slate-700">
+                {progressPercent}%
+              </span>
+            ) : null}
+          </div>
+
+          <p className="mt-1 text-xs leading-5 text-slate-600">
+            {description}
+          </p>
+
+          {job ? (
+            <>
+              <div
+                className="mt-3 h-2 overflow-hidden rounded-full bg-white/80"
+                aria-label="Прогресс загрузки выписок"
+              >
+                <div
+                  className={cn(
+                    "h-full rounded-full transition-all duration-500",
+                    isFailed
+                      ? "bg-rose-500"
+                      : isSucceeded
+                        ? "bg-emerald-500"
+                        : "bg-blue-500",
+                  )}
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
+
+              <div className="mt-3 grid gap-2 text-xs font-medium text-slate-700 sm:grid-cols-3">
+                <span>Операций: {job.operationsLoaded}</span>
+                <span>Счетов: {job.accountsProcessed}</span>
+                <span>
+                  {isActive
+                    ? `Осталось: ${formatSyncDuration(job.estimatedRemainingSeconds ?? job.estimatedSeconds)}`
+                    : `Завершено: ${formatDateTime(job.completedAt)}`}
+                </span>
+              </div>
+            </>
+          ) : null}
+
+          {isFailed ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isRetrying}
+              onClick={onRetry}
+              className="mt-3 h-9 rounded-xl border-rose-200 bg-white px-3 text-rose-700 hover:bg-rose-50 hover:text-rose-800"
+            >
+              <RefreshCw
+                className={cn("mr-2 h-4 w-4", isRetrying && "animate-spin")}
+              />
+              {isRetrying ? "Повторяем загрузку..." : "Повторить загрузку"}
+            </Button>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function BankIntegrationCard({
   bank,
   status,
@@ -438,9 +677,11 @@ function BankIntegrationCard({
   isConnecting,
   isDisconnecting,
   isSyncing,
+  statementSyncInitialJob,
   onConnect,
   onDisconnectClick,
   onSync,
+  onStatementSyncFinished,
 }: {
   bank: BankConfig;
   status: BankOAuthStatus | null;
@@ -449,14 +690,114 @@ function BankIntegrationCard({
   isConnecting: boolean;
   isDisconnecting: boolean;
   isSyncing: boolean;
+  statementSyncInitialJob: BankStatementSyncJob | null;
   onConnect: (provider: SupportedBankProvider) => void;
   onDisconnectClick: (provider: SupportedBankProvider) => void;
   onSync: (provider: SupportedBankProvider) => void;
+  onStatementSyncFinished: () => void;
 }) {
   const isConnected = Boolean(status?.connected);
   const isExpired = Boolean(
     status?.accessTokenExpired || (status?.connected && !status.hasAccessToken),
   );
+  const [retryStatementSyncJob, setRetryStatementSyncJob] =
+    useState<BankStatementSyncJob | null>(null);
+  const [isRetryingStatementSync, setIsRetryingStatementSync] =
+    useState(false);
+  const effectiveStatementSyncInitialJob =
+    retryStatementSyncJob ?? statementSyncInitialJob;
+  const shouldPollStatementSync = Boolean(
+    bank.oauthProvider && (isConnected || effectiveStatementSyncInitialJob),
+  );
+  const {
+    status: statementSyncJob,
+    error: statementSyncError,
+    isPolling: isStatementSyncPolling,
+    refresh: refreshStatementSync,
+  } = useBankStatementSyncPolling(
+    shouldPollStatementSync ? bank.oauthProvider : undefined,
+    effectiveStatementSyncInitialJob,
+  );
+  const lastFinishedStatementSyncRef = useRef<string | null>(null);
+  const isStatementSyncActive = Boolean(
+    statementSyncJob &&
+      isActiveBankStatementSyncStatus(statementSyncJob.status),
+  );
+
+  useEffect(() => {
+    setRetryStatementSyncJob(null);
+  }, [statementSyncInitialJob?.id]);
+
+  useEffect(() => {
+    if (
+      !statementSyncJob ||
+      !isTerminalBankStatementSyncStatus(statementSyncJob.status)
+    ) {
+      return;
+    }
+
+    const finishedKey = `${statementSyncJob.id}:${statementSyncJob.status}`;
+
+    if (lastFinishedStatementSyncRef.current === finishedKey) {
+      return;
+    }
+
+    lastFinishedStatementSyncRef.current = finishedKey;
+
+    if (statementSyncJob.status === "succeeded") {
+      toast.success("Выписки загружены", {
+        id: `bank-statement-sync-${bank.id}`,
+        description: `Загружено операций: ${statementSyncJob.operationsLoaded}.`,
+      });
+    } else {
+      toast.error(
+        statementSyncJob.errorMessage ||
+          "Не удалось загрузить выписки. Попробуйте повторить загрузку.",
+        { id: `bank-statement-sync-${bank.id}` },
+      );
+    }
+
+    onStatementSyncFinished();
+  }, [bank.id, onStatementSyncFinished, statementSyncJob]);
+
+  const handleRetryStatementSync = useCallback(async () => {
+    if (!bank.oauthProvider || isRetryingStatementSync) {
+      return;
+    }
+
+    setIsRetryingStatementSync(true);
+
+    try {
+      await enqueueBankStatementSync(bank.oauthProvider);
+      setRetryStatementSyncJob(
+        createStatementSyncJobPlaceholder({
+          id: `manual-${bank.oauthProvider}-${Date.now()}`,
+          bankCode: bank.oauthProvider,
+          status: "queued",
+          syncType: "manual",
+        }),
+      );
+      refreshStatementSync();
+      toast.info("Загрузка выписок поставлена в очередь", {
+        id: `bank-statement-sync-${bank.id}`,
+      });
+    } catch (error) {
+      toast.error(
+        getRussianBankErrorMessage(
+          error,
+          "Не удалось повторить загрузку выписок.",
+        ),
+      );
+    } finally {
+      setIsRetryingStatementSync(false);
+    }
+  }, [
+    bank.id,
+    bank.oauthProvider,
+    isRetryingStatementSync,
+    refreshStatementSync,
+  ]);
+
   const activityLabel = isLoading
     ? "Загрузка статуса"
     : isConnecting
@@ -465,8 +806,10 @@ function BankIntegrationCard({
         ? "Отключение"
         : isSyncing
           ? "Загрузка операций"
+          : isStatementSyncActive
+            ? "Загрузка выписок"
           : null;
-  const isBusy = Boolean(activityLabel);
+  const isBusy = Boolean(isLoading || isConnecting || isDisconnecting || isSyncing);
   const canConnect = Boolean(bank.oauthProvider);
   const expiredLabel = bank.expiredStatusLabel ?? "Требуется переподключение";
   const statusValue = !canConnect
@@ -558,6 +901,14 @@ function BankIntegrationCard({
             </span>
           </div>
         ) : null}
+
+        <BankStatementSyncStatusPanel
+          job={statementSyncJob}
+          error={statementSyncError}
+          isPolling={isStatementSyncPolling}
+          isRetrying={isRetryingStatementSync}
+          onRetry={handleRetryStatementSync}
+        />
 
         <div className="grid gap-2.5">
           <BankDetailRow
@@ -705,6 +1056,9 @@ export default function ApiBankIntegration({
     useState<SupportedBankProvider | null>(null);
   const [syncingProvider, setSyncingProvider] =
     useState<SupportedBankProvider | null>(null);
+  const [statementSyncInitialJobs, setStatementSyncInitialJobs] = useState<
+    Record<SupportedBankProvider, BankStatementSyncJob | null>
+  >(createBankRecord<BankStatementSyncJob | null>(null));
   const [disconnectProvider, setDisconnectProvider] =
     useState<SupportedBankProvider | null>(null);
   const handledOAuthReturnRef = useRef(false);
@@ -746,6 +1100,11 @@ export default function ApiBankIntegration({
     );
   }, [loadBankStatus]);
 
+  const handleStatementSyncFinished = useCallback(() => {
+    void loadAllStatuses();
+    router.refresh();
+  }, [loadAllStatuses, router]);
+
   useEffect(() => {
     void loadAllStatuses();
   }, [loadAllStatuses]);
@@ -757,8 +1116,15 @@ export default function ApiBankIntegration({
 
     const searchParams = new URLSearchParams(window.location.search);
     const oauthStatus = searchParams.get("status");
+    const statementSyncJobId = searchParams.get("bankStatementSyncJobId");
+    const statementSyncStatus = searchParams.get("bankStatementSyncStatus");
+    const hasStatementSyncParams = Boolean(
+      statementSyncJobId ||
+        statementSyncStatus ||
+        searchParams.has("bankStatementSyncEstimatedSeconds"),
+    );
 
-    if (!oauthStatus) {
+    if (!oauthStatus && !hasStatementSyncParams) {
       return;
     }
 
@@ -768,6 +1134,25 @@ export default function ApiBankIntegration({
       searchParams.get("provider") || searchParams.get("bank");
     const bankName = getBankLabel(providerParam);
     const bank = BANKS.find((item) => item.id === providerParam);
+    const statementSyncEstimatedSeconds = parsePositiveInt(
+      searchParams.get("bankStatementSyncEstimatedSeconds"),
+    );
+
+    if (
+      isSupportedBankProvider(providerParam) &&
+      statementSyncJobId &&
+      isBankStatementSyncStatus(statementSyncStatus)
+    ) {
+      setStatementSyncInitialJobs((current) => ({
+        ...current,
+        [providerParam]: createStatementSyncJobPlaceholder({
+          id: statementSyncJobId,
+          bankCode: providerParam,
+          status: statementSyncStatus,
+          estimatedSeconds: statementSyncEstimatedSeconds,
+        }),
+      }));
+    }
 
     if (oauthStatus === "connected") {
       toast.success(bank?.connectedToast ?? `${bankName} подключен`);
@@ -796,6 +1181,9 @@ export default function ApiBankIntegration({
     searchParams.delete("statementSync");
     searchParams.delete("syncJobId");
     searchParams.delete("syncEtaSeconds");
+    searchParams.delete("bankStatementSyncJobId");
+    searchParams.delete("bankStatementSyncStatus");
+    searchParams.delete("bankStatementSyncEstimatedSeconds");
 
     const nextSearch = searchParams.toString();
     const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}${window.location.hash}`;
@@ -900,8 +1288,6 @@ export default function ApiBankIntegration({
 
   return (
     <>
-      <BankStatementSyncOAuthHandler onFinished={loadAllStatuses} />
-
       <section>
         <div className="grid gap-4 md:grid-cols-2 min-[1180px]:grid-cols-3 min-[1536px]:gap-5">
           {BANKS.map((bank) => {
@@ -921,9 +1307,13 @@ export default function ApiBankIntegration({
                   provider ? disconnectingProvider === provider : false
                 }
                 isSyncing={provider ? syncingProvider === provider : false}
+                statementSyncInitialJob={
+                  provider ? statementSyncInitialJobs[provider] : null
+                }
                 onConnect={handleConnect}
                 onDisconnectClick={setDisconnectProvider}
                 onSync={handleSync}
+                onStatementSyncFinished={handleStatementSyncFinished}
               />
             );
           })}
@@ -934,49 +1324,103 @@ export default function ApiBankIntegration({
         open={Boolean(disconnectBank)}
         onOpenChange={(open) => !open && setDisconnectProvider(null)}
       >
-        <DialogContent className="rounded-[24px] border-slate-200 bg-white p-0 shadow-[0_30px_90px_-50px_rgba(15,23,42,0.45)] sm:max-w-md">
-          <div className="border-b border-slate-200 px-6 py-5">
-            <DialogHeader>
-              <DialogTitle className="text-xl text-slate-950">
-                Отключить {disconnectBank?.name}?
-              </DialogTitle>
-              <DialogDescription className="pt-2 leading-6 text-slate-600">
-                {disconnectBank?.disconnectDescription ?? (
-                  <>
-                    FinTandem перестанет получать выписки этого банка.
-                    Подключить банк снова можно в любой момент.
-                  </>
+        <DialogContent className="gap-0 overflow-hidden rounded-[28px] border border-slate-200 bg-white p-0 shadow-[0_34px_110px_-54px_rgba(15,23,42,0.55)] sm:max-w-[520px]">
+          <div className="border-b border-slate-200 bg-[linear-gradient(180deg,rgba(248,250,252,0.98),rgba(255,255,255,0.96))] px-5 pb-5 pt-6 sm:px-7">
+            <div className="flex items-start gap-4 pr-7">
+              <div
+                className={cn(
+                  "flex h-16 w-16 shrink-0 items-center justify-center rounded-[22px] border border-slate-200 bg-slate-50 p-2.5 shadow-[0_18px_38px_-30px_rgba(15,23,42,0.55)]",
+                  disconnectBank?.logoSurfaceClassName,
                 )}
-              </DialogDescription>
-            </DialogHeader>
+              >
+                {disconnectBank ? (
+                  <BankLogo bank={disconnectBank} />
+                ) : (
+                  <Unplug
+                    aria-hidden
+                    className="h-7 w-7 text-slate-500"
+                  />
+                )}
+              </div>
+
+              <DialogHeader className="min-w-0 flex-1 space-y-2 text-left">
+                <div className="inline-flex w-fit items-center gap-2 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-rose-700">
+                  <AlertTriangle aria-hidden className="h-3.5 w-3.5" />
+                  Доступ будет отозван
+                </div>
+                <DialogTitle className="break-words text-[24px] font-bold leading-tight tracking-tight text-slate-950">
+                  Отключить {disconnectBank?.name}?
+                </DialogTitle>
+                <DialogDescription className="max-w-[380px] text-sm leading-6 text-slate-600">
+                  {disconnectBank?.disconnectDescription ?? (
+                    <>
+                      FinTandem перестанет получать выписки этого банка.
+                      Подключить банк снова можно в любой момент.
+                    </>
+                  )}
+                </DialogDescription>
+              </DialogHeader>
+            </div>
           </div>
 
-          <DialogFooter className="gap-3 px-6 py-5 sm:space-x-0">
-            <DialogClose asChild>
+          <div className="space-y-4 px-5 py-5 sm:px-7">
+            <div className="grid gap-3">
+              <div className="flex gap-3 rounded-[18px] border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-5 text-amber-900">
+                <AlertTriangle
+                  aria-hidden
+                  className="mt-0.5 h-4 w-4 shrink-0"
+                />
+                <div className="min-w-0">
+                  <p className="font-semibold">Автозагрузка остановится</p>
+                  <p className="mt-1 text-amber-800/85">
+                    Новые операции и выписки перестанут обновляться по этому
+                    подключению.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex gap-3 rounded-[18px] border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-5 text-slate-600">
+                <ShieldCheck
+                  aria-hidden
+                  className="mt-0.5 h-4 w-4 shrink-0 text-blue-600"
+                />
+                <span>
+                  Данные, которые уже были загружены в журнал, останутся в
+                  FinTandem.
+                </span>
+              </div>
+            </div>
+
+            <DialogFooter className="gap-3 pt-1 sm:grid sm:grid-cols-2 sm:space-x-0">
+              <DialogClose asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={Boolean(disconnectingProvider)}
+                  className="h-12 rounded-2xl border-slate-200 bg-white px-5 text-slate-700 shadow-sm hover:bg-slate-50 hover:text-slate-950"
+                >
+                  Отмена
+                </Button>
+              </DialogClose>
               <Button
                 type="button"
-                variant="outline"
+                variant="destructive"
                 disabled={Boolean(disconnectingProvider)}
-                className="h-11 rounded-2xl border-slate-200 px-5"
+                onClick={handleDisconnect}
+                className="h-12 rounded-2xl bg-rose-600 px-5 font-semibold text-white shadow-[0_18px_32px_-22px_rgba(225,29,72,0.95)] hover:bg-rose-700"
               >
-                Отмена
+                {disconnectingProvider ? (
+                  <RefreshCw
+                    aria-hidden
+                    className="mr-2 h-4 w-4 animate-spin"
+                  />
+                ) : (
+                  <Unplug aria-hidden className="mr-2 h-4 w-4" />
+                )}
+                Отключить
               </Button>
-            </DialogClose>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={Boolean(disconnectingProvider)}
-              onClick={handleDisconnect}
-              className="h-11 rounded-2xl px-5"
-            >
-              {disconnectingProvider ? (
-                <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <Unplug className="mr-2 h-4 w-4" />
-              )}
-              Отключить
-            </Button>
-          </DialogFooter>
+            </DialogFooter>
+          </div>
         </DialogContent>
       </Dialog>
     </>

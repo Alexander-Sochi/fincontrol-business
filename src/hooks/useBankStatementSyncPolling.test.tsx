@@ -2,7 +2,10 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BankApiError } from "@/lib/bankIntegrationApi";
-import { useBankStatementSyncPolling } from "./useBankStatementSyncPolling";
+import {
+  BANK_STATEMENT_SYNC_POLLING_INTERVAL_MS,
+  useBankStatementSyncPolling,
+} from "./useBankStatementSyncPolling";
 
 const mocks = vi.hoisted(() => ({
   getBankStatementSyncStatus: vi.fn(),
@@ -18,18 +21,26 @@ vi.mock("@/lib/bankIntegrationApi", async (importOriginal) => {
   };
 });
 
-function createSyncStatus(status: "queued" | "running" | "succeeded") {
+function createSyncJob(status: "queued" | "running" | "succeeded") {
   return {
-    jobId: 123,
+    id: "job-123",
     bankCode: "sber",
+    syncType: "initial" as const,
     status,
-    message: null,
+    from: "2026-07-01T00:00:00Z",
+    to: "2026-07-12T00:00:00Z",
+    processedUntil: status === "succeeded" ? "2026-07-12T00:00:00Z" : null,
     progressPercent: status === "succeeded" ? 100 : 45,
-    completedChunks: status === "succeeded" ? 11 : 5,
-    totalChunks: 11,
-    estimatedSecondsRemaining: status === "succeeded" ? 0 : 180,
-    estimatedCompletionAt: "2026-07-12T10:30:00Z",
-    nextRetryAt: null,
+    estimatedSeconds: 240,
+    estimatedRemainingSeconds: status === "succeeded" ? 0 : 180,
+    accountsProcessed: status === "succeeded" ? 2 : 1,
+    operationsLoaded: status === "succeeded" ? 15 : 7,
+    attempts: 1,
+    maxAttempts: 3,
+    errorMessage: null,
+    requestedAt: "2026-07-12T10:00:00Z",
+    startedAt: "2026-07-12T10:01:00Z",
+    completedAt: status === "succeeded" ? "2026-07-12T10:05:00Z" : null,
   };
 }
 
@@ -42,12 +53,12 @@ afterEach(() => {
 });
 
 describe("useBankStatementSyncPolling", () => {
-  it("polls until terminal succeeded status", async () => {
+  it("polls by bank code until terminal succeeded status", async () => {
     mocks.getBankStatementSyncStatus
-      .mockResolvedValueOnce(createSyncStatus("queued"))
-      .mockResolvedValueOnce(createSyncStatus("succeeded"));
+      .mockResolvedValueOnce({ jobs: [createSyncJob("queued")] })
+      .mockResolvedValueOnce({ jobs: [createSyncJob("succeeded")] });
 
-    const { result } = renderHook(() => useBankStatementSyncPolling(123));
+    const { result } = renderHook(() => useBankStatementSyncPolling("sber"));
 
     await act(async () => {
       await Promise.resolve();
@@ -57,13 +68,17 @@ describe("useBankStatementSyncPolling", () => {
     expect(result.current.isPolling).toBe(true);
 
     await act(async () => {
-      vi.advanceTimersByTime(4000);
+      vi.advanceTimersByTime(BANK_STATEMENT_SYNC_POLLING_INTERVAL_MS);
       await Promise.resolve();
     });
 
     expect(result.current.status?.status).toBe("succeeded");
     expect(result.current.isPolling).toBe(false);
     expect(mocks.getBankStatementSyncStatus).toHaveBeenCalledTimes(2);
+    expect(mocks.getBankStatementSyncStatus).toHaveBeenCalledWith(
+      "sber",
+      expect.any(AbortSignal),
+    );
   });
 
   it("stops polling on auth errors", async () => {
@@ -71,7 +86,7 @@ describe("useBankStatementSyncPolling", () => {
       new BankApiError("Сессия истекла", 401),
     );
 
-    const { result } = renderHook(() => useBankStatementSyncPolling(123));
+    const { result } = renderHook(() => useBankStatementSyncPolling("sber"));
 
     await act(async () => {
       await Promise.resolve();
@@ -81,14 +96,28 @@ describe("useBankStatementSyncPolling", () => {
     expect(result.current.isPolling).toBe(false);
 
     await act(async () => {
-      vi.advanceTimersByTime(8000);
+      vi.advanceTimersByTime(BANK_STATEMENT_SYNC_POLLING_INTERVAL_MS * 2);
       await Promise.resolve();
     });
 
     expect(mocks.getBankStatementSyncStatus).toHaveBeenCalledTimes(1);
   });
 
-  it("does not start without a job id", () => {
+  it("stops without a visible status when backend has no active jobs", async () => {
+    mocks.getBankStatementSyncStatus.mockResolvedValueOnce({ jobs: [] });
+
+    const { result } = renderHook(() => useBankStatementSyncPolling("sber"));
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(result.current.status).toBeNull();
+    expect(result.current.error).toBeNull();
+    expect(result.current.isPolling).toBe(false);
+  });
+
+  it("does not start without a bank code", () => {
     const { result } = renderHook(() => useBankStatementSyncPolling());
 
     expect(result.current.status).toBeNull();

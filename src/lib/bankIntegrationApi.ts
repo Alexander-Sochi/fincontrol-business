@@ -64,29 +64,43 @@ export type WbBankSyncResponse = {
 export type BankStatementSyncStatusValue =
   | "queued"
   | "running"
-  | "retry_scheduled"
+  | "retrying"
   | "succeeded"
-  | "failed"
-  | "cancelled";
+  | "failed";
 
 export type BankStatementSyncOAuthStatus =
   | "queued"
   | "running"
+  | "retrying"
   | "succeeded"
   | "failed"
   | "unavailable";
 
-export type BankStatementSyncStatus = {
-  jobId: number;
+export type BankStatementSyncType = "initial" | "incremental" | "manual";
+
+export type BankStatementSyncJob = {
+  id: string;
   bankCode: string;
+  syncType: BankStatementSyncType;
   status: BankStatementSyncStatusValue;
-  message?: string | null;
-  progressPercent?: number | null;
-  completedChunks?: number | null;
-  totalChunks?: number | null;
-  estimatedSecondsRemaining?: number | null;
-  estimatedCompletionAt?: string | null;
-  nextRetryAt?: string | null;
+  from: string;
+  to: string;
+  processedUntil: string | null;
+  progressPercent: number;
+  estimatedSeconds: number;
+  estimatedRemainingSeconds: number | null;
+  accountsProcessed: number;
+  operationsLoaded: number;
+  attempts: number;
+  maxAttempts: number;
+  errorMessage: string | null;
+  requestedAt: string;
+  startedAt: string | null;
+  completedAt: string | null;
+};
+
+export type BankStatementSyncStatusResponse = {
+  jobs: BankStatementSyncJob[];
 };
 
 export class BankApiError extends Error {
@@ -240,11 +254,25 @@ export function syncWbBankOperations(request: WbBankSyncRequest) {
   );
 }
 
-export function getBankStatementSyncStatus(jobId: number, signal?: AbortSignal) {
-  return requestJson<BankStatementSyncStatus>(
-    `/api/bank-statements/sync-status/${jobId}`,
+export function getBankStatementSyncStatus(
+  bankCode: BankOAuthProvider,
+  signal?: AbortSignal,
+) {
+  return requestJson<BankStatementSyncStatusResponse>(
+    `/api/bank-statements/sync/status?bankCode=${encodeURIComponent(bankCode)}`,
     { method: "GET", cache: "no-store", signal },
     "Не удалось получить статус загрузки выписок.",
+  );
+}
+
+export function enqueueBankStatementSync(
+  bankCode: BankOAuthProvider,
+  signal?: AbortSignal,
+) {
+  return requestJson<unknown>(
+    `/api/bank-statements/${encodeURIComponent(bankCode)}/sync/enqueue`,
+    { method: "POST", signal },
+    "Не удалось повторить загрузку выписок.",
   );
 }
 
