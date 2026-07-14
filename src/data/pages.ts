@@ -73,7 +73,7 @@ export const PAGES_SETTINGS = [
     path: PagesPaths["bank-integration"],
   },
   {
-    name: "Ключи доступа",
+    name: "Ключи маркетплейсов",
     path: PagesPaths["api-keys"],
   },
   {

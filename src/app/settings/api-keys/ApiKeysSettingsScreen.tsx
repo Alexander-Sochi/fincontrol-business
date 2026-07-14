@@ -618,10 +618,6 @@ function displayTokenValue(value: string | null | undefined) {
   return value && value.trim() ? value : "—";
 }
 
-function displayStatusCode(value: number | null | undefined) {
-  return typeof value === "number" ? String(value) : "—";
-}
-
 function TokenInfoItem({
   icon,
   label,
@@ -827,9 +823,7 @@ function OzonAccessChecksTable({
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             <TableHead>Раздел</TableHead>
-            <TableHead>Проверка</TableHead>
             <TableHead>Статус</TableHead>
-            <TableHead>Код</TableHead>
             <TableHead>Сообщение</TableHead>
           </TableRow>
         </TableHeader>
@@ -844,16 +838,8 @@ function OzonAccessChecksTable({
               <TableCell className="font-semibold text-slate-800">
                 {displayTokenValue(check.section)}
               </TableCell>
-              <TableCell className="max-w-[300px] font-mono text-xs text-slate-600">
-                <span className="break-words">
-                  {displayTokenValue(check.endpoint)}
-                </span>
-              </TableCell>
               <TableCell>
                 <AccessCheckStatusBadge isAvailable={check.isAvailable} />
-              </TableCell>
-              <TableCell className="font-mono text-xs text-slate-600">
-                {displayStatusCode(check.statusCode)}
               </TableCell>
               <TableCell className="max-w-[360px] text-sm text-slate-600">
                 <span className="break-words">
