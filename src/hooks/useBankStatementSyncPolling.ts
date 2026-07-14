@@ -81,8 +81,8 @@ export function useBankStatementSyncPolling(
   bankCode?: BankOAuthProvider,
   initialJob?: BankStatementSyncJob | null,
 ): BankStatementSyncPollingState {
-  const [status, setStatus] = useState<BankStatementSyncJob | null>(
-    initialJob ?? null,
+  const [status, setStatus] = useState<BankStatementSyncJob | null>(() =>
+    bankCode ? (initialJob ?? null) : null,
   );
   const [error, setError] = useState<Error | null>(null);
   const [isPolling, setIsPolling] = useState(false);
@@ -94,6 +94,9 @@ export function useBankStatementSyncPolling(
 
   useEffect(() => {
     if (!bankCode) {
+      setStatus(null);
+      setError(null);
+      setIsPolling(false);
       return;
     }
 

@@ -700,14 +700,16 @@ function BankIntegrationCard({
   const isExpired = Boolean(
     status?.accessTokenExpired || (status?.connected && !status.hasAccessToken),
   );
+  const hasUsableAccess = Boolean(isConnected && !isExpired);
   const [retryStatementSyncJob, setRetryStatementSyncJob] =
     useState<BankStatementSyncJob | null>(null);
   const [isRetryingStatementSync, setIsRetryingStatementSync] =
     useState(false);
-  const effectiveStatementSyncInitialJob =
-    retryStatementSyncJob ?? statementSyncInitialJob;
+  const effectiveStatementSyncInitialJob = hasUsableAccess
+    ? retryStatementSyncJob ?? statementSyncInitialJob
+    : null;
   const shouldPollStatementSync = Boolean(
-    bank.oauthProvider && (isConnected || effectiveStatementSyncInitialJob),
+    bank.oauthProvider && hasUsableAccess,
   );
   const {
     status: statementSyncJob,
@@ -719,9 +721,11 @@ function BankIntegrationCard({
     effectiveStatementSyncInitialJob,
   );
   const lastFinishedStatementSyncRef = useRef<string | null>(null);
+  const visibleStatementSyncJob = hasUsableAccess ? statementSyncJob : null;
+  const visibleStatementSyncError = hasUsableAccess ? statementSyncError : null;
   const isStatementSyncActive = Boolean(
-    statementSyncJob &&
-      isActiveBankStatementSyncStatus(statementSyncJob.status),
+    visibleStatementSyncJob &&
+      isActiveBankStatementSyncStatus(visibleStatementSyncJob.status),
   );
 
   useEffect(() => {
@@ -729,7 +733,14 @@ function BankIntegrationCard({
   }, [statementSyncInitialJob?.id]);
 
   useEffect(() => {
+    if (isExpired) {
+      setRetryStatementSyncJob(null);
+    }
+  }, [isExpired]);
+
+  useEffect(() => {
     if (
+      !hasUsableAccess ||
       !statementSyncJob ||
       !isTerminalBankStatementSyncStatus(statementSyncJob.status)
     ) {
@@ -758,10 +769,10 @@ function BankIntegrationCard({
     }
 
     onStatementSyncFinished();
-  }, [bank.id, onStatementSyncFinished, statementSyncJob]);
+  }, [bank.id, hasUsableAccess, onStatementSyncFinished, statementSyncJob]);
 
   const handleRetryStatementSync = useCallback(async () => {
-    if (!bank.oauthProvider || isRetryingStatementSync) {
+    if (!bank.oauthProvider || !hasUsableAccess || isRetryingStatementSync) {
       return;
     }
 
@@ -794,6 +805,7 @@ function BankIntegrationCard({
   }, [
     bank.id,
     bank.oauthProvider,
+    hasUsableAccess,
     isRetryingStatementSync,
     refreshStatementSync,
   ]);
@@ -903,9 +915,9 @@ function BankIntegrationCard({
         ) : null}
 
         <BankStatementSyncStatusPanel
-          job={statementSyncJob}
-          error={statementSyncError}
-          isPolling={isStatementSyncPolling}
+          job={visibleStatementSyncJob}
+          error={visibleStatementSyncError}
+          isPolling={hasUsableAccess && isStatementSyncPolling}
           isRetrying={isRetryingStatementSync}
           onRetry={handleRetryStatementSync}
         />

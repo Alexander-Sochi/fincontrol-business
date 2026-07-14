@@ -274,6 +274,31 @@ describe("интеграция WB Банка", () => {
     ).toBeDisabled();
   });
 
+  it("скрывает загрузку выписок и не запускает polling при истёкшем токене", async () => {
+    const fetchMock = installFetchMock({
+      wbStatus: createStatus(true, true),
+      statementSyncStatus: { jobs: [createStatementSyncJob("running")] },
+    });
+    render(<ApiBankIntegration />);
+
+    const card = getWbCard();
+    await waitFor(() => {
+      expect(
+        within(card).getAllByText("Срок подключения истёк").length,
+      ).toBeGreaterThan(0);
+    });
+
+    expect(within(card).queryByText("Загрузка выписок")).not.toBeInTheDocument();
+    expect(
+      within(card).getByRole("button", { name: "Обновить подключение" }),
+    ).toBeEnabled();
+    expect(
+      fetchMock.mock.calls.some(([input]) =>
+        String(input).startsWith("/api/bank-statements/sync/status"),
+      ),
+    ).toBe(false);
+  });
+
   it("выполняет полноценный redirect на authUrl", async () => {
     const fetchMock = installFetchMock();
     const redirect = vi.fn();

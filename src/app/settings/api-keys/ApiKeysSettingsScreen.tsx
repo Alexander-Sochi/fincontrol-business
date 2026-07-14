@@ -699,11 +699,11 @@ function WildberriesTokenInfoCard({
               Wildberries
             </div>
             <h3 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950">
-              Доступ Wildberries
+              Сведения о токене WB
             </h3>
             <p className="mt-2 text-sm leading-6 text-slate-600">
-              Проверьте, активен ли доступ к кабинету и какие разделы доступны
-              для загрузки данных.
+              После сохранения токена здесь видно, активен ли доступ Wildberries
+              и какие разделы кабинета доступны для синхронизации.
             </p>
           </div>
 
@@ -816,7 +816,7 @@ function OzonAccessChecksTable({
   if (!checks.length) {
     return (
       <div className="rounded-[18px] border border-slate-200 bg-white p-4 text-sm font-medium text-slate-500">
-        Проверки доступов пока не вернулись.
+        Пока нет результата проверки доступов.
       </div>
     );
   }
@@ -827,7 +827,7 @@ function OzonAccessChecksTable({
         <TableHeader>
           <TableRow className="hover:bg-transparent">
             <TableHead>Раздел</TableHead>
-            <TableHead>Endpoint</TableHead>
+            <TableHead>Проверка</TableHead>
             <TableHead>Статус</TableHead>
             <TableHead>Код</TableHead>
             <TableHead>Сообщение</TableHead>
@@ -907,11 +907,11 @@ function OzonTokenInfoCard({
               Ozon
             </div>
             <h3 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950">
-              Доступ Ozon
+              Сведения об API-ключе Ozon
             </h3>
             <p className="mt-2 text-sm leading-6 text-slate-600">
-              Backend проверяет активный ключ компании и показывает доступные
-              разделы без передачи API key с фронта.
+              Проверяем, активен ли API-ключ Ozon и какие разделы кабинета
+              доступны для синхронизации.
             </p>
           </div>
 
@@ -984,11 +984,11 @@ function OzonTokenInfoCard({
               <PlugZap className="h-5 w-5" />
             </div>
             <div className="mt-4 text-base font-semibold text-slate-900">
-              Ozon API ключ не подключен
+              API-ключ Ozon не подключен
             </div>
             <p className="mt-2 max-w-md text-sm leading-6 text-slate-500">
-              Добавьте Client-Id и API key в форме Ozon, чтобы подключить
-              интеграцию и проверить доступы.
+              Добавьте Client ID и API-ключ из кабинета Ozon Seller, чтобы
+              подключить магазин и проверить доступы.
             </p>
           </div>
         </div>
@@ -1007,7 +1007,7 @@ function OzonTokenInfoCard({
           />
           <TokenInfoItem
             icon={<Store className="h-4 w-4" />}
-            label="Client-Id"
+            label="Client ID"
             value={data.clientId}
             monospace
             copyable
@@ -1054,7 +1054,7 @@ function OzonTokenInfoCard({
           <div className="space-y-3 lg:col-span-2">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
               <ListChecks className="h-4 w-4 text-blue-500" />
-              <span>Проверки доступов</span>
+              <span>Проверка разделов</span>
             </div>
             <OzonAccessChecksTable checks={data.accessChecks} />
           </div>
@@ -1221,7 +1221,7 @@ export default function ApiKeysSettingsScreen({
         lastSavedAt: savedAt,
       }));
 
-      toast.success("Ключ Wildberries сохранён");
+      toast.success("Токен Wildberries сохранён");
     } catch (error) {
       setWildberries((current) => ({ ...current, isSaving: false }));
       toast.error(
@@ -1238,7 +1238,7 @@ export default function ApiKeysSettingsScreen({
         ...emptyWildberriesState(),
         isLoading: false,
       });
-      toast.success("Черновик Wildberries очищен");
+      toast.success("Поля Wildberries очищены");
       return;
     }
 
@@ -1266,7 +1266,7 @@ export default function ApiKeysSettingsScreen({
         );
       }
 
-      toast.success("Ключ Wildberries удалён");
+      toast.success("Токен Wildberries удалён");
       setWildberries({
         ...emptyWildberriesState(),
         isLoading: false,
@@ -1315,7 +1315,7 @@ export default function ApiKeysSettingsScreen({
         lastSavedAt: savedAt,
       }));
 
-      toast.success("Ключ Ozon сохранён");
+      toast.success("Ключи Ozon сохранены");
       await loadOzon();
       await loadOzonInfo();
       setOzon((current) => ({ ...current, lastSavedAt: savedAt }));
@@ -1341,7 +1341,7 @@ export default function ApiKeysSettingsScreen({
         isMissing: true,
         error: null,
       });
-      toast.success("Черновик Ozon очищен");
+      toast.success("Поля Ozon очищены");
       return;
     }
 
@@ -1368,7 +1368,7 @@ export default function ApiKeysSettingsScreen({
         );
       }
 
-      toast.success("Ключ Ozon удалён");
+      toast.success("Ключи Ozon удалены");
       setOzon({
         ...emptyOzonState(),
         isLoading: false,
@@ -1417,10 +1417,10 @@ export default function ApiKeysSettingsScreen({
 
   const statusLabel =
     readyCount === 2
-      ? "Все каналы готовы"
+      ? "Все магазины подключены"
       : readyCount === 1
-        ? "Частично настроено"
-        : "Ожидает настройки";
+        ? "Один магазин подключен"
+        : "Нужно подключить магазины";
 
   return (
     <motion.div
@@ -1463,8 +1463,8 @@ export default function ApiKeysSettingsScreen({
     >
       <ReportHero
         eyebrow="Маркетплейсы"
-        title="Ключи доступа маркетплейсов"
-        description="Подключайте Ozon и Wildberries в одном разделе."
+        title="Интеграция с маркетплейсами"
+        description="Подключите ваши магазины на Wildberries и Ozon, чтобы настроить автоматическую синхронизацию товаров, цен, остатков и анализировать продажи в одном кабинете. Все данные передаются в зашифрованном виде и находятся в полной безопасности."
         pills={
           <>
             <ReportPill
@@ -1488,28 +1488,28 @@ export default function ApiKeysSettingsScreen({
         <ReportMetricCard
           label="Каналы маркетплейсов"
           value="2"
-          description="Ozon и Wildberries."
+          description="Wildberries и Ozon."
           icon={<Cable className="h-5 w-5" />}
           tone="blue"
         />
         <ReportMetricCard
-          label="Готовые доступы"
+          label="Подключенные магазины"
           value={`${readyCount}/2`}
-          description="Сколько кабинетов уже готовы."
+          description="Сколько кабинетов уже готовы к синхронизации."
           icon={<KeyRound className="h-5 w-5" />}
           tone="emerald"
         />
         <ReportMetricCard
-          label="Проверка"
+          label="Проверка ключей"
           value="Сразу"
-          description="Состояние видно на странице."
+          description="После сохранения показываем статус доступа."
           icon={<RefreshCw className="h-5 w-5" />}
           tone="amber"
         />
         <ReportMetricCard
           label="Статус интеграций"
           value={statusLabel}
-          description="Текущая готовность."
+          description="Текущая готовность подключений."
           icon={<ShieldCheck className="h-5 w-5" />}
           tone="slate"
         />
@@ -1522,16 +1522,17 @@ export default function ApiKeysSettingsScreen({
               Маркетплейсы
             </p>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-950">
-              Ключи Ozon и Wildberries
+              Ключи доступа к маркетплейсам
             </h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">
-              Все доступы в одном месте.
+              Для Wildberries нужен токен WB. Для Ozon укажите Client ID и
+              API-ключ, созданные в кабинете Ozon Seller.
             </p>
           </div>
 
           <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700">
             <ShieldCheck className="h-4 w-4" />
-            Единый доступ
+            Данные защищены
           </div>
         </div>
 
@@ -1540,7 +1541,7 @@ export default function ApiKeysSettingsScreen({
             <VaultCard
               badge="Wildberries"
               title="Wildberries"
-              description="Доступ к кабинету Wildberries."
+              description="Для подключения магазина вставьте токен доступа Wildberries из кабинета партнера."
               logo="WB"
               logoClassName="bg-[#7c3aed] text-white"
               statusLabel={
@@ -1557,7 +1558,7 @@ export default function ApiKeysSettingsScreen({
                     ? "emerald"
                     : "slate"
               }
-              tags={["Продажи", "Аналитика", "Синхронизация"]}
+              tags={["Токен WB"]}
               fields={[
                 {
                   id: "wb-name",
@@ -1570,10 +1571,11 @@ export default function ApiKeysSettingsScreen({
                 },
                 {
                   id: "wb-token",
-                  label: "Ключ доступа Wildberries",
+                  label: "Токен WB",
                   value: wildberries.token,
-                  placeholder: "Введите ключ Wildberries",
-                  helper: "Нужен для работы с кабинетом Wildberries.",
+                  placeholder: "API-токен Wildberries",
+                  helper:
+                    "Введите API-токен, полученный в личном кабинете партнера Wildberries (с правами на чтение/запись).",
                   onChange: (value) =>
                     setWildberries((current) => ({ ...current, token: value })),
                   secret: true,
@@ -1587,7 +1589,7 @@ export default function ApiKeysSettingsScreen({
                   readOnly: true,
                 },
               ]}
-              saveLabel="Сохранить ключ"
+              saveLabel="Сохранить ключи"
               isBusy={wildberries.isLoading || wildberries.isSaving}
               disableSave={!wildberries.name || !wildberries.token}
               onSave={handleSaveWildberries}
@@ -1601,12 +1603,12 @@ export default function ApiKeysSettingsScreen({
             <VaultCard
               badge="Ozon"
               title="Ozon"
-              description="Доступ к кабинету Ozon."
+              description="Введите Client ID и API-ключ, созданные в кабинете Ozon Seller."
               logo="OZ"
               logoClassName="bg-[#2563eb] text-white"
               statusLabel={ozonCardStatusLabel}
               statusTone={ozonCardStatusTone}
-              tags={["Заказы", "Аналитика", "Операции"]}
+              tags={["Client ID", "API-ключ Ozon"]}
               fields={[
                 {
                   id: "ozon-name",
@@ -1619,20 +1621,22 @@ export default function ApiKeysSettingsScreen({
                 },
                 {
                   id: "ozon-client-id",
-                  label: "Номер кабинета",
+                  label: "Client ID Ozon",
                   value: ozon.clientId,
-                  placeholder: "Введите номер кабинета",
-                  helper: "Номер кабинета Ozon.",
+                  placeholder: "Client ID из Ozon Seller",
+                  helper:
+                    "Введите Client ID, созданный в кабинете Ozon Seller.",
                   onChange: (value) =>
                     setOzon((current) => ({ ...current, clientId: value })),
                   monospace: true,
                 },
                 {
                   id: "ozon-key",
-                  label: "Ключ доступа",
+                  label: "API-ключ Ozon",
                   value: ozon.key,
-                  placeholder: "Введите ключ Ozon",
-                  helper: "Нужен для работы с кабинетом Ozon.",
+                  placeholder: "API-ключ из Ozon Seller",
+                  helper:
+                    "Введите Client ID и API-ключ, созданные в кабинете Ozon Seller.",
                   onChange: (value) =>
                     setOzon((current) => ({ ...current, key: value })),
                   secret: true,
@@ -1646,7 +1650,7 @@ export default function ApiKeysSettingsScreen({
                   readOnly: true,
                 },
               ]}
-              saveLabel="Сохранить ключ"
+              saveLabel="Сохранить ключи"
               isBusy={ozon.isLoading || ozon.isSaving}
               disableSave={!ozon.name || !ozon.clientId || !ozon.key}
               onSave={handleSaveOzon}
