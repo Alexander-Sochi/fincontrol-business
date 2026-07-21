@@ -11,6 +11,7 @@ import MainContainer from "@/components/MainContainer/MainContainer";
 import ScrollToTop from "@/components/Buttons/ScrollToTop/ScrollToTop";
 import PageTransition from "@/components/PageTransition/PageTransition";
 import CookieBanner from "@/components/CookieBanner/CookieBanner";
+import TopMailRuCounter from "@/components/Analytics/TopMailRuCounter";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
@@ -71,6 +72,7 @@ export default function RootLayout({
             <Toaster />
           </SideBarProvider>
         </FetchInterceptorProvider>
+        <TopMailRuCounter />
       </body>
     </html>
   );
