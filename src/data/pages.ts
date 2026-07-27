@@ -26,6 +26,7 @@ export enum PagesPaths {
   "data-monitoring" = "data-monitoring",
   "desktop" = "desktop",
   "bank-integration" = "integrations/tbank",
+  "one-c-integration" = "integrations/1c",
   "automation-rules" = "automation-rules",
   "platform-details" = "platform-details",
   "payment-calendar" = "payment-calendar",
@@ -71,6 +72,10 @@ export const PAGES_SETTINGS = [
   {
     name: "Интеграции",
     path: PagesPaths["bank-integration"],
+  },
+  {
+    name: "1С",
+    path: PagesPaths["one-c-integration"],
   },
   {
     name: "Ключи маркетплейсов",

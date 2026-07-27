@@ -30,10 +30,14 @@ import { toast } from "sonner";
 
 import {
   ReportHero,
-  ReportMetricCard,
-  ReportMetricsGrid,
   ReportPill,
 } from "@/components/Reports/FintechReportChrome";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -59,6 +63,7 @@ import {
   connectOneCIntegration,
   disconnectOneCIntegration,
   getOneCIntegrationStatus,
+  OneCIntegrationApiError,
   syncOneCIntegrationNow,
   testOneCIntegrationConnection,
   type OneCAuthType,
@@ -632,6 +637,25 @@ export default function OneCIntegrationPage() {
           return;
         }
 
+        if (error instanceof OneCIntegrationApiError && error.status === 404) {
+          setForm(DEFAULT_FORM);
+          setStatus({
+            connected: false,
+            hasApiKey: false,
+            hasBearerToken: false,
+            hasPassword: false,
+            lastSyncAt: null,
+            lastSyncStatus: null,
+            lastErrorMessage: null,
+            message: null,
+          });
+          setSyncRange(createSyncRange(DEFAULT_FORM.defaultLookbackDays));
+          if (updateResult) {
+            setActionResult(null);
+          }
+          return;
+        }
+
         const message = getErrorMessage(
           error,
           "Не удалось получить статус подключения 1С.",
@@ -663,7 +687,10 @@ export default function OneCIntegrationPage() {
     const baseUrl = form.baseUrl.trim();
 
     if (!baseUrl) {
-      return { ok: false as const, message: "Укажите baseUrl сервиса 1С." };
+      return {
+        ok: false as const,
+        message: "Укажите адрес опубликованного сервиса 1С.",
+      };
     }
 
     try {
@@ -672,17 +699,20 @@ export default function OneCIntegrationPage() {
       if (url.protocol !== "http:" && url.protocol !== "https:") {
         return {
           ok: false as const,
-          message: "baseUrl должен начинаться с http:// или https://.",
+          message: "Адрес 1С должен начинаться с http:// или https://.",
         };
       }
     } catch {
-      return { ok: false as const, message: "Укажите корректный baseUrl." };
+      return {
+        ok: false as const,
+        message: "Укажите корректный адрес сервиса 1С.",
+      };
     }
 
     if (!form.statementsPath.trim()) {
       return {
         ok: false as const,
-        message: "Укажите путь к HTTP-сервису 1С.",
+        message: "Укажите путь к операциям в HTTP-сервисе 1С.",
       };
     }
 
@@ -690,12 +720,12 @@ export default function OneCIntegrationPage() {
       if (!form.apiKeyHeaderName.trim()) {
         return {
           ok: false as const,
-          message: "Укажите название заголовка для API key.",
+          message: "Укажите название заголовка для API-ключа.",
         };
       }
 
       if (!form.apiKey.trim() && !status?.hasApiKey) {
-        return { ok: false as const, message: "Введите API key." };
+        return { ok: false as const, message: "Введите API-ключ." };
       }
     }
 
@@ -704,23 +734,23 @@ export default function OneCIntegrationPage() {
       !form.bearerToken.trim() &&
       !status?.hasBearerToken
     ) {
-      return { ok: false as const, message: "Введите Bearer token." };
+      return { ok: false as const, message: "Введите Bearer-токен." };
     }
 
     if (form.authType === "basic") {
       if (!form.username.trim()) {
-        return { ok: false as const, message: "Введите username." };
+        return { ok: false as const, message: "Введите логин." };
       }
 
       if (!form.password.trim() && !status?.hasPassword) {
-        return { ok: false as const, message: "Введите password." };
+        return { ok: false as const, message: "Введите пароль." };
       }
     }
 
     for (const [value, label, minValue] of [
-      [form.defaultLookbackDays, "defaultLookbackDays", 0],
-      [form.defaultLimit, "defaultLimit", 1],
-      [form.syncIntervalMinutes, "syncIntervalMinutes", 1],
+      [form.defaultLookbackDays, "Глубина загрузки", 0],
+      [form.defaultLimit, "Лимит операций", 1],
+      [form.syncIntervalMinutes, "Интервал автосинхронизации", 1],
     ] as const) {
       const parsed = parseIntegerField(value, label, minValue);
 
@@ -731,17 +761,17 @@ export default function OneCIntegrationPage() {
 
     const defaultLookbackDays = parseIntegerField(
       form.defaultLookbackDays,
-      "defaultLookbackDays",
+      "Глубина загрузки",
       0,
     );
     const defaultLimit = parseIntegerField(
       form.defaultLimit,
-      "defaultLimit",
+      "Лимит операций",
       1,
     );
     const syncIntervalMinutes = parseIntegerField(
       form.syncIntervalMinutes,
-      "syncIntervalMinutes",
+      "Интервал автосинхронизации",
       1,
     );
 
@@ -885,7 +915,7 @@ export default function OneCIntegrationPage() {
   }
 
   async function handleSyncNow() {
-    const parsedLimit = parseIntegerField(syncRange.limit, "limit", 1);
+    const parsedLimit = parseIntegerField(syncRange.limit, "Лимит операций", 1);
 
     if (!parsedLimit.ok) {
       setErrorMessage(parsedLimit.message);
@@ -1012,48 +1042,37 @@ export default function OneCIntegrationPage() {
         }
       />
 
-      <ReportMetricsGrid>
-        <ReportMetricCard
-          label="Статус"
-          value={
-            isStatusLoading
-              ? "Проверяем"
-              : connected
-                ? "Подключено"
-                : "Не подключено"
-          }
-          description="Текущий статус подключения 1С."
-          icon={
-            connected ? (
-              <CheckCircle2 className="h-5 w-5" />
-            ) : (
-              <PlugZap className="h-5 w-5" />
-            )
-          }
-          tone={connected ? "emerald" : "slate"}
-        />
-        <ReportMetricCard
-          label="Авторизация"
-          value={AUTH_LABELS[form.authType]}
-          description={secretStatusLabel}
-          icon={<KeyRound className="h-5 w-5" />}
-          tone={form.authType === "none" ? "slate" : "blue"}
-        />
-        <ReportMetricCard
-          label="Расчетные счета"
-          value={String(accountNumbers.length)}
-          description="Список счетов для запроса операций."
-          icon={<ListChecks className="h-5 w-5" />}
-          tone="amber"
-        />
-        <ReportMetricCard
-          label="Последняя синхронизация"
-          value={formatDateTime(status?.lastSyncAt)}
-          description={status?.lastSyncStatus || "Статус последней загрузки."}
-          icon={<Database className="h-5 w-5" />}
-          tone={status?.lastErrorMessage ? "rose" : "blue"}
-        />
-      </ReportMetricsGrid>
+      <Card className="rounded-[22px] border border-slate-200 bg-white p-4 shadow-[0_24px_60px_-44px_rgba(15,23,42,0.38)]">
+        <div className="grid gap-3 md:grid-cols-3">
+          <ReadOnlyFact
+            icon={
+              connected ? (
+                <CheckCircle2 className="h-4 w-4" />
+              ) : (
+                <PlugZap className="h-4 w-4" />
+              )
+            }
+            label="Статус"
+            value={
+              isStatusLoading
+                ? "Проверяем"
+                : connected
+                  ? "Подключено"
+                  : "Не подключено"
+            }
+          />
+          <ReadOnlyFact
+            icon={<KeyRound className="h-4 w-4" />}
+            label="Способ доступа"
+            value={`${AUTH_LABELS[form.authType]} · ${secretStatusLabel}`}
+          />
+          <ReadOnlyFact
+            icon={<Database className="h-4 w-4" />}
+            label="Последняя синхронизация"
+            value={formatDateTime(status?.lastSyncAt)}
+          />
+        </div>
+      </Card>
 
       {errorMessage ? (
         <div className="rounded-[18px] border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-6 text-rose-800">
@@ -1071,300 +1090,358 @@ export default function OneCIntegrationPage() {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="space-y-6">
           <Panel
-            title="HTTP endpoint"
-            description="Укажите адрес опубликованного HTTP-сервиса и путь, по которому 1С отдает операции."
+            title="Подключение к 1С"
+            description="Заполните адрес сервиса, способ доступа и список счетов. Дополнительные параметры можно оставить по умолчанию."
             icon={<Link2 className="h-5 w-5" />}
           >
-            <div className="grid gap-4 lg:grid-cols-2">
-              <TextField
-                id="one-c-base-url"
-                label="baseUrl"
-                value={form.baseUrl}
-                onChange={(value) => updateForm("baseUrl", value)}
-                placeholder="https://example.ru"
-                helper="Базовый адрес публикации 1С без пути к операциям."
-                inputMode="url"
-                required
-                mono
-              />
-              <TextField
-                id="one-c-statements-path"
-                label="statementsPath"
-                value={form.statementsPath}
-                onChange={(value) => updateForm("statementsPath", value)}
-                placeholder="/hs/fintandem/operations"
-                helper="Путь HTTP-сервиса для операций."
-                required
-                mono
-              />
-            </div>
-          </Panel>
-
-          <Panel
-            title="Авторизация"
-            description="Сохраненные секреты не показываются. Если поле секрета оставить пустым, backend сможет использовать уже сохраненное значение."
-            icon={<KeyRound className="h-5 w-5" />}
-          >
-            <div className="grid gap-5">
-              <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-                <div className="space-y-2">
-                  <Label className="text-sm font-semibold text-slate-900">
-                    authType
-                  </Label>
-                  <Select
-                    value={form.authType}
-                    onValueChange={(value) =>
-                      updateForm("authType", value as OneCAuthType)
-                    }
-                  >
-                    <SelectTrigger className="h-12 rounded-2xl border-slate-200 bg-white px-4 shadow-none">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">none</SelectItem>
-                      <SelectItem value="apiKey">apiKey</SelectItem>
-                      <SelectItem value="bearer">bearer</SelectItem>
-                      <SelectItem value="basic">basic</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  {form.authType === "apiKey" ? (
-                    <SecretBadge saved={Boolean(status?.hasApiKey)} />
-                  ) : null}
-                  {form.authType === "bearer" ? (
-                    <SecretBadge saved={Boolean(status?.hasBearerToken)} />
-                  ) : null}
-                  {form.authType === "basic" ? (
-                    <SecretBadge saved={Boolean(status?.hasPassword)} />
-                  ) : null}
-                </div>
-              </div>
-
-              {form.authType === "apiKey" ? (
-                <div className="grid gap-4 lg:grid-cols-2">
-                  <TextField
-                    id="one-c-api-key-header"
-                    label="apiKeyHeaderName"
-                    value={form.apiKeyHeaderName}
-                    onChange={(value) => updateForm("apiKeyHeaderName", value)}
-                    placeholder="X-API-Key"
-                    required
-                    mono
-                  />
-                  <TextField
-                    id="one-c-api-key"
-                    label="apiKey"
-                    value={form.apiKey}
-                    onChange={(value) => updateForm("apiKey", value)}
-                    placeholder={
-                      status?.hasApiKey
-                        ? "Оставьте пустым, чтобы не менять ключ"
-                        : "Введите API key"
-                    }
-                    type="password"
-                    autoComplete="new-password"
-                    required={!status?.hasApiKey}
-                    mono
-                  />
-                </div>
-              ) : null}
-
-              {form.authType === "bearer" ? (
-                <TextField
-                  id="one-c-bearer-token"
-                  label="bearerToken"
-                  value={form.bearerToken}
-                  onChange={(value) => updateForm("bearerToken", value)}
-                  placeholder={
-                    status?.hasBearerToken
-                      ? "Оставьте пустым, чтобы не менять токен"
-                      : "Введите Bearer token"
-                  }
-                  type="password"
-                  autoComplete="new-password"
-                  required={!status?.hasBearerToken}
-                  mono
-                />
-              ) : null}
-
-              {form.authType === "basic" ? (
-                <div className="grid gap-4 lg:grid-cols-2">
-                  <TextField
-                    id="one-c-basic-username"
-                    label="username"
-                    value={form.username}
-                    onChange={(value) => updateForm("username", value)}
-                    placeholder="user"
-                    autoComplete="username"
-                    required
-                    mono
-                  />
-                  <TextField
-                    id="one-c-basic-password"
-                    label="password"
-                    value={form.password}
-                    onChange={(value) => updateForm("password", value)}
-                    placeholder={
-                      status?.hasPassword
-                        ? "Оставьте пустым, чтобы не менять пароль"
-                        : "Введите password"
-                    }
-                    type="password"
-                    autoComplete="new-password"
-                    required={!status?.hasPassword}
-                    mono
-                  />
-                </div>
-              ) : null}
-            </div>
-          </Panel>
-
-          <Panel
-            title="Параметры запроса"
-            description="Эти имена будут использоваться при обращении к HTTP-сервису 1С."
-            icon={<Server className="h-5 w-5" />}
-          >
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-              <TextField
-                id="one-c-from-query"
-                label="fromQueryName"
-                value={form.fromQueryName}
-                onChange={(value) => updateForm("fromQueryName", value)}
-                placeholder="from"
-                mono
-              />
-              <TextField
-                id="one-c-to-query"
-                label="toQueryName"
-                value={form.toQueryName}
-                onChange={(value) => updateForm("toQueryName", value)}
-                placeholder="to"
-                mono
-              />
-              <TextField
-                id="one-c-limit-query"
-                label="limitQueryName"
-                value={form.limitQueryName}
-                onChange={(value) => updateForm("limitQueryName", value)}
-                placeholder="limit"
-                mono
-              />
-              <TextField
-                id="one-c-accounts-query"
-                label="accountsQueryName"
-                value={form.accountsQueryName}
-                onChange={(value) => updateForm("accountsQueryName", value)}
-                placeholder="accounts"
-                mono
-              />
-            </div>
-
-            <div className="mt-4 grid gap-4 md:grid-cols-3">
-              <TextField
-                id="one-c-date-format"
-                label="dateFormat"
-                value={form.dateFormat}
-                onChange={(value) => updateForm("dateFormat", value)}
-                placeholder="yyyy-MM-dd"
-                mono
-              />
-              <TextField
-                id="one-c-default-lookback"
-                label="defaultLookbackDays"
-                value={form.defaultLookbackDays}
-                onChange={(value) => updateForm("defaultLookbackDays", value)}
-                placeholder="30"
-                type="number"
-                inputMode="numeric"
-              />
-              <TextField
-                id="one-c-default-limit"
-                label="defaultLimit"
-                value={form.defaultLimit}
-                onChange={(value) => updateForm("defaultLimit", value)}
-                placeholder="1000"
-                type="number"
-                inputMode="numeric"
-              />
-              <TextField
-                id="one-c-sync-interval"
-                label="syncIntervalMinutes"
-                value={form.syncIntervalMinutes}
-                onChange={(value) => updateForm("syncIntervalMinutes", value)}
-                placeholder="60"
-                type="number"
-                inputMode="numeric"
-              />
-            </div>
-          </Panel>
-
-          <Panel
-            title="Расчетные счета"
-            description="Добавьте номера счетов, которые нужно передавать в 1С при запросе операций."
-            icon={<ListChecks className="h-5 w-5" />}
-          >
-            <div className="space-y-3">
-              {form.accountNumbers.length ? (
-                form.accountNumbers.map((accountNumber, index) => (
-                  <div key={index} className="flex gap-2">
-                    <Input
-                      value={accountNumber}
-                      onChange={(event) => {
-                        const nextAccounts = [...form.accountNumbers];
-                        nextAccounts[index] = event.target.value;
-                        updateForm("accountNumbers", nextAccounts);
-                      }}
-                      placeholder="40702810000000000000"
-                      inputMode="numeric"
-                      className="h-12 rounded-2xl border-slate-200 bg-white px-4 font-mono text-[13px] shadow-none focus-visible:ring-blue-500/25"
-                      aria-label={`Расчетный счет ${index + 1}`}
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => {
-                        updateForm(
-                          "accountNumbers",
-                          form.accountNumbers.filter(
-                            (_, itemIndex) => itemIndex !== index,
-                          ),
-                        );
-                      }}
-                      className="h-12 w-12 shrink-0 rounded-2xl border-rose-200 p-0 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-                      aria-label="Удалить счет"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+            <div className="space-y-8">
+              <section className="space-y-4">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-blue-50 text-blue-700 ring-1 ring-blue-100">
+                    <Link2 className="h-4 w-4" />
                   </div>
-                ))
-              ) : (
-                <div className="rounded-[18px] border border-dashed border-slate-300 bg-slate-50 px-4 py-5 text-sm text-slate-600">
-                  Список счетов пуст. Можно сохранить подключение без
-                  ограничения по счетам.
+                  <h3 className="text-base font-semibold text-slate-950">
+                    Адрес сервиса
+                  </h3>
                 </div>
-              )}
 
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() =>
-                  updateForm("accountNumbers", [...form.accountNumbers, ""])
-                }
-                className="h-11 rounded-2xl border-slate-200 px-4 text-slate-700"
-              >
-                <Plus className="mr-2 h-4 w-4" />
-                Добавить счет
-              </Button>
+                <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+                  <TextField
+                    id="one-c-base-url"
+                    label="Адрес 1С"
+                    value={form.baseUrl}
+                    onChange={(value) => updateForm("baseUrl", value)}
+                    placeholder="https://example.ru"
+                    helper="Адрес публикации 1С без пути к операциям."
+                    inputMode="url"
+                    required
+                    mono
+                  />
+                  <TextField
+                    id="one-c-statements-path"
+                    label="Путь к операциям"
+                    value={form.statementsPath}
+                    onChange={(value) => updateForm("statementsPath", value)}
+                    placeholder="/hs/fintandem/operations"
+                    helper="Обычно /hs/fintandem/operations."
+                    required
+                    mono
+                  />
+                </div>
+              </section>
+
+              <section className="space-y-4 border-t border-slate-200 pt-6">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-blue-50 text-blue-700 ring-1 ring-blue-100">
+                      <KeyRound className="h-4 w-4" />
+                    </div>
+                    <h3 className="text-base font-semibold text-slate-950">
+                      Доступ к сервису
+                    </h3>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {form.authType === "apiKey" ? (
+                      <SecretBadge saved={Boolean(status?.hasApiKey)} />
+                    ) : null}
+                    {form.authType === "bearer" ? (
+                      <SecretBadge saved={Boolean(status?.hasBearerToken)} />
+                    ) : null}
+                    {form.authType === "basic" ? (
+                      <SecretBadge saved={Boolean(status?.hasPassword)} />
+                    ) : null}
+                  </div>
+                </div>
+
+                <div className="grid gap-4">
+                  <div className="space-y-2">
+                    <Label className="text-sm font-semibold text-slate-900">
+                      Способ авторизации
+                    </Label>
+                    <Select
+                      value={form.authType}
+                      onValueChange={(value) =>
+                        updateForm("authType", value as OneCAuthType)
+                      }
+                    >
+                      <SelectTrigger className="h-12 rounded-2xl border-slate-200 bg-white px-4 shadow-none">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Без авторизации</SelectItem>
+                        <SelectItem value="apiKey">
+                          API-ключ в заголовке
+                        </SelectItem>
+                        <SelectItem value="bearer">Bearer-токен</SelectItem>
+                        <SelectItem value="basic">Логин и пароль</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {form.authType === "apiKey" ? (
+                    <div className="grid gap-4 lg:grid-cols-2">
+                      <TextField
+                        id="one-c-api-key-header"
+                        label="Название заголовка"
+                        value={form.apiKeyHeaderName}
+                        onChange={(value) =>
+                          updateForm("apiKeyHeaderName", value)
+                        }
+                        placeholder="X-API-Key"
+                        required
+                        mono
+                      />
+                      <TextField
+                        id="one-c-api-key"
+                        label="API-ключ"
+                        value={form.apiKey}
+                        onChange={(value) => updateForm("apiKey", value)}
+                        placeholder={
+                          status?.hasApiKey
+                            ? "Оставьте пустым, чтобы не менять ключ"
+                            : "Введите API-ключ"
+                        }
+                        type="password"
+                        autoComplete="new-password"
+                        required={!status?.hasApiKey}
+                        mono
+                      />
+                    </div>
+                  ) : null}
+
+                  {form.authType === "bearer" ? (
+                    <TextField
+                      id="one-c-bearer-token"
+                      label="Bearer-токен"
+                      value={form.bearerToken}
+                      onChange={(value) => updateForm("bearerToken", value)}
+                      placeholder={
+                        status?.hasBearerToken
+                          ? "Оставьте пустым, чтобы не менять токен"
+                          : "Введите Bearer-токен"
+                      }
+                      type="password"
+                      autoComplete="new-password"
+                      required={!status?.hasBearerToken}
+                      mono
+                    />
+                  ) : null}
+
+                  {form.authType === "basic" ? (
+                    <div className="grid gap-4 lg:grid-cols-2">
+                      <TextField
+                        id="one-c-basic-username"
+                        label="Логин"
+                        value={form.username}
+                        onChange={(value) => updateForm("username", value)}
+                        placeholder="user"
+                        autoComplete="username"
+                        required
+                        mono
+                      />
+                      <TextField
+                        id="one-c-basic-password"
+                        label="Пароль"
+                        value={form.password}
+                        onChange={(value) => updateForm("password", value)}
+                        placeholder={
+                          status?.hasPassword
+                            ? "Оставьте пустым, чтобы не менять пароль"
+                            : "Введите пароль"
+                        }
+                        type="password"
+                        autoComplete="new-password"
+                        required={!status?.hasPassword}
+                        mono
+                      />
+                    </div>
+                  ) : null}
+                </div>
+              </section>
+
+              <section className="space-y-4 border-t border-slate-200 pt-6">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-amber-50 text-amber-700 ring-1 ring-amber-100">
+                    <ListChecks className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-semibold text-slate-950">
+                      Счета для загрузки
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500">
+                      Если список пустой, запрос пойдет без ограничения по
+                      счетам.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  {form.accountNumbers.length ? (
+                    form.accountNumbers.map((accountNumber, index) => (
+                      <div key={index} className="flex gap-2">
+                        <Input
+                          value={accountNumber}
+                          onChange={(event) => {
+                            const nextAccounts = [...form.accountNumbers];
+                            nextAccounts[index] = event.target.value;
+                            updateForm("accountNumbers", nextAccounts);
+                          }}
+                          placeholder="40702810000000000000"
+                          inputMode="numeric"
+                          className="h-12 rounded-2xl border-slate-200 bg-white px-4 font-mono text-[13px] shadow-none focus-visible:ring-blue-500/25"
+                          aria-label={`Расчетный счет ${index + 1}`}
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            updateForm(
+                              "accountNumbers",
+                              form.accountNumbers.filter(
+                                (_, itemIndex) => itemIndex !== index,
+                              ),
+                            );
+                          }}
+                          className="h-12 w-12 shrink-0 rounded-2xl border-rose-200 p-0 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                          aria-label="Удалить счет"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="rounded-[18px] border border-dashed border-slate-300 bg-slate-50 px-4 py-4 text-sm text-slate-600">
+                      Счета не указаны.
+                    </div>
+                  )}
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      updateForm("accountNumbers", [...form.accountNumbers, ""])
+                    }
+                    className="h-11 rounded-2xl border-slate-200 px-4 text-slate-700"
+                  >
+                    <Plus className="mr-2 h-4 w-4" />
+                    Добавить счет
+                  </Button>
+                </div>
+              </section>
+
+              <Accordion type="single" collapsible className="border-t pt-2">
+                <AccordionItem
+                  value="advanced"
+                  className="rounded-[20px] border border-slate-200 bg-slate-50/80 px-4"
+                >
+                  <AccordionTrigger className="py-4 text-left hover:no-underline">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-white text-slate-700 ring-1 ring-slate-200">
+                        <Server className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <span className="text-sm font-semibold text-slate-950">
+                          Дополнительные настройки
+                        </span>
+                        <p className="mt-1 text-xs leading-5 text-slate-500">
+                          Параметры запроса и значения по умолчанию.
+                        </p>
+                      </div>
+                    </div>
+                  </AccordionTrigger>
+                  <AccordionContent className="pb-4 pt-0">
+                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                      <TextField
+                        id="one-c-from-query"
+                        label="Дата начала"
+                        value={form.fromQueryName}
+                        onChange={(value) => updateForm("fromQueryName", value)}
+                        placeholder="from"
+                        mono
+                      />
+                      <TextField
+                        id="one-c-to-query"
+                        label="Дата окончания"
+                        value={form.toQueryName}
+                        onChange={(value) => updateForm("toQueryName", value)}
+                        placeholder="to"
+                        mono
+                      />
+                      <TextField
+                        id="one-c-limit-query"
+                        label="Лимит"
+                        value={form.limitQueryName}
+                        onChange={(value) =>
+                          updateForm("limitQueryName", value)
+                        }
+                        placeholder="limit"
+                        mono
+                      />
+                      <TextField
+                        id="one-c-accounts-query"
+                        label="Счета"
+                        value={form.accountsQueryName}
+                        onChange={(value) =>
+                          updateForm("accountsQueryName", value)
+                        }
+                        placeholder="accounts"
+                        mono
+                      />
+                    </div>
+
+                    <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                      <TextField
+                        id="one-c-date-format"
+                        label="Формат даты"
+                        value={form.dateFormat}
+                        onChange={(value) => updateForm("dateFormat", value)}
+                        placeholder="yyyy-MM-dd"
+                        mono
+                      />
+                      <TextField
+                        id="one-c-default-lookback"
+                        label="Глубина загрузки, дней"
+                        value={form.defaultLookbackDays}
+                        onChange={(value) =>
+                          updateForm("defaultLookbackDays", value)
+                        }
+                        placeholder="30"
+                        type="number"
+                        inputMode="numeric"
+                      />
+                      <TextField
+                        id="one-c-default-limit"
+                        label="Лимит операций"
+                        value={form.defaultLimit}
+                        onChange={(value) => updateForm("defaultLimit", value)}
+                        placeholder="1000"
+                        type="number"
+                        inputMode="numeric"
+                      />
+                      <TextField
+                        id="one-c-sync-interval"
+                        label="Автосинхронизация, минут"
+                        value={form.syncIntervalMinutes}
+                        onChange={(value) =>
+                          updateForm("syncIntervalMinutes", value)
+                        }
+                        placeholder="60"
+                        type="number"
+                        inputMode="numeric"
+                      />
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
             </div>
           </Panel>
         </div>
 
         <aside className="space-y-6 xl:sticky xl:top-6 xl:self-start">
           <Panel
-            title="Управление"
-            description="Проверьте, сохраните или отключите подключение."
+            title="Действия"
+            description="Проверьте доступ, сохраните настройки или отключите 1С."
             icon={<PlugZap className="h-5 w-5" />}
           >
             <div className="space-y-4">
@@ -1459,7 +1536,7 @@ export default function OneCIntegrationPage() {
                 />
                 <TextField
                   id="one-c-sync-limit"
-                  label="limit"
+                  label="Лимит операций"
                   value={syncRange.limit}
                   onChange={(value) =>
                     setSyncRange((current) => ({ ...current, limit: value }))
