@@ -1,5 +1,11 @@
 
 > fincontrol-business@0.1.0 dev
-> next dev --hostname 127.0.0.1 --port 3000
+> next dev --port 3000
 
-[?25h
+▲ Next.js 16.1.7 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://10.0.0.1:3000
+- Environments: .env.local, .env
+
+✓ Starting...
+✓ Ready in 1425ms

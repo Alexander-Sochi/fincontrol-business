@@ -1,55 +1,33 @@
 "use client";
 
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
-import {
-  CalendarDays,
+  AlertCircle,
+  Building2,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   Database,
-  Info,
-  KeyRound,
-  Link2,
-  ListChecks,
+  FileText,
+  ListTree,
   Loader2,
+  PlayCircle,
   PlugZap,
-  Plus,
   RefreshCw,
   Save,
-  Server,
+  Search,
+  Settings2,
   ShieldCheck,
-  Trash2,
+  SlidersHorizontal,
   Unplug,
-  XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 
-import {
-  ReportHero,
-  ReportPill,
-} from "@/components/Reports/FintechReportChrome";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
+import { ReportHero, ReportPill } from "@/components/Reports/FintechReportChrome";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -62,19 +40,41 @@ import {
 import {
   connectOneCIntegration,
   disconnectOneCIntegration,
+  getOneCBalances,
+  getOneCEntries,
+  getOneCErrors,
   getOneCIntegrationStatus,
-  OneCIntegrationApiError,
-  syncOneCIntegrationNow,
+  getOneCSyncHistory,
+  getOneCSyncStatus,
+  getStoredOneCChartOfAccounts,
+  getStoredOneCOrganizations,
+  refreshOneCChartOfAccounts,
+  refreshOneCOrganizations,
+  retryOneCSync,
+  saveOneCAccountSettings,
+  startOneCSync,
   testOneCIntegrationConnection,
+  type OneCAccount,
+  type OneCAccountSelection,
   type OneCAuthType,
+  type OneCBalanceRow,
+  type OneCEntryRow,
+  type OneCErrorRow,
   type OneCIntegrationConfigPayload,
   type OneCIntegrationStatusResponse,
+  type OneCOrganization,
+  type OneCSyncSession,
 } from "@/lib/oneCIntegrationApi";
 import { cn } from "@/lib/utils";
 
 type FormState = {
   baseUrl: string;
   statementsPath: string;
+  organizationsPath: string;
+  chartOfAccountsPath: string;
+  entriesPath: string;
+  documentsPath: string;
+  balancesPath: string;
   authType: OneCAuthType;
   apiKeyHeaderName: string;
   apiKey: string;
@@ -86,41 +86,26 @@ type FormState = {
   limitQueryName: string;
   accountsQueryName: string;
   dateFormat: string;
-  accountNumbers: string[];
   defaultLookbackDays: string;
   defaultLimit: string;
   syncIntervalMinutes: string;
+  organizationExternalId: string;
+  syncPeriodStart: string;
+  syncPeriodEnd: string;
+  autoSyncEnabled: boolean;
 };
 
-type NormalizedStatus = {
-  connected: boolean;
-  hasApiKey: boolean;
-  hasBearerToken: boolean;
-  hasPassword: boolean;
-  lastSyncAt: string | null;
-  lastSyncStatus: string | null;
-  lastErrorMessage: string | null;
-  message: string | null;
-};
-
-type SyncRange = {
-  from: string;
-  to: string;
-  limit: string;
-};
-
-type ActionResult = {
-  title: string;
-  message: string;
-  tone: "emerald" | "blue" | "amber" | "rose";
-};
-
-type UnknownRecord = Record<string, unknown>;
+type ViewTab = "entries" | "balances" | "errors";
 
 const DEFAULT_FORM: FormState = {
   baseUrl: "",
   statementsPath: "/hs/fintandem/operations",
-  authType: "none",
+  organizationsPath: "Catalog_Организации",
+  chartOfAccountsPath: "ChartOfAccounts_Хозрасчетный",
+  entriesPath: "AccountingRegister_Хозрасчетный",
+  documentsPath: "Document_ОперацияБух",
+  balancesPath: "AccountingRegister_Хозрасчетный",
+  authType: "basic",
   apiKeyHeaderName: "X-API-Key",
   apiKey: "",
   bearerToken: "",
@@ -131,1512 +116,1110 @@ const DEFAULT_FORM: FormState = {
   limitQueryName: "limit",
   accountsQueryName: "accounts",
   dateFormat: "yyyy-MM-dd",
-  accountNumbers: [],
-  defaultLookbackDays: "",
-  defaultLimit: "",
-  syncIntervalMinutes: "",
+  defaultLookbackDays: "30",
+  defaultLimit: "1000",
+  syncIntervalMinutes: "60",
+  organizationExternalId: "",
+  syncPeriodStart: startOfCurrentMonth(),
+  syncPeriodEnd: today(),
+  autoSyncEnabled: false,
 };
 
-const AUTH_LABELS: Record<OneCAuthType, string> = {
-  none: "Без авторизации",
-  apiKey: "API key",
-  bearer: "Bearer token",
-  basic: "Basic auth",
-};
+const PRESETS = [
+  { id: "cash", name: "Денежные средства", codes: ["50", "51", "52", "55", "57"] },
+  {
+    id: "cash-settlements",
+    name: "Деньги и взаиморасчеты",
+    codes: ["50", "51", "52", "55", "57", "60", "62", "66", "67", "71", "76"],
+  },
+  {
+    id: "trade",
+    name: "Торговля",
+    codes: ["10", "19", "41", "42", "44", "45", "50", "51", "52", "57", "60", "62", "76", "90", "91"],
+  },
+  {
+    id: "marketplaces",
+    name: "Маркетплейсы",
+    codes: ["19", "41", "42", "44", "45", "51", "52", "57", "60", "62", "76", "90", "91", "99"],
+  },
+  {
+    id: "production",
+    name: "Производство",
+    codes: ["10", "20", "21", "23", "25", "26", "28", "40", "43", "44", "60", "62", "90", "91"],
+  },
+  { id: "tax-payroll", name: "Налоги и зарплата", codes: ["68", "69", "70", "71", "73", "76"] },
+  { id: "full", name: "Полный учет", codes: [] },
+];
 
-const dateTimeFormatter = new Intl.DateTimeFormat("ru-RU", {
-  day: "2-digit",
-  month: "long",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-});
-
-function isRecord(value: unknown): value is UnknownRecord {
-  return Boolean(value && typeof value === "object" && !Array.isArray(value));
+function today() {
+  return new Date().toISOString().slice(0, 10);
 }
 
-function getString(value: unknown, fallback = "") {
-  return typeof value === "string" && value.trim() ? value : fallback;
+function startOfCurrentMonth() {
+  const date = new Date();
+  date.setDate(1);
+  return date.toISOString().slice(0, 10);
 }
 
-function getOptionalString(value: unknown) {
-  return typeof value === "string" && value.trim() ? value : null;
-}
-
-function getBoolean(value: unknown) {
-  return value === true;
-}
-
-function getNumberInputValue(value: unknown) {
-  return typeof value === "number" && Number.isFinite(value)
-    ? String(value)
-    : typeof value === "string" && value.trim()
-      ? value
-      : "";
-}
-
-function getAccountNumbers(value: unknown) {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-
-  return value
-    .filter((item): item is string => typeof item === "string")
-    .map((item) => item.trim())
-    .filter(Boolean);
-}
-
-function normalizeAuthType(value: unknown): OneCAuthType {
-  if (typeof value !== "string") {
-    return DEFAULT_FORM.authType;
-  }
-
-  const normalized = value.replace(/[_\s-]/g, "").toLowerCase();
-
-  if (normalized === "apikey") {
-    return "apiKey";
-  }
-
-  if (normalized === "bearer") {
-    return "bearer";
-  }
-
-  if (normalized === "basic") {
-    return "basic";
-  }
-
-  return "none";
-}
-
-function mergeStatusSources(payload: OneCIntegrationStatusResponse) {
-  const raw = payload as UnknownRecord;
-  const merged: UnknownRecord = { ...raw };
-
-  for (const key of ["settings", "config", "configuration", "connection"]) {
-    if (isRecord(raw[key])) {
-      Object.assign(merged, raw[key]);
-    }
-  }
-
-  const auth = isRecord(raw.auth) ? raw.auth : null;
-  const queryNames = isRecord(raw.queryNames) ? raw.queryNames : null;
-  const secrets = isRecord(raw.secrets) ? raw.secrets : null;
-
-  if (auth) {
-    merged.authType = auth.authType ?? auth.type ?? merged.authType;
-    merged.apiKeyHeaderName = auth.apiKeyHeaderName ?? merged.apiKeyHeaderName;
-    merged.username = auth.username ?? merged.username;
-    merged.hasApiKey = auth.hasApiKey ?? merged.hasApiKey;
-    merged.hasBearerToken = auth.hasBearerToken ?? merged.hasBearerToken;
-    merged.hasPassword = auth.hasPassword ?? merged.hasPassword;
-  }
-
-  if (queryNames) {
-    merged.fromQueryName =
-      queryNames.fromQueryName ?? queryNames.from ?? merged.fromQueryName;
-    merged.toQueryName =
-      queryNames.toQueryName ?? queryNames.to ?? merged.toQueryName;
-    merged.limitQueryName =
-      queryNames.limitQueryName ?? queryNames.limit ?? merged.limitQueryName;
-    merged.accountsQueryName =
-      queryNames.accountsQueryName ??
-      queryNames.accounts ??
-      merged.accountsQueryName;
-  }
-
-  if (secrets) {
-    merged.hasApiKey = secrets.hasApiKey ?? merged.hasApiKey;
-    merged.hasBearerToken = secrets.hasBearerToken ?? merged.hasBearerToken;
-    merged.hasPassword = secrets.hasPassword ?? merged.hasPassword;
-  }
-
-  return merged;
-}
-
-function createFormFromStatus(payload: OneCIntegrationStatusResponse) {
-  const source = mergeStatusSources(payload);
-
-  return {
-    baseUrl: getString(source.baseUrl, DEFAULT_FORM.baseUrl),
-    statementsPath: getString(
-      source.statementsPath,
-      DEFAULT_FORM.statementsPath,
-    ),
-    authType: normalizeAuthType(source.authType),
-    apiKeyHeaderName: getString(
-      source.apiKeyHeaderName,
-      DEFAULT_FORM.apiKeyHeaderName,
-    ),
-    apiKey: "",
-    bearerToken: "",
-    username: getString(source.username, DEFAULT_FORM.username),
-    password: "",
-    fromQueryName: getString(source.fromQueryName, DEFAULT_FORM.fromQueryName),
-    toQueryName: getString(source.toQueryName, DEFAULT_FORM.toQueryName),
-    limitQueryName: getString(
-      source.limitQueryName,
-      DEFAULT_FORM.limitQueryName,
-    ),
-    accountsQueryName: getString(
-      source.accountsQueryName,
-      DEFAULT_FORM.accountsQueryName,
-    ),
-    dateFormat: getString(source.dateFormat, DEFAULT_FORM.dateFormat),
-    accountNumbers: getAccountNumbers(source.accountNumbers),
-    defaultLookbackDays: getNumberInputValue(source.defaultLookbackDays),
-    defaultLimit: getNumberInputValue(source.defaultLimit),
-    syncIntervalMinutes: getNumberInputValue(source.syncIntervalMinutes),
-  };
-}
-
-function normalizeStatus(
-  payload: OneCIntegrationStatusResponse,
-): NormalizedStatus {
-  const source = mergeStatusSources(payload);
-
-  return {
-    connected: Boolean(
-      source.connected ?? source.isConnected ?? source.enabled ?? false,
-    ),
-    hasApiKey: getBoolean(source.hasApiKey),
-    hasBearerToken: getBoolean(source.hasBearerToken),
-    hasPassword: getBoolean(source.hasPassword),
-    lastSyncAt:
-      getOptionalString(source.lastSyncAt) ??
-      getOptionalString(source.lastSuccessfulSyncAt),
-    lastSyncStatus: getOptionalString(source.lastSyncStatus),
-    lastErrorMessage: getOptionalString(source.lastErrorMessage),
-    message: getOptionalString(source.message),
-  };
-}
-
-function formatDateInput(date: Date) {
-  const normalized = new Date(date);
-  normalized.setMinutes(
-    normalized.getMinutes() - normalized.getTimezoneOffset(),
-  );
-
-  return normalized.toISOString().slice(0, 10);
-}
-
-function createSyncRange(lookbackDays: string): SyncRange {
-  const now = new Date();
-  const parsedLookbackDays = Number(lookbackDays);
-  const days =
-    Number.isInteger(parsedLookbackDays) && parsedLookbackDays >= 0
-      ? parsedLookbackDays
-      : 30;
-  const from = new Date(now);
-  from.setDate(from.getDate() - days);
-
-  return {
-    from: formatDateInput(from),
-    to: formatDateInput(now),
-    limit: "",
-  };
-}
-
-function formatDateTime(value: string | null | undefined) {
+function formatDate(value?: string | null) {
   if (!value) {
     return "Не указано";
   }
 
   const date = new Date(value);
-
   return Number.isNaN(date.getTime())
     ? "Не указано"
-    : dateTimeFormatter.format(date);
+    : new Intl.DateTimeFormat("ru-RU", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(date);
+}
+
+function formatMoney(value?: number | null) {
+  return new Intl.NumberFormat("ru-RU", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value ?? 0);
+}
+
+function isRunning(session?: OneCSyncSession | null) {
+  return session?.status === "Pending" || session?.status === "Running";
+}
+
+function normalizeForm(status: OneCIntegrationStatusResponse | null): FormState {
+  if (!status) {
+    return DEFAULT_FORM;
+  }
+
+  return {
+    ...DEFAULT_FORM,
+    baseUrl: status.baseUrl ?? "",
+    statementsPath: status.statementsPath ?? DEFAULT_FORM.statementsPath,
+    organizationsPath: status.organizationsPath ?? DEFAULT_FORM.organizationsPath,
+    chartOfAccountsPath:
+      status.chartOfAccountsPath ?? DEFAULT_FORM.chartOfAccountsPath,
+    entriesPath: status.entriesPath ?? DEFAULT_FORM.entriesPath,
+    documentsPath: status.documentsPath ?? DEFAULT_FORM.documentsPath,
+    balancesPath: status.balancesPath ?? DEFAULT_FORM.balancesPath,
+    authType: status.authType ?? DEFAULT_FORM.authType,
+    apiKeyHeaderName: status.apiKeyHeaderName ?? DEFAULT_FORM.apiKeyHeaderName,
+    username: status.username ?? "",
+    defaultLookbackDays: String(status.defaultLookbackDays ?? 30),
+    defaultLimit: String(status.defaultLimit ?? 1000),
+    syncIntervalMinutes: String(status.syncIntervalMinutes ?? 60),
+    organizationExternalId: status.organizationExternalId ?? "",
+    syncPeriodStart:
+      status.syncPeriodStart?.slice(0, 10) ?? DEFAULT_FORM.syncPeriodStart,
+    syncPeriodEnd: status.syncPeriodEnd?.slice(0, 10) ?? DEFAULT_FORM.syncPeriodEnd,
+    autoSyncEnabled: Boolean(status.autoSyncEnabled),
+  };
+}
+
+function numberOrUndefined(value: string) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
 }
 
 function getErrorMessage(error: unknown, fallback: string) {
-  if (error instanceof Error && error.message) {
-    return error.message;
-  }
-
-  return fallback;
+  return error instanceof Error && error.message ? error.message : fallback;
 }
 
-function getResultMessage(payload: unknown, fallback: string) {
-  if (!payload || typeof payload !== "object") {
-    return fallback;
-  }
-
-  const data = payload as {
-    message?: unknown;
-    operationsLoaded?: unknown;
-    accountsProcessed?: unknown;
+function defaultSelection(account: OneCAccount, periodStart: string): OneCAccountSelection {
+  return {
+    accountExternalId: account.externalId,
+    accountCode: account.code,
+    isEnabled: true,
+    includeChildren: true,
+    autoIncludeNewChildren: true,
+    notifyAboutNewChildren: true,
+    loadEntries: true,
+    loadDocuments: true,
+    loadBalances: true,
+    loadTurnovers: true,
+    loadSubconto: true,
+    loadCounterparties: true,
+    loadContracts: true,
+    loadNomenclature: false,
+    loadDepartments: false,
+    loadCurrencyData: account.hasCurrencyAccounting,
+    loadQuantityData: account.hasQuantityAccounting,
+    loadFrom: periodStart,
+    useInJournal: true,
+    useInCashFlow: ["50", "51", "52", "55"].some((code) =>
+      account.code.startsWith(code),
+    ),
+    useInProfitAndLoss: ["20", "23", "25", "26", "44", "90", "91", "99"].some(
+      (code) => account.code.startsWith(code),
+    ),
+    useInBalance: true,
+    useInReceivables: account.code.startsWith("62"),
+    useInPayables: account.code.startsWith("60"),
   };
-
-  if (typeof data.message === "string" && data.message.trim()) {
-    return data.message.trim();
-  }
-
-  if (
-    typeof data.operationsLoaded === "number" ||
-    typeof data.accountsProcessed === "number"
-  ) {
-    const operationsLoaded =
-      typeof data.operationsLoaded === "number"
-        ? data.operationsLoaded
-        : "не указано";
-    const accountsProcessed =
-      typeof data.accountsProcessed === "number"
-        ? data.accountsProcessed
-        : "не указано";
-
-    return `Операций загружено: ${operationsLoaded}. Счетов обработано: ${accountsProcessed}.`;
-  }
-
-  return fallback;
-}
-
-function parseIntegerField(
-  value: string,
-  label: string,
-  minValue: number,
-): { ok: true; value?: number } | { ok: false; message: string } {
-  if (!value.trim()) {
-    return { ok: true };
-  }
-
-  const parsed = Number(value);
-
-  if (!Number.isInteger(parsed) || parsed < minValue) {
-    return {
-      ok: false,
-      message: `${label}: укажите целое число не меньше ${minValue}.`,
-    };
-  }
-
-  return { ok: true, value: parsed };
-}
-
-function normalizePath(value: string) {
-  const trimmed = value.trim();
-
-  return trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
-}
-
-function StatusBadge({
-  connected,
-  loading,
-}: {
-  connected: boolean;
-  loading: boolean;
-}) {
-  if (loading) {
-    return (
-      <Badge className="gap-2 rounded-full border-blue-200 bg-blue-50 px-3 py-1.5 text-blue-700">
-        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-        Проверяем
-      </Badge>
-    );
-  }
-
-  return connected ? (
-    <Badge className="gap-2 rounded-full border-emerald-200 bg-emerald-50 px-3 py-1.5 text-emerald-700">
-      <CheckCircle2 className="h-3.5 w-3.5" />
-      Подключено
-    </Badge>
-  ) : (
-    <Badge className="gap-2 rounded-full border-slate-200 bg-slate-50 px-3 py-1.5 text-slate-600">
-      <XCircle className="h-3.5 w-3.5" />
-      Не подключено
-    </Badge>
-  );
-}
-
-function SecretBadge({ saved }: { saved: boolean }) {
-  return (
-    <Badge
-      variant="outline"
-      className={cn(
-        "rounded-full px-3 py-1 text-xs",
-        saved
-          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-          : "border-slate-200 bg-slate-50 text-slate-500",
-      )}
-    >
-      {saved ? "Секрет сохранен" : "Секрет не задан"}
-    </Badge>
-  );
 }
 
 function Panel({
   title,
-  description,
   icon,
   children,
-  className,
+  action,
 }: {
   title: string;
-  description?: string;
   icon: ReactNode;
   children: ReactNode;
-  className?: string;
+  action?: ReactNode;
 }) {
   return (
-    <Card
-      className={cn(
-        "overflow-hidden rounded-[24px] border border-slate-200 bg-white shadow-[0_28px_70px_-50px_rgba(15,23,42,0.45)]",
-        className,
-      )}
-    >
-      <div className="flex flex-col gap-4 border-b border-slate-200 bg-slate-50/80 px-5 py-5 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex min-w-0 items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[16px] bg-white text-blue-700 shadow-sm ring-1 ring-slate-200">
+    <Card className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
             {icon}
           </div>
-          <div className="min-w-0">
-            <h2 className="break-words text-xl font-semibold text-slate-950">
-              {title}
-            </h2>
-            {description ? (
-              <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-600">
-                {description}
-              </p>
-            ) : null}
-          </div>
+          <h2 className="min-w-0 break-words text-base font-semibold text-slate-950">
+            {title}
+          </h2>
         </div>
+        {action}
       </div>
-      <div className="p-5">{children}</div>
+      {children}
     </Card>
   );
 }
 
-function TextField({
-  id,
+function Field({
   label,
   value,
   onChange,
-  placeholder,
-  helper,
   type = "text",
-  inputMode,
-  autoComplete = "off",
-  required,
-  mono,
+  placeholder,
 }: {
-  id: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
-  placeholder?: string;
-  helper?: string;
   type?: string;
-  inputMode?: "text" | "numeric" | "decimal" | "url";
-  autoComplete?: string;
-  required?: boolean;
-  mono?: boolean;
+  placeholder?: string;
 }) {
   return (
     <div className="space-y-2">
-      <Label htmlFor={id} className="text-sm font-semibold text-slate-900">
-        {label}
-        {required ? <span className="text-rose-600"> *</span> : null}
-      </Label>
+      <Label className="text-xs font-semibold text-slate-700">{label}</Label>
       <Input
-        id={id}
         value={value}
         type={type}
-        inputMode={inputMode}
-        onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        autoComplete={autoComplete}
-        spellCheck={false}
-        className={cn(
-          "h-12 rounded-2xl border-slate-200 bg-white px-4 shadow-none focus-visible:ring-blue-500/25",
-          mono && "font-mono text-[13px]",
-        )}
+        onChange={(event) => onChange(event.target.value)}
+        className="h-10 rounded-lg border-slate-200 bg-white"
       />
-      {helper ? (
-        <p className="text-xs leading-5 text-slate-500">{helper}</p>
-      ) : null}
-    </div>
-  );
-}
-
-function ReadOnlyFact({
-  icon,
-  label,
-  value,
-}: {
-  icon: ReactNode;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="min-w-0 rounded-[18px] border border-slate-200 bg-white px-4 py-3">
-      <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-        <span className="text-blue-600">{icon}</span>
-        <span>{label}</span>
-      </div>
-      <p className="mt-2 break-words text-sm font-semibold text-slate-950">
-        {value}
-      </p>
     </div>
   );
 }
 
 export default function OneCIntegrationPage() {
+  const [status, setStatus] = useState<OneCIntegrationStatusResponse | null>(null);
   const [form, setForm] = useState<FormState>(DEFAULT_FORM);
-  const [status, setStatus] = useState<NormalizedStatus | null>(null);
-  const [syncRange, setSyncRange] = useState<SyncRange>(
-    createSyncRange(DEFAULT_FORM.defaultLookbackDays),
-  );
-  const [isStatusLoading, setIsStatusLoading] = useState(true);
-  const [isTesting, setIsTesting] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [isSyncing, setIsSyncing] = useState(false);
-  const [isDisconnecting, setIsDisconnecting] = useState(false);
-  const [disconnectOpen, setDisconnectOpen] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [actionResult, setActionResult] = useState<ActionResult | null>(null);
+  const [organizations, setOrganizations] = useState<OneCOrganization[]>([]);
+  const [accounts, setAccounts] = useState<OneCAccount[]>([]);
+  const [selection, setSelection] = useState<Record<string, OneCAccountSelection>>({});
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [accountSearch, setAccountSearch] = useState("");
+  const [selectedOnly, setSelectedOnly] = useState(false);
+  const [activeTab, setActiveTab] = useState<ViewTab>("entries");
+  const [syncSession, setSyncSession] = useState<OneCSyncSession | null>(null);
+  const [history, setHistory] = useState<OneCSyncSession[]>([]);
+  const [entries, setEntries] = useState<OneCEntryRow[]>([]);
+  const [balances, setBalances] = useState<OneCBalanceRow[]>([]);
+  const [errors, setErrors] = useState<OneCErrorRow[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [dataLoading, setDataLoading] = useState(false);
 
   const connected = Boolean(status?.connected);
-  const isBusy =
-    isStatusLoading || isTesting || isSaving || isSyncing || isDisconnecting;
-
-  const updateForm = useCallback(
-    <K extends keyof FormState>(key: K, value: FormState[K]) => {
-      setForm((current) => ({ ...current, [key]: value }));
-    },
-    [],
+  const selectedCount = Object.values(selection).filter((item) => item.isEnabled).length;
+  const currentOrganization = organizations.find(
+    (item) => item.externalId === form.organizationExternalId,
   );
 
-  const loadStatus = useCallback(
-    async (signal?: AbortSignal, updateResult = true) => {
-      setIsStatusLoading(true);
-      setErrorMessage(null);
+  const roots = useMemo(
+    () => accounts.filter((account) => !account.parentExternalId),
+    [accounts],
+  );
 
-      try {
-        const payload = await getOneCIntegrationStatus(signal);
-        const nextForm = createFormFromStatus(payload);
-        const nextStatus = normalizeStatus(payload);
+  const childrenByParent = useMemo(() => {
+    const result = new Map<string, OneCAccount[]>();
 
-        setForm(nextForm);
-        setStatus(nextStatus);
-        setSyncRange((current) => ({
-          ...createSyncRange(nextForm.defaultLookbackDays),
-          limit: nextForm.defaultLimit || current.limit,
-        }));
-        if (updateResult) {
-          setActionResult(
-            nextStatus.message
-              ? {
-                  title: "Статус 1С",
-                  message: nextStatus.message,
-                  tone: nextStatus.connected ? "emerald" : "blue",
-                }
-              : null,
-          );
-        }
-      } catch (error) {
-        if (signal?.aborted) {
-          return;
-        }
-
-        if (error instanceof OneCIntegrationApiError && error.status === 404) {
-          setForm(DEFAULT_FORM);
-          setStatus({
-            connected: false,
-            hasApiKey: false,
-            hasBearerToken: false,
-            hasPassword: false,
-            lastSyncAt: null,
-            lastSyncStatus: null,
-            lastErrorMessage: null,
-            message: null,
-          });
-          setSyncRange(createSyncRange(DEFAULT_FORM.defaultLookbackDays));
-          if (updateResult) {
-            setActionResult(null);
-          }
-          return;
-        }
-
-        const message = getErrorMessage(
-          error,
-          "Не удалось получить статус подключения 1С.",
-        );
-        setErrorMessage(message);
-        toast.error(message);
-      } finally {
-        if (!signal?.aborted) {
-          setIsStatusLoading(false);
-        }
+    for (const account of accounts) {
+      if (!account.parentExternalId) {
+        continue;
       }
-    },
-    [],
-  );
+
+      const list = result.get(account.parentExternalId) ?? [];
+      list.push(account);
+      result.set(account.parentExternalId, list);
+    }
+
+    return result;
+  }, [accounts]);
+
+  const loadStatus = useCallback(async () => {
+    const payload = await getOneCIntegrationStatus();
+    setStatus(payload);
+    setForm(normalizeForm(payload));
+    setSyncSession(payload.activeSync ?? null);
+  }, []);
+
+  const reloadDataViews = useCallback(async () => {
+    if (!connected) {
+      return;
+    }
+
+    setDataLoading(true);
+    try {
+      const [nextHistory, nextEntries, nextBalances, nextErrors] =
+        await Promise.all([
+          getOneCSyncHistory(10),
+          getOneCEntries({ pageSize: 20 }),
+          getOneCBalances({ pageSize: 20 }),
+          getOneCErrors({ pageSize: 20 }),
+        ]);
+
+      setHistory(nextHistory);
+      setEntries(nextEntries.items);
+      setBalances(nextBalances.items);
+      setErrors(nextErrors.items);
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Не удалось обновить данные 1С."));
+    } finally {
+      setDataLoading(false);
+    }
+  }, [connected]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    void loadStatus(controller.signal);
-
-    return () => controller.abort();
+    void loadStatus().catch((error) => {
+      toast.error(getErrorMessage(error, "Не удалось получить статус 1С."));
+    });
   }, [loadStatus]);
 
-  const accountNumbers = useMemo(
-    () => form.accountNumbers.map((item) => item.trim()).filter(Boolean),
-    [form.accountNumbers],
+  useEffect(() => {
+    if (!connected) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    void getStoredOneCOrganizations(controller.signal)
+      .then(setOrganizations)
+      .catch(() => undefined);
+
+    void reloadDataViews();
+
+    return () => controller.abort();
+  }, [connected, reloadDataViews]);
+
+  useEffect(() => {
+    if (!connected || !form.organizationExternalId) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    void getStoredOneCChartOfAccounts(form.organizationExternalId, controller.signal)
+      .then((items) => {
+        setAccounts(items);
+        const nextSelection: Record<string, OneCAccountSelection> = {};
+
+        for (const account of items) {
+          if (account.selection?.isEnabled) {
+            nextSelection[account.externalId] = account.selection;
+          }
+        }
+
+        setSelection(nextSelection);
+        setExpanded(
+          Object.fromEntries(
+            items.filter((account) => account.isGroup || account.level <= 1).map((account) => [account.externalId, true]),
+          ),
+        );
+      })
+      .catch(() => undefined);
+
+    return () => controller.abort();
+  }, [connected, form.organizationExternalId]);
+
+  useEffect(() => {
+    if (!syncSession || !isRunning(syncSession)) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = window.setInterval(() => {
+      void getOneCSyncStatus(syncSession.id, controller.signal)
+        .then((next) => {
+          setSyncSession(next);
+          if (!isRunning(next)) {
+            void reloadDataViews();
+          }
+        })
+        .catch(() => undefined);
+    }, 2500);
+
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+    };
+  }, [reloadDataViews, syncSession]);
+
+  const updateForm = <K extends keyof FormState>(key: K, value: FormState[K]) => {
+    setForm((current) => ({ ...current, [key]: value }));
+  };
+
+  const buildPayload = (): OneCIntegrationConfigPayload | null => {
+    if (!form.baseUrl.trim()) {
+      toast.error("Укажите URL опубликованного HTTP-сервиса 1С.");
+      return null;
+    }
+
+    return {
+      baseUrl: form.baseUrl.trim(),
+      statementsPath: form.statementsPath,
+      organizationsPath: form.organizationsPath,
+      chartOfAccountsPath: form.chartOfAccountsPath,
+      entriesPath: form.entriesPath,
+      documentsPath: form.documentsPath,
+      balancesPath: form.balancesPath,
+      authType: form.authType,
+      apiKeyHeaderName: form.apiKeyHeaderName,
+      apiKey: form.apiKey || undefined,
+      bearerToken: form.bearerToken || undefined,
+      username: form.username || undefined,
+      password: form.password || undefined,
+      fromQueryName: form.fromQueryName,
+      toQueryName: form.toQueryName,
+      limitQueryName: form.limitQueryName,
+      accountsQueryName: form.accountsQueryName,
+      dateFormat: form.dateFormat,
+      accountNumbers: [],
+      defaultLookbackDays: numberOrUndefined(form.defaultLookbackDays),
+      defaultLimit: numberOrUndefined(form.defaultLimit),
+      syncIntervalMinutes: numberOrUndefined(form.syncIntervalMinutes),
+      organizationExternalId: form.organizationExternalId || undefined,
+      organizationName: currentOrganization?.name,
+      syncPeriodStart: form.syncPeriodStart,
+      syncPeriodEnd: form.syncPeriodEnd,
+      autoSyncEnabled: form.autoSyncEnabled,
+    };
+  };
+
+  const handleTest = async () => {
+    const payload = buildPayload();
+    if (!payload) {
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await testOneCIntegrationConnection(payload);
+      toast.success("Подключение к 1С проверено.");
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Не удалось проверить подключение."));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSaveConnection = async () => {
+    const payload = buildPayload();
+    if (!payload) {
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const response = await connectOneCIntegration(payload);
+      setStatus(response.status ?? null);
+      toast.success("Подключение 1С сохранено.");
+      await loadStatus();
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Не удалось сохранить подключение."));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRefreshOrganizations = async () => {
+    setLoading(true);
+    try {
+      const items = await refreshOneCOrganizations();
+      setOrganizations(items);
+      toast.success(`Организаций загружено: ${items.length}.`);
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Не удалось получить организации."));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRefreshAccounts = async () => {
+    if (!form.organizationExternalId) {
+      toast.error("Выберите организацию 1С.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const items = await refreshOneCChartOfAccounts(form.organizationExternalId);
+      setAccounts(items);
+      setExpanded(
+        Object.fromEntries(
+          items.filter((account) => account.isGroup || account.level <= 1).map((account) => [account.externalId, true]),
+        ),
+      );
+      toast.success(`Счетов загружено: ${items.length}.`);
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Не удалось получить план счетов."));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const collectWithChildren = useCallback(
+    (account: OneCAccount): OneCAccount[] => {
+      const children = childrenByParent.get(account.externalId) ?? [];
+      return [account, ...children.flatMap((child) => collectWithChildren(child))];
+    },
+    [childrenByParent],
   );
 
-  const validateAndBuildPayload = useCallback(() => {
-    const baseUrl = form.baseUrl.trim();
+  const toggleAccount = (account: OneCAccount) => {
+    const current = selection[account.externalId]?.isEnabled ?? false;
+    const affected = collectWithChildren(account);
 
-    if (!baseUrl) {
-      return {
-        ok: false as const,
-        message: "Укажите адрес опубликованного сервиса 1С.",
-      };
-    }
+    setSelection((previous) => {
+      const next = { ...previous };
 
-    try {
-      const url = new URL(baseUrl);
-
-      if (url.protocol !== "http:" && url.protocol !== "https:") {
-        return {
-          ok: false as const,
-          message: "Адрес 1С должен начинаться с http:// или https://.",
-        };
-      }
-    } catch {
-      return {
-        ok: false as const,
-        message: "Укажите корректный адрес сервиса 1С.",
-      };
-    }
-
-    if (!form.statementsPath.trim()) {
-      return {
-        ok: false as const,
-        message: "Укажите путь к операциям в HTTP-сервисе 1С.",
-      };
-    }
-
-    if (form.authType === "apiKey") {
-      if (!form.apiKeyHeaderName.trim()) {
-        return {
-          ok: false as const,
-          message: "Укажите название заголовка для API-ключа.",
-        };
+      for (const item of affected) {
+        if (current) {
+          delete next[item.externalId];
+        } else {
+          next[item.externalId] =
+            previous[item.externalId] ?? defaultSelection(item, form.syncPeriodStart);
+        }
       }
 
-      if (!form.apiKey.trim() && !status?.hasApiKey) {
-        return { ok: false as const, message: "Введите API-ключ." };
-      }
-    }
+      return next;
+    });
+  };
 
-    if (
-      form.authType === "bearer" &&
-      !form.bearerToken.trim() &&
-      !status?.hasBearerToken
-    ) {
-      return { ok: false as const, message: "Введите Bearer-токен." };
-    }
-
-    if (form.authType === "basic") {
-      if (!form.username.trim()) {
-        return { ok: false as const, message: "Введите логин." };
-      }
-
-      if (!form.password.trim() && !status?.hasPassword) {
-        return { ok: false as const, message: "Введите пароль." };
-      }
-    }
-
-    for (const [value, label, minValue] of [
-      [form.defaultLookbackDays, "Глубина загрузки", 0],
-      [form.defaultLimit, "Лимит операций", 1],
-      [form.syncIntervalMinutes, "Интервал автосинхронизации", 1],
-    ] as const) {
-      const parsed = parseIntegerField(value, label, minValue);
-
-      if (!parsed.ok) {
-        return { ok: false as const, message: parsed.message };
-      }
-    }
-
-    const defaultLookbackDays = parseIntegerField(
-      form.defaultLookbackDays,
-      "Глубина загрузки",
-      0,
-    );
-    const defaultLimit = parseIntegerField(
-      form.defaultLimit,
-      "Лимит операций",
-      1,
-    );
-    const syncIntervalMinutes = parseIntegerField(
-      form.syncIntervalMinutes,
-      "Интервал автосинхронизации",
-      1,
-    );
-
-    if (
-      !defaultLookbackDays.ok ||
-      !defaultLimit.ok ||
-      !syncIntervalMinutes.ok
-    ) {
-      return {
-        ok: false as const,
-        message: "Проверьте числовые настройки синхронизации.",
-      };
-    }
-
-    const payload: OneCIntegrationConfigPayload = {
-      baseUrl,
-      statementsPath: normalizePath(form.statementsPath),
-      authType: form.authType,
-      fromQueryName: form.fromQueryName.trim() || DEFAULT_FORM.fromQueryName,
-      toQueryName: form.toQueryName.trim() || DEFAULT_FORM.toQueryName,
-      limitQueryName: form.limitQueryName.trim() || DEFAULT_FORM.limitQueryName,
-      accountsQueryName:
-        form.accountsQueryName.trim() || DEFAULT_FORM.accountsQueryName,
-      dateFormat: form.dateFormat.trim() || DEFAULT_FORM.dateFormat,
-      accountNumbers,
-      ...(defaultLookbackDays.value !== undefined
-        ? { defaultLookbackDays: defaultLookbackDays.value }
-        : {}),
-      ...(defaultLimit.value !== undefined
-        ? { defaultLimit: defaultLimit.value }
-        : {}),
-      ...(syncIntervalMinutes.value !== undefined
-        ? { syncIntervalMinutes: syncIntervalMinutes.value }
-        : {}),
-    };
-
-    if (form.authType === "apiKey") {
-      payload.apiKeyHeaderName =
-        form.apiKeyHeaderName.trim() || DEFAULT_FORM.apiKeyHeaderName;
-
-      if (form.apiKey.trim()) {
-        payload.apiKey = form.apiKey.trim();
-      }
-    }
-
-    if (form.authType === "bearer" && form.bearerToken.trim()) {
-      payload.bearerToken = form.bearerToken.trim();
-    }
-
-    if (form.authType === "basic") {
-      payload.username = form.username.trim();
-
-      if (form.password.trim()) {
-        payload.password = form.password;
-      }
-    }
-
-    return { ok: true as const, payload };
-  }, [accountNumbers, form, status]);
-
-  async function handleTestConnection() {
-    const result = validateAndBuildPayload();
-
-    if (!result.ok) {
-      setErrorMessage(result.message);
-      toast.error(result.message);
+  const applyPreset = (presetId: string) => {
+    const preset = PRESETS.find((item) => item.id === presetId);
+    if (!preset) {
       return;
     }
 
-    setIsTesting(true);
-    setErrorMessage(null);
+    const next: Record<string, OneCAccountSelection> = {};
+    const isFull = preset.id === "full";
 
-    try {
-      const payload = await testOneCIntegrationConnection(result.payload);
-      const message = getResultMessage(
-        payload,
-        "Подключение 1С успешно проверено.",
-      );
+    for (const account of accounts) {
+      const matched =
+        isFull ||
+        preset.codes.some(
+          (code) => account.code === code || account.code.startsWith(`${code}.`),
+        );
 
-      setActionResult({
-        title: "Проверка подключения",
-        message,
-        tone: "emerald",
-      });
-      toast.success(message);
-    } catch (error) {
-      const message = getErrorMessage(
-        error,
-        "Не удалось проверить подключение 1С.",
-      );
-      setErrorMessage(message);
-      setActionResult({
-        title: "Проверка подключения",
-        message,
-        tone: "rose",
-      });
-      toast.error(message);
-    } finally {
-      setIsTesting(false);
+      if (matched && account.canBeSelected) {
+        next[account.externalId] = defaultSelection(account, form.syncPeriodStart);
+      }
     }
-  }
 
-  async function handleSave() {
-    const result = validateAndBuildPayload();
+    setSelection(next);
+    toast.success(`Пресет применен: ${preset.name}.`);
+  };
 
-    if (!result.ok) {
-      setErrorMessage(result.message);
-      toast.error(result.message);
+  const saveSettings = async () => {
+    if (!form.organizationExternalId) {
+      toast.error("Выберите организацию 1С.");
       return;
     }
 
-    setIsSaving(true);
-    setErrorMessage(null);
-
+    setLoading(true);
     try {
-      const payload = await connectOneCIntegration(result.payload);
-      const message = getResultMessage(payload, "Подключение 1С сохранено.");
-
-      setActionResult({
-        title: "Сохранение подключения",
-        message,
-        tone: "emerald",
+      const response = await saveOneCAccountSettings({
+        organizationExternalId: form.organizationExternalId,
+        periodStart: form.syncPeriodStart,
+        periodEnd: form.syncPeriodEnd,
+        autoSyncEnabled: form.autoSyncEnabled,
+        syncIntervalMinutes: numberOrUndefined(form.syncIntervalMinutes),
+        accounts: Object.values(selection),
       });
-      toast.success(message);
-      await loadStatus(undefined, false);
+      toast.success(`Настройки сохранены. Счетов выбрано: ${response.selectedAccounts}.`);
+      await loadStatus();
     } catch (error) {
-      const message = getErrorMessage(
-        error,
-        "Не удалось сохранить подключение 1С.",
-      );
-      setErrorMessage(message);
-      setActionResult({
-        title: "Сохранение подключения",
-        message,
-        tone: "rose",
-      });
-      toast.error(message);
+      toast.error(getErrorMessage(error, "Не удалось сохранить настройки счетов."));
     } finally {
-      setIsSaving(false);
+      setLoading(false);
     }
-  }
+  };
 
-  async function handleSyncNow() {
-    const parsedLimit = parseIntegerField(syncRange.limit, "Лимит операций", 1);
-
-    if (!parsedLimit.ok) {
-      setErrorMessage(parsedLimit.message);
-      toast.error(parsedLimit.message);
+  const startSync = async () => {
+    if (!form.organizationExternalId) {
+      toast.error("Выберите организацию 1С.");
       return;
     }
 
-    setIsSyncing(true);
-    setErrorMessage(null);
-
+    setLoading(true);
     try {
-      const payload = await syncOneCIntegrationNow({
-        ...(syncRange.from ? { from: syncRange.from } : {}),
-        ...(syncRange.to ? { to: syncRange.to } : {}),
-        ...(parsedLimit.value !== undefined
-          ? { limit: parsedLimit.value }
-          : {}),
-        ...(accountNumbers.length ? { accountNumbers } : {}),
+      await saveSettings();
+      const session = await startOneCSync({
+        organizationExternalId: form.organizationExternalId,
+        dateFrom: form.syncPeriodStart,
+        dateTo: form.syncPeriodEnd,
+        accountCodes: Object.values(selection).map((item) => item.accountCode),
       });
-      const message = getResultMessage(payload, "Синхронизация 1С запущена.");
-
-      setActionResult({
-        title: "Синхронизация",
-        message,
-        tone: "emerald",
-      });
-      toast.success(message);
-      await loadStatus(undefined, false);
+      setSyncSession(session);
+      toast.success("Синхронизация 1С запущена.");
     } catch (error) {
-      const message = getErrorMessage(
-        error,
-        "Не удалось запустить синхронизацию 1С.",
-      );
-      setErrorMessage(message);
-      setActionResult({
-        title: "Синхронизация",
-        message,
-        tone: "rose",
-      });
-      toast.error(message);
+      toast.error(getErrorMessage(error, "Не удалось запустить синхронизацию."));
     } finally {
-      setIsSyncing(false);
+      setLoading(false);
     }
-  }
+  };
 
-  async function handleDisconnect() {
-    setIsDisconnecting(true);
-    setErrorMessage(null);
-
+  const disconnect = async () => {
+    setLoading(true);
     try {
-      const payload = await disconnectOneCIntegration();
-      const message = getResultMessage(payload, "Интеграция 1С отключена.");
-
-      setDisconnectOpen(false);
-      setActionResult({
-        title: "Отключение",
-        message,
-        tone: "amber",
-      });
-      toast.success(message);
-      await loadStatus(undefined, false);
+      await disconnectOneCIntegration();
+      setStatus(null);
+      setOrganizations([]);
+      setAccounts([]);
+      setSelection({});
+      setSyncSession(null);
+      setForm(DEFAULT_FORM);
+      toast.success("Интеграция 1С отключена.");
     } catch (error) {
-      const message = getErrorMessage(
-        error,
-        "Не удалось отключить интеграцию 1С.",
-      );
-      setErrorMessage(message);
-      toast.error(message);
+      toast.error(getErrorMessage(error, "Не удалось отключить интеграцию."));
     } finally {
-      setIsDisconnecting(false);
+      setLoading(false);
     }
-  }
+  };
 
-  const secretStatusLabel = useMemo(() => {
-    if (form.authType === "apiKey") {
-      return status?.hasApiKey ? "API key сохранен" : "API key не задан";
-    }
+  const accountMatches = (account: OneCAccount): boolean => {
+    const query = accountSearch.trim().toLowerCase();
+    const selected = Boolean(selection[account.externalId]?.isEnabled);
 
-    if (form.authType === "bearer") {
-      return status?.hasBearerToken
-        ? "Bearer token сохранен"
-        : "Bearer token не задан";
+    if (selectedOnly && !selected) {
+      return false;
     }
 
-    if (form.authType === "basic") {
-      return status?.hasPassword ? "Пароль сохранен" : "Пароль не задан";
+    if (!query) {
+      return true;
     }
 
-    return "Секрет не используется";
-  }, [form.authType, status]);
+    return (
+      account.code.toLowerCase().includes(query) ||
+      account.name.toLowerCase().includes(query) ||
+      (account.fullName ?? "").toLowerCase().includes(query)
+    );
+  };
 
-  const resultClasses = actionResult
-    ? {
-        emerald: "border-emerald-200 bg-emerald-50 text-emerald-800",
-        blue: "border-blue-200 bg-blue-50 text-blue-800",
-        amber: "border-amber-200 bg-amber-50 text-amber-900",
-        rose: "border-rose-200 bg-rose-50 text-rose-800",
-      }[actionResult.tone]
-    : "";
+  const hasVisibleDescendant = (account: OneCAccount): boolean =>
+    (childrenByParent.get(account.externalId) ?? []).some(
+      (child) => accountMatches(child) || hasVisibleDescendant(child),
+    );
+
+  const renderAccount = (account: OneCAccount, depth = 0) => {
+    if (!accountMatches(account) && !hasVisibleDescendant(account)) {
+      return null;
+    }
+
+    const children = childrenByParent.get(account.externalId) ?? [];
+    const hasChildren = children.length > 0;
+    const checked = Boolean(selection[account.externalId]?.isEnabled);
+    const partial = !checked && children.some((child) => selection[child.externalId]?.isEnabled);
+
+    return (
+      <div key={account.externalId}>
+        <div
+          className={cn(
+            "grid min-h-10 grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-2 border-b border-slate-100 px-2 py-1.5 text-sm",
+            checked && "bg-blue-50/70",
+          )}
+          style={{ paddingLeft: `${8 + depth * 18}px` }}
+        >
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            disabled={!hasChildren}
+            onClick={() =>
+              setExpanded((current) => ({
+                ...current,
+                [account.externalId]: !current[account.externalId],
+              }))
+            }
+            className="h-7 w-7 rounded-md text-slate-500"
+          >
+            {hasChildren ? (
+              expanded[account.externalId] ? (
+                <ChevronDown className="h-4 w-4" />
+              ) : (
+                <ChevronRight className="h-4 w-4" />
+              )
+            ) : null}
+          </Button>
+          <Checkbox
+            checked={partial ? "indeterminate" : checked}
+            onCheckedChange={() => toggleAccount(account)}
+            aria-label={`Выбрать счет ${account.code}`}
+          />
+          <div className="min-w-0">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <span className="font-mono text-xs font-semibold text-slate-950">
+                {account.code}
+              </span>
+              <span className="min-w-0 break-words text-slate-800">{account.name}</span>
+            </div>
+            {account.subcontoTypes.length ? (
+              <div className="mt-1 truncate text-xs text-slate-500">
+                {account.subcontoTypes.map((item) => item.name).join(", ")}
+              </div>
+            ) : null}
+          </div>
+          <div className="flex justify-end gap-1">
+            {account.hasCurrencyAccounting ? (
+              <Badge variant="outline" className="rounded-md text-[10px]">
+                Вал.
+              </Badge>
+            ) : null}
+            {account.hasQuantityAccounting ? (
+              <Badge variant="outline" className="rounded-md text-[10px]">
+                Кол.
+              </Badge>
+            ) : null}
+          </div>
+        </div>
+        {hasChildren && expanded[account.externalId]
+          ? children.map((child) => renderAccount(child, depth + 1))
+          : null}
+      </div>
+    );
+  };
 
   return (
-    <div className="space-y-6 pb-12 pt-6">
-      <ReportHero
-        eyebrow="Настройки"
-        title="Интеграция с 1С"
-        description="Подключите HTTP-сервис 1С, чтобы загружать операции по расчетным счетам в FinTandem."
-        pills={
-          <>
-            <ReportPill
-              icon={<Server className="h-4 w-4" />}
-              label="HTTP-сервис"
-            />
-            <ReportPill
-              icon={<ShieldCheck className="h-4 w-4" />}
-              label="Секреты скрыты"
-              accent="blue"
-            />
-            <ReportPill
-              icon={<RefreshCw className="h-4 w-4" />}
-              label="Ручная синхронизация"
-              accent="emerald"
-            />
-          </>
-        }
-      />
+    <div className="min-h-screen bg-slate-50 px-3 py-4 text-slate-950 sm:px-5 lg:px-6">
+      <div className="mx-auto flex max-w-[1600px] flex-col gap-4">
+        <ReportHero
+          eyebrow="Интеграции"
+          title="1С"
+          description="Подключение опубликованного HTTP-сервиса 1С, выбор организации, рабочего плана счетов и фоновая синхронизация бухгалтерских данных."
+          pills={
+            <>
+              <ReportPill
+                icon={connected ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertCircle className="h-3.5 w-3.5" />}
+                label={connected ? "Подключено" : "Не подключено"}
+                accent={connected ? "emerald" : "amber"}
+              />
+              <ReportPill
+                icon={<ListTree className="h-3.5 w-3.5" />}
+                label={`Счетов выбрано: ${selectedCount}`}
+              />
+              <ReportPill
+                icon={<Database className="h-3.5 w-3.5" />}
+                label={syncSession ? `${syncSession.status}: ${syncSession.percent}%` : "Синхронизация не запущена"}
+              />
+            </>
+          }
+        />
 
-      <Card className="rounded-[22px] border border-slate-200 bg-white p-4 shadow-[0_24px_60px_-44px_rgba(15,23,42,0.38)]">
-        <div className="grid gap-3 md:grid-cols-3">
-          <ReadOnlyFact
-            icon={
-              connected ? (
-                <CheckCircle2 className="h-4 w-4" />
-              ) : (
-                <PlugZap className="h-4 w-4" />
-              )
-            }
-            label="Статус"
-            value={
-              isStatusLoading
-                ? "Проверяем"
-                : connected
-                  ? "Подключено"
-                  : "Не подключено"
-            }
-          />
-          <ReadOnlyFact
-            icon={<KeyRound className="h-4 w-4" />}
-            label="Способ доступа"
-            value={`${AUTH_LABELS[form.authType]} · ${secretStatusLabel}`}
-          />
-          <ReadOnlyFact
-            icon={<Database className="h-4 w-4" />}
-            label="Последняя синхронизация"
-            value={formatDateTime(status?.lastSyncAt)}
-          />
-        </div>
-      </Card>
-
-      {errorMessage ? (
-        <div className="rounded-[18px] border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-6 text-rose-800">
-          {errorMessage}
-        </div>
-      ) : null}
-
-      {actionResult ? (
-        <div className={cn("rounded-[18px] border px-4 py-3", resultClasses)}>
-          <p className="text-sm font-semibold">{actionResult.title}</p>
-          <p className="mt-1 text-sm leading-6">{actionResult.message}</p>
-        </div>
-      ) : null}
-
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="space-y-6">
-          <Panel
-            title="Подключение к 1С"
-            description="Заполните адрес сервиса, способ доступа и список счетов. Дополнительные параметры можно оставить по умолчанию."
-            icon={<Link2 className="h-5 w-5" />}
-          >
-            <div className="space-y-8">
-              <section className="space-y-4">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-blue-50 text-blue-700 ring-1 ring-blue-100">
-                    <Link2 className="h-4 w-4" />
-                  </div>
-                  <h3 className="text-base font-semibold text-slate-950">
-                    Адрес сервиса
-                  </h3>
-                </div>
-
-                <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-                  <TextField
-                    id="one-c-base-url"
-                    label="Адрес 1С"
-                    value={form.baseUrl}
-                    onChange={(value) => updateForm("baseUrl", value)}
-                    placeholder="https://example.ru"
-                    helper="Адрес публикации 1С без пути к операциям."
-                    inputMode="url"
-                    required
-                    mono
-                  />
-                  <TextField
-                    id="one-c-statements-path"
-                    label="Путь к операциям"
-                    value={form.statementsPath}
-                    onChange={(value) => updateForm("statementsPath", value)}
-                    placeholder="/hs/fintandem/operations"
-                    helper="Обычно /hs/fintandem/operations."
-                    required
-                    mono
-                  />
-                </div>
-              </section>
-
-              <section className="space-y-4 border-t border-slate-200 pt-6">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-blue-50 text-blue-700 ring-1 ring-blue-100">
-                      <KeyRound className="h-4 w-4" />
-                    </div>
-                    <h3 className="text-base font-semibold text-slate-950">
-                      Доступ к сервису
-                    </h3>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    {form.authType === "apiKey" ? (
-                      <SecretBadge saved={Boolean(status?.hasApiKey)} />
-                    ) : null}
-                    {form.authType === "bearer" ? (
-                      <SecretBadge saved={Boolean(status?.hasBearerToken)} />
-                    ) : null}
-                    {form.authType === "basic" ? (
-                      <SecretBadge saved={Boolean(status?.hasPassword)} />
-                    ) : null}
-                  </div>
-                </div>
-
-                <div className="grid gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-sm font-semibold text-slate-900">
-                      Способ авторизации
-                    </Label>
-                    <Select
-                      value={form.authType}
-                      onValueChange={(value) =>
-                        updateForm("authType", value as OneCAuthType)
-                      }
-                    >
-                      <SelectTrigger className="h-12 rounded-2xl border-slate-200 bg-white px-4 shadow-none">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">Без авторизации</SelectItem>
-                        <SelectItem value="apiKey">
-                          API-ключ в заголовке
-                        </SelectItem>
-                        <SelectItem value="bearer">Bearer-токен</SelectItem>
-                        <SelectItem value="basic">Логин и пароль</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {form.authType === "apiKey" ? (
-                    <div className="grid gap-4 lg:grid-cols-2">
-                      <TextField
-                        id="one-c-api-key-header"
-                        label="Название заголовка"
-                        value={form.apiKeyHeaderName}
-                        onChange={(value) =>
-                          updateForm("apiKeyHeaderName", value)
-                        }
-                        placeholder="X-API-Key"
-                        required
-                        mono
-                      />
-                      <TextField
-                        id="one-c-api-key"
-                        label="API-ключ"
-                        value={form.apiKey}
-                        onChange={(value) => updateForm("apiKey", value)}
-                        placeholder={
-                          status?.hasApiKey
-                            ? "Оставьте пустым, чтобы не менять ключ"
-                            : "Введите API-ключ"
-                        }
-                        type="password"
-                        autoComplete="new-password"
-                        required={!status?.hasApiKey}
-                        mono
-                      />
-                    </div>
-                  ) : null}
-
-                  {form.authType === "bearer" ? (
-                    <TextField
-                      id="one-c-bearer-token"
-                      label="Bearer-токен"
-                      value={form.bearerToken}
-                      onChange={(value) => updateForm("bearerToken", value)}
-                      placeholder={
-                        status?.hasBearerToken
-                          ? "Оставьте пустым, чтобы не менять токен"
-                          : "Введите Bearer-токен"
-                      }
-                      type="password"
-                      autoComplete="new-password"
-                      required={!status?.hasBearerToken}
-                      mono
-                    />
-                  ) : null}
-
-                  {form.authType === "basic" ? (
-                    <div className="grid gap-4 lg:grid-cols-2">
-                      <TextField
-                        id="one-c-basic-username"
-                        label="Логин"
-                        value={form.username}
-                        onChange={(value) => updateForm("username", value)}
-                        placeholder="user"
-                        autoComplete="username"
-                        required
-                        mono
-                      />
-                      <TextField
-                        id="one-c-basic-password"
-                        label="Пароль"
-                        value={form.password}
-                        onChange={(value) => updateForm("password", value)}
-                        placeholder={
-                          status?.hasPassword
-                            ? "Оставьте пустым, чтобы не менять пароль"
-                            : "Введите пароль"
-                        }
-                        type="password"
-                        autoComplete="new-password"
-                        required={!status?.hasPassword}
-                        mono
-                      />
-                    </div>
-                  ) : null}
-                </div>
-              </section>
-
-              <section className="space-y-4 border-t border-slate-200 pt-6">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-amber-50 text-amber-700 ring-1 ring-amber-100">
-                    <ListChecks className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <h3 className="text-base font-semibold text-slate-950">
-                      Счета для загрузки
-                    </h3>
-                    <p className="mt-1 text-sm text-slate-500">
-                      Если список пустой, запрос пойдет без ограничения по
-                      счетам.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  {form.accountNumbers.length ? (
-                    form.accountNumbers.map((accountNumber, index) => (
-                      <div key={index} className="flex gap-2">
-                        <Input
-                          value={accountNumber}
-                          onChange={(event) => {
-                            const nextAccounts = [...form.accountNumbers];
-                            nextAccounts[index] = event.target.value;
-                            updateForm("accountNumbers", nextAccounts);
-                          }}
-                          placeholder="40702810000000000000"
-                          inputMode="numeric"
-                          className="h-12 rounded-2xl border-slate-200 bg-white px-4 font-mono text-[13px] shadow-none focus-visible:ring-blue-500/25"
-                          aria-label={`Расчетный счет ${index + 1}`}
-                        />
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => {
-                            updateForm(
-                              "accountNumbers",
-                              form.accountNumbers.filter(
-                                (_, itemIndex) => itemIndex !== index,
-                              ),
-                            );
-                          }}
-                          className="h-12 w-12 shrink-0 rounded-2xl border-rose-200 p-0 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-                          aria-label="Удалить счет"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="rounded-[18px] border border-dashed border-slate-300 bg-slate-50 px-4 py-4 text-sm text-slate-600">
-                      Счета не указаны.
-                    </div>
-                  )}
-
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() =>
-                      updateForm("accountNumbers", [...form.accountNumbers, ""])
-                    }
-                    className="h-11 rounded-2xl border-slate-200 px-4 text-slate-700"
-                  >
-                    <Plus className="mr-2 h-4 w-4" />
-                    Добавить счет
-                  </Button>
-                </div>
-              </section>
-
-              <Accordion type="single" collapsible className="border-t pt-2">
-                <AccordionItem
-                  value="advanced"
-                  className="rounded-[20px] border border-slate-200 bg-slate-50/80 px-4"
-                >
-                  <AccordionTrigger className="py-4 text-left hover:no-underline">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-white text-slate-700 ring-1 ring-slate-200">
-                        <Server className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <span className="text-sm font-semibold text-slate-950">
-                          Дополнительные настройки
-                        </span>
-                        <p className="mt-1 text-xs leading-5 text-slate-500">
-                          Параметры запроса и значения по умолчанию.
-                        </p>
-                      </div>
-                    </div>
-                  </AccordionTrigger>
-                  <AccordionContent className="pb-4 pt-0">
-                    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-                      <TextField
-                        id="one-c-from-query"
-                        label="Дата начала"
-                        value={form.fromQueryName}
-                        onChange={(value) => updateForm("fromQueryName", value)}
-                        placeholder="from"
-                        mono
-                      />
-                      <TextField
-                        id="one-c-to-query"
-                        label="Дата окончания"
-                        value={form.toQueryName}
-                        onChange={(value) => updateForm("toQueryName", value)}
-                        placeholder="to"
-                        mono
-                      />
-                      <TextField
-                        id="one-c-limit-query"
-                        label="Лимит"
-                        value={form.limitQueryName}
-                        onChange={(value) =>
-                          updateForm("limitQueryName", value)
-                        }
-                        placeholder="limit"
-                        mono
-                      />
-                      <TextField
-                        id="one-c-accounts-query"
-                        label="Счета"
-                        value={form.accountsQueryName}
-                        onChange={(value) =>
-                          updateForm("accountsQueryName", value)
-                        }
-                        placeholder="accounts"
-                        mono
-                      />
-                    </div>
-
-                    <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-                      <TextField
-                        id="one-c-date-format"
-                        label="Формат даты"
-                        value={form.dateFormat}
-                        onChange={(value) => updateForm("dateFormat", value)}
-                        placeholder="yyyy-MM-dd"
-                        mono
-                      />
-                      <TextField
-                        id="one-c-default-lookback"
-                        label="Глубина загрузки, дней"
-                        value={form.defaultLookbackDays}
-                        onChange={(value) =>
-                          updateForm("defaultLookbackDays", value)
-                        }
-                        placeholder="30"
-                        type="number"
-                        inputMode="numeric"
-                      />
-                      <TextField
-                        id="one-c-default-limit"
-                        label="Лимит операций"
-                        value={form.defaultLimit}
-                        onChange={(value) => updateForm("defaultLimit", value)}
-                        placeholder="1000"
-                        type="number"
-                        inputMode="numeric"
-                      />
-                      <TextField
-                        id="one-c-sync-interval"
-                        label="Автосинхронизация, минут"
-                        value={form.syncIntervalMinutes}
-                        onChange={(value) =>
-                          updateForm("syncIntervalMinutes", value)
-                        }
-                        placeholder="60"
-                        type="number"
-                        inputMode="numeric"
-                      />
-                    </div>
-                  </AccordionContent>
-                </AccordionItem>
-              </Accordion>
-            </div>
-          </Panel>
-        </div>
-
-        <aside className="space-y-6 xl:sticky xl:top-6 xl:self-start">
-          <Panel
-            title="Действия"
-            description="Проверьте доступ, сохраните настройки или отключите 1С."
-            icon={<PlugZap className="h-5 w-5" />}
-          >
-            <div className="space-y-4">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-sm font-semibold text-slate-900">
-                  Текущий статус
-                </span>
-                <StatusBadge connected={connected} loading={isStatusLoading} />
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_390px]">
+          <div className="flex flex-col gap-4">
+            <Panel title="Подключение" icon={<PlugZap className="h-5 w-5" />}>
+              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                <Field label="URL сервиса 1С" value={form.baseUrl} onChange={(value) => updateForm("baseUrl", value)} placeholder="https://1c.example.com/base" />
+                <Field label="Организации" value={form.organizationsPath} onChange={(value) => updateForm("organizationsPath", value)} />
+                <Field label="План счетов" value={form.chartOfAccountsPath} onChange={(value) => updateForm("chartOfAccountsPath", value)} />
+                <Field label="Проводки" value={form.entriesPath} onChange={(value) => updateForm("entriesPath", value)} />
+                <Field label="Документы" value={form.documentsPath} onChange={(value) => updateForm("documentsPath", value)} />
+                <Field label="Остатки и обороты" value={form.balancesPath} onChange={(value) => updateForm("balancesPath", value)} />
               </div>
 
-              <div className="grid gap-3">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => void handleTestConnection()}
-                  disabled={isBusy}
-                  className="h-12 rounded-2xl border-blue-200 text-blue-700 hover:bg-blue-50 hover:text-blue-800"
-                >
-                  {isTesting ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <PlugZap className="mr-2 h-4 w-4" />
-                  )}
-                  Проверить подключение
+              <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+                <div className="space-y-2">
+                  <Label className="text-xs font-semibold text-slate-700">Авторизация</Label>
+                  <Select value={form.authType} onValueChange={(value) => updateForm("authType", value as OneCAuthType)}>
+                    <SelectTrigger className="h-10 rounded-lg border-slate-200 bg-white">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Без авторизации</SelectItem>
+                      <SelectItem value="apiKey">API key</SelectItem>
+                      <SelectItem value="bearer">Bearer token</SelectItem>
+                      <SelectItem value="basic">Basic auth</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                {form.authType === "apiKey" ? (
+                  <>
+                    <Field label="Header API key" value={form.apiKeyHeaderName} onChange={(value) => updateForm("apiKeyHeaderName", value)} />
+                    <Field label={status?.hasApiKey ? "Новый API key" : "API key"} value={form.apiKey} onChange={(value) => updateForm("apiKey", value)} />
+                  </>
+                ) : null}
+                {form.authType === "bearer" ? (
+                  <Field label={status?.hasBearerToken ? "Новый bearer token" : "Bearer token"} value={form.bearerToken} onChange={(value) => updateForm("bearerToken", value)} />
+                ) : null}
+                {form.authType === "basic" ? (
+                  <>
+                    <Field label="Логин" value={form.username} onChange={(value) => updateForm("username", value)} />
+                    <Field label={status?.hasPassword ? "Новый пароль" : "Пароль"} value={form.password} onChange={(value) => updateForm("password", value)} type="password" />
+                  </>
+                ) : null}
+              </div>
+
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Button type="button" variant="outline" onClick={handleTest} disabled={loading}>
+                  {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <PlugZap className="mr-2 h-4 w-4" />}
+                  Проверить
                 </Button>
-                <Button
-                  type="button"
-                  onClick={() => void handleSave()}
-                  disabled={isBusy}
-                  className="h-12 rounded-2xl px-5"
-                >
-                  {isSaving ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <Save className="mr-2 h-4 w-4" />
-                  )}
-                  Сохранить
+                <Button type="button" onClick={handleSaveConnection} disabled={loading}>
+                  <Save className="mr-2 h-4 w-4" />
+                  Сохранить подключение
                 </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => void loadStatus()}
-                  disabled={isBusy}
-                  className="h-12 rounded-2xl border-slate-200 text-slate-700"
-                >
-                  <RefreshCw
-                    className={cn(
-                      "mr-2 h-4 w-4",
-                      isStatusLoading && "animate-spin",
-                    )}
-                  />
-                  Обновить статус
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setDisconnectOpen(true)}
-                  disabled={isBusy || !connected}
-                  className="h-12 rounded-2xl border-rose-200 text-rose-700 hover:bg-rose-50 hover:text-rose-800"
-                >
+                <Button type="button" variant="outline" onClick={disconnect} disabled={loading || !connected} className="border-rose-200 text-rose-700 hover:bg-rose-50">
                   <Unplug className="mr-2 h-4 w-4" />
                   Отключить
                 </Button>
               </div>
-            </div>
-          </Panel>
+            </Panel>
 
-          <Panel
-            title="Синхронизация"
-            description="Запустите загрузку операций вручную за выбранный период."
-            icon={<CalendarDays className="h-5 w-5" />}
-          >
-            <div className="space-y-4">
-              <div className="grid gap-3">
-                <TextField
-                  id="one-c-sync-from"
-                  label="Период с"
-                  value={syncRange.from}
-                  onChange={(value) =>
-                    setSyncRange((current) => ({ ...current, from: value }))
-                  }
-                  type="date"
-                />
-                <TextField
-                  id="one-c-sync-to"
-                  label="Период по"
-                  value={syncRange.to}
-                  onChange={(value) =>
-                    setSyncRange((current) => ({ ...current, to: value }))
-                  }
-                  type="date"
-                />
-                <TextField
-                  id="one-c-sync-limit"
-                  label="Лимит операций"
-                  value={syncRange.limit}
-                  onChange={(value) =>
-                    setSyncRange((current) => ({ ...current, limit: value }))
-                  }
-                  placeholder={form.defaultLimit || "Без лимита"}
-                  type="number"
-                  inputMode="numeric"
-                />
-              </div>
-
-              <Button
-                type="button"
-                onClick={() => void handleSyncNow()}
-                disabled={isBusy || !connected}
-                className="h-12 w-full rounded-2xl px-5"
-              >
-                {isSyncing ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
+            <Panel
+              title="Организация и план счетов"
+              icon={<Building2 className="h-5 w-5" />}
+              action={
+                <Button type="button" variant="outline" size="sm" onClick={handleRefreshOrganizations} disabled={!connected || loading}>
                   <RefreshCw className="mr-2 h-4 w-4" />
-                )}
-                Синхронизировать сейчас
-              </Button>
+                  Организации
+                </Button>
+              }
+            >
+              <div className="grid gap-3 lg:grid-cols-[minmax(0,360px)_1fr]">
+                <div className="space-y-3">
+                  <div className="space-y-2">
+                    <Label className="text-xs font-semibold text-slate-700">Организация 1С</Label>
+                    <Select
+                      value={form.organizationExternalId || undefined}
+                      onValueChange={(value) => updateForm("organizationExternalId", value)}
+                    >
+                      <SelectTrigger className="h-10 rounded-lg border-slate-200 bg-white">
+                        <SelectValue placeholder="Выберите организацию" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {organizations.map((organization) => (
+                          <SelectItem key={organization.externalId} value={organization.externalId}>
+                            {organization.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
 
-              {!connected ? (
-                <div className="flex gap-3 rounded-[18px] border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-5 text-amber-900">
-                  <Info className="mt-0.5 h-4 w-4 shrink-0" />
-                  Сначала сохраните и проверьте подключение 1С.
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                    <Field label="Период с" value={form.syncPeriodStart} onChange={(value) => updateForm("syncPeriodStart", value)} type="date" />
+                    <Field label="Период по" value={form.syncPeriodEnd} onChange={(value) => updateForm("syncPeriodEnd", value)} type="date" />
+                    <Field label="Лимит пакета" value={form.defaultLimit} onChange={(value) => updateForm("defaultLimit", value)} type="number" />
+                    <Field label="Автосинхронизация, мин." value={form.syncIntervalMinutes} onChange={(value) => updateForm("syncIntervalMinutes", value)} type="number" />
+                  </div>
+
+                  <label className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
+                    <Checkbox
+                      checked={form.autoSyncEnabled}
+                      onCheckedChange={(value) => updateForm("autoSyncEnabled", Boolean(value))}
+                    />
+                    Автоматическая синхронизация
+                  </label>
+
+                  <Button type="button" onClick={handleRefreshAccounts} disabled={!connected || !form.organizationExternalId || loading} className="w-full">
+                    <ListTree className="mr-2 h-4 w-4" />
+                    Загрузить план счетов
+                  </Button>
                 </div>
-              ) : null}
-            </div>
-          </Panel>
 
-          <Panel title="Сведения" icon={<Info className="h-5 w-5" />}>
-            <div className="grid gap-3">
-              <ReadOnlyFact
-                icon={<ShieldCheck className="h-4 w-4" />}
-                label="Секреты"
-                value={secretStatusLabel}
-              />
-              <ReadOnlyFact
-                icon={<Database className="h-4 w-4" />}
-                label="Последняя синхронизация"
-                value={formatDateTime(status?.lastSyncAt)}
-              />
-              {status?.lastErrorMessage ? (
-                <div className="rounded-[18px] border border-rose-200 bg-rose-50 px-4 py-3 text-sm leading-6 text-rose-800">
-                  {status.lastErrorMessage}
+                <div className="min-w-0 rounded-lg border border-slate-200 bg-white">
+                  <div className="grid gap-2 border-b border-slate-200 p-3 md:grid-cols-[minmax(0,1fr)_auto_auto]">
+                    <div className="relative">
+                      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      <Input
+                        value={accountSearch}
+                        onChange={(event) => setAccountSearch(event.target.value)}
+                        placeholder="Поиск по коду или названию"
+                        className="h-10 rounded-lg border-slate-200 pl-9"
+                      />
+                    </div>
+                    <label className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 px-3 text-sm">
+                      <Checkbox checked={selectedOnly} onCheckedChange={(value) => setSelectedOnly(Boolean(value))} />
+                      Только выбранные
+                    </label>
+                    <Select onValueChange={applyPreset}>
+                      <SelectTrigger className="h-10 w-full rounded-lg border-slate-200 bg-white md:w-[220px]">
+                        <SelectValue placeholder="Пресет" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {PRESETS.map((preset) => (
+                          <SelectItem key={preset.id} value={preset.id}>
+                            {preset.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="max-h-[560px] overflow-auto">
+                    {accounts.length ? (
+                      roots.map((account) => renderAccount(account))
+                    ) : (
+                      <div className="p-6 text-sm text-slate-500">
+                        План счетов еще не загружен.
+                      </div>
+                    )}
+                  </div>
                 </div>
-              ) : null}
-            </div>
-          </Panel>
-        </aside>
-      </div>
-
-      <Dialog open={disconnectOpen} onOpenChange={setDisconnectOpen}>
-        <DialogContent className="gap-0 overflow-hidden rounded-[28px] border border-slate-200 bg-white p-0 sm:max-w-[520px]">
-          <div className="border-b border-slate-200 bg-slate-50 px-6 pb-5 pt-6">
-            <DialogHeader className="text-left">
-              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-[18px] bg-rose-50 text-rose-700 ring-1 ring-rose-200">
-                <Unplug className="h-5 w-5" />
               </div>
-              <DialogTitle className="text-2xl font-semibold text-slate-950">
-                Отключить интеграцию с 1С?
-              </DialogTitle>
-              <DialogDescription className="pt-2 text-sm leading-6 text-slate-600">
-                Автоматическая загрузка операций из 1С остановится. Уже
-                загруженные данные останутся в FinTandem.
-              </DialogDescription>
-            </DialogHeader>
+            </Panel>
+
+            <Panel title="Просмотр данных" icon={<FileText className="h-5 w-5" />}>
+              <div className="mb-3 flex flex-wrap gap-2">
+                {[
+                  ["entries", "Проводки"],
+                  ["balances", "Остатки и обороты"],
+                  ["errors", "Ошибки"],
+                ].map(([value, label]) => (
+                  <Button
+                    key={value}
+                    type="button"
+                    size="sm"
+                    variant={activeTab === value ? "default" : "outline"}
+                    onClick={() => setActiveTab(value as ViewTab)}
+                  >
+                    {label}
+                  </Button>
+                ))}
+                <Button type="button" size="sm" variant="outline" onClick={reloadDataViews} disabled={dataLoading || !connected}>
+                  {dataLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
+                  Обновить
+                </Button>
+              </div>
+
+              <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+                {activeTab === "entries" ? (
+                  <table className="w-full min-w-[900px] text-left text-sm">
+                    <thead className="bg-slate-50 text-xs text-slate-500">
+                      <tr>
+                        <th className="px-3 py-2">Дата</th>
+                        <th className="px-3 py-2">Документ</th>
+                        <th className="px-3 py-2">Дт</th>
+                        <th className="px-3 py-2">Кт</th>
+                        <th className="px-3 py-2 text-right">Сумма</th>
+                        <th className="px-3 py-2">Описание</th>
+                        <th className="px-3 py-2">Статус</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {entries.map((entry) => (
+                        <tr key={entry.id} className="border-t border-slate-100">
+                          <td className="px-3 py-2">{formatDate(entry.entry_date)}</td>
+                          <td className="px-3 py-2">{entry.document_number ?? "Не указан"}</td>
+                          <td className="px-3 py-2 font-mono">{entry.debit_account_code}</td>
+                          <td className="px-3 py-2 font-mono">{entry.credit_account_code}</td>
+                          <td className="px-3 py-2 text-right font-medium">{formatMoney(entry.amount)}</td>
+                          <td className="max-w-[280px] truncate px-3 py-2">{entry.description}</td>
+                          <td className="px-3 py-2">{entry.posting_status ?? "Не указан"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : null}
+
+                {activeTab === "balances" ? (
+                  <table className="w-full min-w-[900px] text-left text-sm">
+                    <thead className="bg-slate-50 text-xs text-slate-500">
+                      <tr>
+                        <th className="px-3 py-2">Счет</th>
+                        <th className="px-3 py-2">Период</th>
+                        <th className="px-3 py-2 text-right">Нач. Дт</th>
+                        <th className="px-3 py-2 text-right">Нач. Кт</th>
+                        <th className="px-3 py-2 text-right">Оборот Дт</th>
+                        <th className="px-3 py-2 text-right">Оборот Кт</th>
+                        <th className="px-3 py-2 text-right">Кон. Дт</th>
+                        <th className="px-3 py-2 text-right">Кон. Кт</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {balances.map((balance) => (
+                        <tr key={balance.id} className="border-t border-slate-100">
+                          <td className="px-3 py-2 font-mono">{balance.sub_account_code ?? balance.account_code}</td>
+                          <td className="px-3 py-2">{balance.period_start?.slice(0, 10)} - {balance.period_end?.slice(0, 10)}</td>
+                          <td className="px-3 py-2 text-right">{formatMoney(balance.opening_debit)}</td>
+                          <td className="px-3 py-2 text-right">{formatMoney(balance.opening_credit)}</td>
+                          <td className="px-3 py-2 text-right">{formatMoney(balance.debit_turnover)}</td>
+                          <td className="px-3 py-2 text-right">{formatMoney(balance.credit_turnover)}</td>
+                          <td className="px-3 py-2 text-right">{formatMoney(balance.closing_debit)}</td>
+                          <td className="px-3 py-2 text-right">{formatMoney(balance.closing_credit)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : null}
+
+                {activeTab === "errors" ? (
+                  <table className="w-full min-w-[720px] text-left text-sm">
+                    <thead className="bg-slate-50 text-xs text-slate-500">
+                      <tr>
+                        <th className="px-3 py-2">Время</th>
+                        <th className="px-3 py-2">Этап</th>
+                        <th className="px-3 py-2">Объект</th>
+                        <th className="px-3 py-2">Ошибка</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {errors.map((error) => (
+                        <tr key={error.id} className="border-t border-slate-100">
+                          <td className="px-3 py-2">{formatDate(error.createdAt)}</td>
+                          <td className="px-3 py-2">{error.stage}</td>
+                          <td className="px-3 py-2">{error.externalId ?? "Не указан"}</td>
+                          <td className="px-3 py-2">{error.message}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : null}
+              </div>
+            </Panel>
           </div>
 
-          <DialogFooter className="gap-3 px-6 py-5 sm:grid sm:grid-cols-2 sm:space-x-0">
-            <DialogClose asChild>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={isDisconnecting}
-                className="h-12 rounded-2xl border-slate-200 bg-white text-slate-700"
-              >
-                Отмена
-              </Button>
-            </DialogClose>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={isDisconnecting}
-              onClick={() => void handleDisconnect()}
-              className="h-12 rounded-2xl bg-rose-600 text-white hover:bg-rose-700"
-            >
-              {isDisconnecting ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <Unplug className="mr-2 h-4 w-4" />
-              )}
-              Отключить
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          <aside className="flex flex-col gap-4 xl:sticky xl:top-4 xl:self-start">
+            <Panel title="Синхронизация" icon={<PlayCircle className="h-5 w-5" />}>
+              <div className="space-y-4">
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <div className="text-sm font-semibold text-slate-950">
+                        {syncSession?.stage ?? "Не запущена"}
+                      </div>
+                      <div className="mt-1 text-xs text-slate-500">
+                        {syncSession?.currentOperation ?? "Нет активной задачи"}
+                      </div>
+                    </div>
+                    <Badge className="rounded-md">{syncSession?.status ?? "Idle"}</Badge>
+                  </div>
+                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200">
+                    <div
+                      className="h-full bg-blue-600 transition-all"
+                      style={{ width: `${syncSession?.percent ?? 0}%` }}
+                    />
+                  </div>
+                  <div className="mt-2 grid grid-cols-3 gap-2 text-xs text-slate-600">
+                    <span>Обработано: {syncSession?.processedRecords ?? 0}</span>
+                    <span>Обновлено: {syncSession?.updatedRecords ?? 0}</span>
+                    <span>Ошибок: {syncSession?.errorCount ?? 0}</span>
+                  </div>
+                  {syncSession?.lastError ? (
+                    <div className="mt-3 rounded-md border border-rose-200 bg-rose-50 p-2 text-xs text-rose-700">
+                      {syncSession.lastError}
+                    </div>
+                  ) : null}
+                </div>
+
+                <Button type="button" onClick={startSync} disabled={loading || !connected || !form.organizationExternalId || isRunning(syncSession)} className="w-full">
+                  {isRunning(syncSession) ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <PlayCircle className="mr-2 h-4 w-4" />}
+                  Запустить синхронизацию
+                </Button>
+                <Button type="button" variant="outline" onClick={saveSettings} disabled={loading || !connected || !form.organizationExternalId} className="w-full">
+                  <Settings2 className="mr-2 h-4 w-4" />
+                  Сохранить настройки
+                </Button>
+              </div>
+            </Panel>
+
+            <Panel title="Настройки данных" icon={<SlidersHorizontal className="h-5 w-5" />}>
+              <div className="grid gap-2 text-sm">
+                {[
+                  ["loadEntries", "Проводки"],
+                  ["loadDocuments", "Документы"],
+                  ["loadBalances", "Остатки"],
+                  ["loadTurnovers", "Обороты"],
+                  ["loadSubconto", "Субконто"],
+                  ["loadCounterparties", "Контрагенты"],
+                  ["loadContracts", "Договоры"],
+                  ["loadCurrencyData", "Валютные данные"],
+                  ["loadQuantityData", "Количественные данные"],
+                ].map(([key, label]) => (
+                  <label key={key} className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2">
+                    <span>{label}</span>
+                    <Checkbox
+                      checked={Object.values(selection).some((item) => Boolean(item[key as keyof OneCAccountSelection]))}
+                      onCheckedChange={(value) => {
+                        const checked = Boolean(value);
+                        setSelection((previous) =>
+                          Object.fromEntries(
+                            Object.entries(previous).map(([id, item]) => [
+                              id,
+                              { ...item, [key]: checked },
+                            ]),
+                          ),
+                        );
+                      }}
+                    />
+                  </label>
+                ))}
+              </div>
+            </Panel>
+
+            <Panel title="История" icon={<Database className="h-5 w-5" />}>
+              <div className="space-y-2">
+                {history.length ? (
+                  history.map((item) => (
+                    <div key={item.id} className="rounded-lg border border-slate-200 bg-white p-3 text-sm">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold">{item.stage}</span>
+                        <Badge variant="outline" className="rounded-md">
+                          {item.status}
+                        </Badge>
+                      </div>
+                      <div className="mt-1 text-xs text-slate-500">
+                        {formatDate(item.startedAt)} - {formatDate(item.completedAt)}
+                      </div>
+                      {item.status === "Failed" ? (
+                        <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => void retryOneCSync(item.id).then(setSyncSession)}>
+                          Повторить
+                        </Button>
+                      ) : null}
+                    </div>
+                  ))
+                ) : (
+                  <div className="rounded-lg border border-dashed border-slate-300 p-3 text-sm text-slate-500">
+                    История синхронизаций пуста.
+                  </div>
+                )}
+              </div>
+            </Panel>
+
+            <Panel title="Безопасность" icon={<ShieldCheck className="h-5 w-5" />}>
+              <div className="space-y-2 text-sm text-slate-600">
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2">
+                  <span>API key</span>
+                  <Badge variant="outline">{status?.hasApiKey ? "Сохранен" : "Нет"}</Badge>
+                </div>
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2">
+                  <span>Bearer token</span>
+                  <Badge variant="outline">{status?.hasBearerToken ? "Сохранен" : "Нет"}</Badge>
+                </div>
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2">
+                  <span>Пароль</span>
+                  <Badge variant="outline">{status?.hasPassword ? "Сохранен" : "Нет"}</Badge>
+                </div>
+              </div>
+            </Panel>
+          </aside>
+        </div>
+      </div>
     </div>
   );
 }

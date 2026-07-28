@@ -8,6 +8,19 @@ type OneCAction =
   | "status"
   | "test-connection"
   | "connect"
+  | "organizations"
+  | "stored-organizations"
+  | "chart-of-accounts"
+  | "stored-chart-of-accounts"
+  | "save-account-settings"
+  | "sync"
+  | "sync-status"
+  | "sync-history"
+  | "retry"
+  | "entries"
+  | "documents"
+  | "balances"
+  | "errors"
   | "sync-now"
   | "disconnect";
 
@@ -21,25 +34,49 @@ const ACTION_ENDPOINTS: Record<OneCAction, string> = {
   status: "Status",
   "test-connection": "TestConnection",
   connect: "Connect",
+  organizations: "Organizations",
+  "stored-organizations": "StoredOrganizations",
+  "chart-of-accounts": "ChartOfAccounts",
+  "stored-chart-of-accounts": "StoredChartOfAccounts",
+  "save-account-settings": "SaveAccountSettings",
+  sync: "Sync",
+  "sync-status": "SyncStatus",
+  "sync-history": "SyncHistory",
+  retry: "Retry",
+  entries: "Entries",
+  documents: "Documents",
+  balances: "Balances",
+  errors: "Errors",
   "sync-now": "SyncNow",
   disconnect: "Disconnect",
 };
 
-const FALLBACK_ERRORS: Record<OneCAction, string> = {
-  status: "Не удалось получить статус подключения 1С.",
-  "test-connection": "Не удалось проверить подключение 1С.",
-  connect: "Не удалось сохранить подключение 1С.",
-  "sync-now": "Не удалось запустить синхронизацию 1С.",
-  disconnect: "Не удалось отключить интеграцию 1С.",
-};
+const GET_ACTIONS = new Set<OneCAction>([
+  "status",
+  "stored-organizations",
+  "stored-chart-of-accounts",
+  "sync-status",
+  "sync-history",
+  "entries",
+  "documents",
+  "balances",
+  "errors",
+]);
+
+const POST_ACTIONS = new Set<OneCAction>([
+  "test-connection",
+  "connect",
+  "organizations",
+  "chart-of-accounts",
+  "save-account-settings",
+  "sync",
+  "retry",
+  "sync-now",
+]);
 
 function getAction(value: string): OneCAction | null {
-  return value === "status" ||
-    value === "test-connection" ||
-    value === "connect" ||
-    value === "sync-now" ||
-    value === "disconnect"
-    ? value
+  return Object.prototype.hasOwnProperty.call(ACTION_ENDPOINTS, value)
+    ? (value as OneCAction)
     : null;
 }
 
@@ -88,6 +125,7 @@ function notFoundResponse() {
 }
 
 async function proxyOneCIntegrationRequest(
+  req: Request,
   action: OneCAction,
   init: RequestInit,
 ) {
@@ -107,19 +145,21 @@ async function proxyOneCIntegrationRequest(
   headers.set("Authorization", `Bearer ${token}`);
   headers.set("Accept", "application/json");
 
-  const response = await fetch(
-    buildFinancialApiUrl(`/OneCIntegration/${ACTION_ENDPOINTS[action]}`),
-    {
-      cache: "no-store",
-      ...init,
-      headers,
-    },
-  );
+  const requestUrl = new URL(req.url);
+  const backendPath = `/OneCIntegration/${ACTION_ENDPOINTS[action]}${requestUrl.search}`;
+  const response = await fetch(buildFinancialApiUrl(backendPath), {
+    cache: "no-store",
+    ...init,
+    headers,
+  });
 
   const payload = await readJson(response);
 
   if (!response.ok) {
-    const message = getBackendMessage(payload, FALLBACK_ERRORS[action]);
+    const message = getBackendMessage(
+      payload,
+      "Не удалось выполнить действие интеграции 1С.",
+    );
 
     return NextResponse.json(
       { message, error: message },
@@ -132,18 +172,18 @@ async function proxyOneCIntegrationRequest(
     : NextResponse.json(payload);
 }
 
-export async function GET(_req: Request, { params }: RouteParams) {
+export async function GET(req: Request, { params }: RouteParams) {
   const { action: actionParam } = await params;
   const action = getAction(actionParam);
 
-  if (action !== "status") {
+  if (!action || !GET_ACTIONS.has(action)) {
     return notFoundResponse();
   }
 
   try {
-    return await proxyOneCIntegrationRequest(action, { method: "GET" });
+    return await proxyOneCIntegrationRequest(req, action, { method: "GET" });
   } catch (error) {
-    console.error("GET 1C integration status error:", error);
+    console.error("GET 1C integration error:", error);
     return NextResponse.json(
       {
         message: "Внутренняя ошибка сервера.",
@@ -158,18 +198,14 @@ export async function POST(req: Request, { params }: RouteParams) {
   const { action: actionParam } = await params;
   const action = getAction(actionParam);
 
-  if (
-    action !== "test-connection" &&
-    action !== "connect" &&
-    action !== "sync-now"
-  ) {
+  if (!action || !POST_ACTIONS.has(action)) {
     return notFoundResponse();
   }
 
   try {
     const body = await req.text();
 
-    return await proxyOneCIntegrationRequest(action, {
+    return await proxyOneCIntegrationRequest(req, action, {
       method: "POST",
       headers: {
         "Content-Type": req.headers.get("content-type") ?? "application/json",
@@ -188,7 +224,7 @@ export async function POST(req: Request, { params }: RouteParams) {
   }
 }
 
-export async function DELETE(_req: Request, { params }: RouteParams) {
+export async function DELETE(req: Request, { params }: RouteParams) {
   const { action: actionParam } = await params;
   const action = getAction(actionParam);
 
@@ -197,7 +233,7 @@ export async function DELETE(_req: Request, { params }: RouteParams) {
   }
 
   try {
-    return await proxyOneCIntegrationRequest(action, { method: "DELETE" });
+    return await proxyOneCIntegrationRequest(req, action, { method: "DELETE" });
   } catch (error) {
     console.error("DELETE 1C integration error:", error);
     return NextResponse.json(
