@@ -227,6 +227,41 @@ function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error && error.message ? error.message : fallback;
 }
 
+const EMPTY_ONE_C_GUID = /^0{8}-0{4}-0{4}-0{4}-0{12}$/i;
+
+function normalizeOneCExternalId(value?: string | null) {
+  return value?.trim() ?? "";
+}
+
+function isMissingOneCParent(value?: string | null) {
+  const normalized = normalizeOneCExternalId(value);
+  return !normalized || EMPTY_ONE_C_GUID.test(normalized);
+}
+
+function getAccountNodeId(account: OneCAccount) {
+  return normalizeOneCExternalId(account.externalId);
+}
+
+function getStoredSelection(accounts: OneCAccount[]) {
+  const nextSelection: Record<string, OneCAccountSelection> = {};
+
+  for (const account of accounts) {
+    if (account.selection?.isEnabled) {
+      nextSelection[account.externalId] = account.selection;
+    }
+  }
+
+  return nextSelection;
+}
+
+function getInitialExpandedAccounts(accounts: OneCAccount[]) {
+  return Object.fromEntries(
+    accounts
+      .filter((account) => account.isGroup || account.level <= 1)
+      .map((account) => [account.externalId, true]),
+  );
+}
+
 function defaultSelection(account: OneCAccount, periodStart: string): OneCAccountSelection {
   return {
     accountExternalId: account.externalId,
@@ -349,26 +384,50 @@ export default function OneCIntegrationPage() {
     (item) => item.externalId === form.organizationExternalId,
   );
 
-  const roots = useMemo(
-    () => accounts.filter((account) => !account.parentExternalId),
+  const accountIds = useMemo(
+    () => new Set(accounts.map((account) => getAccountNodeId(account))),
     [accounts],
   );
+
+  const roots = useMemo(() => {
+    const visibleRoots = accounts.filter((account) => {
+      const parentId = normalizeOneCExternalId(account.parentExternalId);
+      return (
+        isMissingOneCParent(parentId) ||
+        !accountIds.has(parentId) ||
+        parentId === getAccountNodeId(account)
+      );
+    });
+
+    if (visibleRoots.length > 0 || accounts.length === 0) {
+      return visibleRoots;
+    }
+
+    const minLevel = Math.min(...accounts.map((account) => account.level));
+    return accounts.filter((account) => account.level === minLevel);
+  }, [accountIds, accounts]);
 
   const childrenByParent = useMemo(() => {
     const result = new Map<string, OneCAccount[]>();
 
     for (const account of accounts) {
-      if (!account.parentExternalId) {
+      const parentId = normalizeOneCExternalId(account.parentExternalId);
+
+      if (
+        isMissingOneCParent(parentId) ||
+        !accountIds.has(parentId) ||
+        parentId === getAccountNodeId(account)
+      ) {
         continue;
       }
 
-      const list = result.get(account.parentExternalId) ?? [];
+      const list = result.get(parentId) ?? [];
       list.push(account);
-      result.set(account.parentExternalId, list);
+      result.set(parentId, list);
     }
 
     return result;
-  }, [accounts]);
+  }, [accountIds, accounts]);
 
   const loadStatus = useCallback(async () => {
     const payload = await getOneCIntegrationStatus();
@@ -435,20 +494,8 @@ export default function OneCIntegrationPage() {
     void getStoredOneCChartOfAccounts(form.organizationExternalId, controller.signal)
       .then((items) => {
         setAccounts(items);
-        const nextSelection: Record<string, OneCAccountSelection> = {};
-
-        for (const account of items) {
-          if (account.selection?.isEnabled) {
-            nextSelection[account.externalId] = account.selection;
-          }
-        }
-
-        setSelection(nextSelection);
-        setExpanded(
-          Object.fromEntries(
-            items.filter((account) => account.isGroup || account.level <= 1).map((account) => [account.externalId, true]),
-          ),
-        );
+        setSelection(getStoredSelection(items));
+        setExpanded(getInitialExpandedAccounts(items));
       })
       .catch(() => undefined);
 
@@ -578,11 +625,8 @@ export default function OneCIntegrationPage() {
     try {
       const items = await refreshOneCChartOfAccounts(form.organizationExternalId);
       setAccounts(items);
-      setExpanded(
-        Object.fromEntries(
-          items.filter((account) => account.isGroup || account.level <= 1).map((account) => [account.externalId, true]),
-        ),
-      );
+      setSelection(getStoredSelection(items));
+      setExpanded(getInitialExpandedAccounts(items));
       toast.success(`Счетов загружено: ${items.length}.`);
     } catch (error) {
       toast.error(getErrorMessage(error, "Не удалось получить план счетов."));
@@ -592,9 +636,16 @@ export default function OneCIntegrationPage() {
   };
 
   const collectWithChildren = useCallback(
-    (account: OneCAccount): OneCAccount[] => {
-      const children = childrenByParent.get(account.externalId) ?? [];
-      return [account, ...children.flatMap((child) => collectWithChildren(child))];
+    (account: OneCAccount, visited = new Set<string>()): OneCAccount[] => {
+      const accountId = getAccountNodeId(account);
+
+      if (visited.has(accountId)) {
+        return [];
+      }
+
+      visited.add(accountId);
+      const children = childrenByParent.get(accountId) ?? [];
+      return [account, ...children.flatMap((child) => collectWithChildren(child, visited))];
     },
     [childrenByParent],
   );
@@ -675,14 +726,28 @@ export default function OneCIntegrationPage() {
       return;
     }
 
+    const selectedAccounts = Object.values(selection).filter((item) => item.isEnabled);
+
+    if (!selectedAccounts.length) {
+      toast.error("Выберите хотя бы один счет 1С для синхронизации.");
+      return;
+    }
+
     setLoading(true);
     try {
-      await saveSettings();
+      await saveOneCAccountSettings({
+        organizationExternalId: form.organizationExternalId,
+        periodStart: form.syncPeriodStart,
+        periodEnd: form.syncPeriodEnd,
+        autoSyncEnabled: form.autoSyncEnabled,
+        syncIntervalMinutes: numberOrUndefined(form.syncIntervalMinutes),
+        accounts: selectedAccounts,
+      });
       const session = await startOneCSync({
         organizationExternalId: form.organizationExternalId,
         dateFrom: form.syncPeriodStart,
         dateTo: form.syncPeriodEnd,
-        accountCodes: Object.values(selection).map((item) => item.accountCode),
+        accountCodes: selectedAccounts.map((item) => item.accountCode),
       });
       setSyncSession(session);
       toast.success("Синхронизация 1С запущена.");
@@ -730,17 +795,37 @@ export default function OneCIntegrationPage() {
     );
   };
 
-  const hasVisibleDescendant = (account: OneCAccount): boolean =>
-    (childrenByParent.get(account.externalId) ?? []).some(
-      (child) => accountMatches(child) || hasVisibleDescendant(child),
-    );
+  const hasVisibleDescendant = (
+    account: OneCAccount,
+    visited = new Set<string>(),
+  ): boolean => {
+    const accountId = getAccountNodeId(account);
 
-  const renderAccount = (account: OneCAccount, depth = 0) => {
-    if (!accountMatches(account) && !hasVisibleDescendant(account)) {
+    if (visited.has(accountId)) {
+      return false;
+    }
+
+    visited.add(accountId);
+    return (childrenByParent.get(accountId) ?? []).some(
+      (child) => accountMatches(child) || hasVisibleDescendant(child, visited),
+    );
+  };
+
+  const renderAccount = (account: OneCAccount, depth = 0, visited = new Set<string>()) => {
+    const accountId = getAccountNodeId(account);
+
+    if (visited.has(accountId)) {
       return null;
     }
 
-    const children = childrenByParent.get(account.externalId) ?? [];
+    const nextVisited = new Set(visited);
+    nextVisited.add(accountId);
+
+    if (!accountMatches(account) && !hasVisibleDescendant(account, visited)) {
+      return null;
+    }
+
+    const children = childrenByParent.get(accountId) ?? [];
     const hasChildren = children.length > 0;
     const checked = Boolean(selection[account.externalId]?.isEnabled);
     const partial = !checked && children.some((child) => selection[child.externalId]?.isEnabled);
@@ -807,7 +892,7 @@ export default function OneCIntegrationPage() {
           </div>
         </div>
         {hasChildren && expanded[account.externalId]
-          ? children.map((child) => renderAccount(child, depth + 1))
+          ? children.map((child) => renderAccount(child, depth + 1, nextVisited))
           : null}
       </div>
     );
@@ -994,8 +1079,12 @@ export default function OneCIntegrationPage() {
                   </div>
 
                   <div className="max-h-[560px] overflow-auto">
-                    {accounts.length ? (
+                    {accounts.length && roots.length ? (
                       roots.map((account) => renderAccount(account))
+                    ) : accounts.length ? (
+                      <div className="p-6 text-sm text-slate-500">
+                        Счета загружены, но дерево не удалось построить. Попробуйте обновить план счетов.
+                      </div>
                     ) : (
                       <div className="p-6 text-sm text-slate-500">
                         План счетов еще не загружен.
