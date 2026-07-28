@@ -210,6 +210,8 @@ const getOneCStatusLabel = (entry: OneCEntryRow) => {
   return entry.posting_status?.trim() || "Загружено";
 };
 
+const ONE_C_ENTRIES_ERROR_TOAST_ID = "one-c-entries-load-error";
+
 const mapTransactionRows = (
   rows: TransactionLogData[],
 ): TransactionLogDataModifyState[] =>
@@ -312,7 +314,10 @@ export default function TransactionLog() {
 
       setOneCEntries([]);
       setOneCEntriesTotal(0);
-      toast.error("Проводки 1С не загружены", { description: message });
+      toast.error("Проводки 1С не загружены", {
+        id: ONE_C_ENTRIES_ERROR_TOAST_ID,
+        description: message,
+      });
     } finally {
       setIsOneCEntriesLoading(false);
     }
