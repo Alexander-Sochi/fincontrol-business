@@ -31,6 +31,7 @@ import { Card } from "@/components/ui/card";
 import Filters from "../TransactionLog/Filters/Filters";
 import type { TransactionFiltersUI } from "../TransactionLog/Filters/Filters";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import BulkEditModal from "@/components/Modals/TransactionLog/BulkEditModal";
 import TransactionEditModal from "@/components/Modals/TransactionLog/TransactionEditModal";
 import { toast } from "sonner";
@@ -54,6 +55,8 @@ export enum statusData {
   edited = "edited",
   deleted = "deleted",
 }
+
+type JournalSource = "transactions" | "onec";
 // import {
 //   Paperclip,
 //   FileSpreadsheet,
@@ -62,6 +65,7 @@ export enum statusData {
 // } from "lucide-react";
 import {
   Plus,
+  Database,
   FileSpreadsheet,
   FileText,
   Trash2,
@@ -71,7 +75,9 @@ import {
   ArrowUpRight,
   CircleAlert,
   Filter,
+  RefreshCw,
 } from "lucide-react";
+import { getOneCEntries, type OneCEntryRow } from "@/lib/oneCIntegrationApi";
 
 const UI = {
   heroEyebrow:
@@ -158,6 +164,52 @@ const formatExportDate = (value: string | null) => {
   return new Intl.DateTimeFormat("ru-RU").format(new Date(value));
 };
 
+const formatApiBoundaryDate = (
+  value: Date | null,
+  boundary: "start" | "end",
+) => {
+  if (!value) {
+    return undefined;
+  }
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return undefined;
+  }
+
+  if (boundary === "start") {
+    date.setHours(0, 0, 0, 0);
+  } else {
+    date.setHours(23, 59, 59, 999);
+  }
+
+  return date.toISOString();
+};
+
+const formatOneCDate = (value?: string | null) => {
+  if (!value) {
+    return "—";
+  }
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+
+  return new Intl.DateTimeFormat("ru-RU").format(date);
+};
+
+const getOneCDocumentLabel = (entry: OneCEntryRow) =>
+  entry.document_number?.trim() || entry.registrar?.trim() || "—";
+
+const getOneCStatusLabel = (entry: OneCEntryRow) => {
+  if (entry.error_message?.trim()) {
+    return "Ошибка";
+  }
+
+  return entry.posting_status?.trim() || "Загружено";
+};
+
 const mapTransactionRows = (
   rows: TransactionLogData[],
 ): TransactionLogDataModifyState[] =>
@@ -192,6 +244,13 @@ export default function TransactionLog() {
   const [editingTransactionId, setEditingTransactionId] = useState<
     string | null
   >(null);
+  const [journalSource, setJournalSource] =
+    useState<JournalSource>("transactions");
+  const [oneCEntries, setOneCEntries] = useState<OneCEntryRow[]>([]);
+  const [oneCEntriesTotal, setOneCEntriesTotal] = useState(0);
+  const [isOneCEntriesLoading, setIsOneCEntriesLoading] = useState(false);
+  const [oneCSearchQuery, setOneCSearchQuery] = useState("");
+  const [oneCAccountQuery, setOneCAccountQuery] = useState("");
   const selectedIds = data.filter((d) => d.isSelected).map((d) => d.id);
   const selectedCount = selectedIds.length;
   const selectedTransactions = data.filter(
@@ -229,6 +288,43 @@ export default function TransactionLog() {
   useEffect(() => {
     void loadJournalData();
   }, [loadJournalData]);
+
+  const loadOneCEntries = useCallback(async () => {
+    try {
+      setIsOneCEntriesLoading(true);
+
+      const result = await getOneCEntries({
+        page: 1,
+        pageSize: 100,
+        dateFrom: formatApiBoundaryDate(dateRange.dateFrom, "start"),
+        dateTo: formatApiBoundaryDate(dateRange.dateTo, "end"),
+        search: oneCSearchQuery.trim() || undefined,
+        account: oneCAccountQuery.trim() || undefined,
+      });
+
+      setOneCEntries(result.items);
+      setOneCEntriesTotal(result.total);
+    } catch (error) {
+      const message =
+        error instanceof Error && error.message.trim()
+          ? error.message.trim()
+          : "Не удалось загрузить проводки 1С.";
+
+      setOneCEntries([]);
+      setOneCEntriesTotal(0);
+      toast.error("Проводки 1С не загружены", { description: message });
+    } finally {
+      setIsOneCEntriesLoading(false);
+    }
+  }, [dateRange.dateFrom, dateRange.dateTo, oneCAccountQuery, oneCSearchQuery]);
+
+  useEffect(() => {
+    if (journalSource !== "onec") {
+      return;
+    }
+
+    void loadOneCEntries();
+  }, [journalSource, loadOneCEntries]);
 
   const resolveDirectionId = useCallback(
     (directionId: string | null | undefined) =>
@@ -417,6 +513,20 @@ export default function TransactionLog() {
     filters.typeOfPayment,
   ]);
 
+  const oneCActiveFilterPills = useMemo(() => {
+    const items: string[] = [];
+
+    if (oneCAccountQuery.trim()) {
+      items.push(`Счет 1С: ${oneCAccountQuery.trim()}`);
+    }
+
+    if (oneCSearchQuery.trim()) {
+      items.push(`Поиск 1С: ${oneCSearchQuery.trim()}`);
+    }
+
+    return items;
+  }, [oneCAccountQuery, oneCSearchQuery]);
+
   const periodLabel = useMemo(
     () => formatPeriodLabel(dateRange.dateFrom, dateRange.dateTo),
     [dateRange.dateFrom, dateRange.dateTo],
@@ -463,8 +573,16 @@ export default function TransactionLog() {
     );
   }, [additionalData.ddsDirectory, filteredData]);
 
+  const oneCSummary = useMemo(
+    () => oneCEntries.reduce((acc, item) => acc + Number(item.amount ?? 0), 0),
+    [oneCEntries],
+  );
+
+  const visibleFilterPills =
+    journalSource === "onec" ? oneCActiveFilterPills : activeFilterPills;
+
   const hasActiveFilters =
-    activeFilterPills.length > 0 ||
+    visibleFilterPills.length > 0 ||
     Boolean(dateRange.dateFrom && dateRange.dateTo);
 
   const exportToExcel = async () => {
@@ -763,7 +881,7 @@ export default function TransactionLog() {
                   icon={<Layers className="h-4 w-4" />}
                   label={
                     hasActiveFilters
-                      ? `${UI.activeFilters}: ${activeFilterPills.length || 1}`
+                      ? `${UI.activeFilters}: ${visibleFilterPills.length || 1}`
                       : UI.allPeriod
                   }
                   accent={hasActiveFilters ? "blue" : "white"}
@@ -774,32 +892,80 @@ export default function TransactionLog() {
 
           <div className="grid gap-2 border-t border-slate-200/70 bg-slate-50/80 p-1.5 md:grid-cols-2 min-[1450px]:grid-cols-4 min-[1450px]:p-2.5">
             <JournalMetricCard
-              label={UI.filteredOperations}
-              value={String(filteredData.length)}
+              label={
+                journalSource === "onec" ? "Проводок 1С" : UI.filteredOperations
+              }
+              value={
+                journalSource === "onec"
+                  ? String(oneCEntriesTotal)
+                  : String(filteredData.length)
+              }
               description={periodLabel}
-              icon={<Layers className="h-5 w-5" />}
+              icon={
+                journalSource === "onec" ? (
+                  <Database className="h-5 w-5" />
+                ) : (
+                  <Layers className="h-5 w-5" />
+                )
+              }
               tone="slate"
             />
             <JournalMetricCard
-              label={UI.selectedOperations}
-              value={String(selectedCount)}
-              description={UI.tableSurface}
+              label={
+                journalSource === "onec"
+                  ? "Показано на странице"
+                  : UI.selectedOperations
+              }
+              value={
+                journalSource === "onec"
+                  ? String(oneCEntries.length)
+                  : String(selectedCount)
+              }
+              description={
+                journalSource === "onec"
+                  ? "Последние загруженные записи"
+                  : UI.tableSurface
+              }
               icon={<CircleAlert className="h-5 w-5" />}
-              tone={selectedCount > 0 ? "blue" : "slate"}
+              tone={
+                (journalSource === "onec"
+                  ? oneCEntries.length
+                  : selectedCount) > 0
+                  ? "blue"
+                  : "slate"
+              }
             />
             <JournalMetricCard
-              label={UI.incoming}
-              value={formatCurrency(summary.incoming)}
+              label={journalSource === "onec" ? "Сумма проводок" : UI.incoming}
+              value={
+                journalSource === "onec"
+                  ? formatCurrency(oneCSummary)
+                  : formatCurrency(summary.incoming)
+              }
               description={`${UI.filtersPrefix}${periodLabel}`}
               icon={<ArrowUpRight className="h-5 w-5" />}
               tone="emerald"
             />
             <JournalMetricCard
-              label={UI.outgoing}
-              value={formatCurrency(summary.outgoing)}
-              description={`${UI.filtersPrefix}${periodLabel}`}
-              icon={<ArrowDownRight className="h-5 w-5" />}
-              tone="rose"
+              label={journalSource === "onec" ? "Источник данных" : UI.outgoing}
+              value={
+                journalSource === "onec"
+                  ? "1С"
+                  : formatCurrency(summary.outgoing)
+              }
+              description={
+                journalSource === "onec"
+                  ? "onec_accounting_entry"
+                  : `${UI.filtersPrefix}${periodLabel}`
+              }
+              icon={
+                journalSource === "onec" ? (
+                  <Database className="h-5 w-5" />
+                ) : (
+                  <ArrowDownRight className="h-5 w-5" />
+                )
+              }
+              tone={journalSource === "onec" ? "blue" : "rose"}
             />
           </div>
         </section>
@@ -824,7 +990,7 @@ export default function TransactionLog() {
                       </div>
                       <div className="text-xs text-slate-500">
                         {hasActiveFilters
-                          ? `${UI.activeFilters}: ${activeFilterPills.length || 1}`
+                          ? `${UI.activeFilters}: ${visibleFilterPills.length || 1}`
                           : periodLabel}
                       </div>
                     </div>
@@ -837,12 +1003,39 @@ export default function TransactionLog() {
                         setDateRange({ dateFrom, dateTo })
                       }
                     />
-                    <div className="mt-3">
-                      <Filters
-                        additionalData={additionalData}
-                        onFiltersChange={setFilters}
-                      />
-                    </div>
+                    {journalSource === "onec" ? (
+                      <div className="mt-3 grid gap-3 md:grid-cols-2">
+                        <label className="grid gap-1.5 text-xs font-semibold text-slate-600">
+                          Поиск в 1С
+                          <Input
+                            value={oneCSearchQuery}
+                            onChange={(event) =>
+                              setOneCSearchQuery(event.target.value)
+                            }
+                            placeholder="Документ, описание, статус"
+                            className="h-10 rounded-xl bg-white text-sm"
+                          />
+                        </label>
+                        <label className="grid gap-1.5 text-xs font-semibold text-slate-600">
+                          Счет Дт/Кт
+                          <Input
+                            value={oneCAccountQuery}
+                            onChange={(event) =>
+                              setOneCAccountQuery(event.target.value)
+                            }
+                            placeholder="Например 51 или 62"
+                            className="h-10 rounded-xl bg-white text-sm"
+                          />
+                        </label>
+                      </div>
+                    ) : (
+                      <div className="mt-3">
+                        <Filters
+                          additionalData={additionalData}
+                          onFiltersChange={setFilters}
+                        />
+                      </div>
+                    )}
                   </div>
                 </AccordionContent>
               </AccordionItem>
@@ -856,17 +1049,43 @@ export default function TransactionLog() {
                   <Layers className="h-4 w-4" />
                   {UI.operationsSection}
                 </div>
+                <div className="inline-flex w-fit rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={
+                      journalSource === "transactions" ? "default" : "ghost"
+                    }
+                    className="h-8 rounded-lg px-3 text-[12px]"
+                    onClick={() => setJournalSource("transactions")}
+                  >
+                    <Layers className="mr-2 h-4 w-4" />
+                    Журнал
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={journalSource === "onec" ? "default" : "ghost"}
+                    className="h-8 rounded-lg px-3 text-[12px]"
+                    onClick={() => setJournalSource("onec")}
+                  >
+                    <Database className="mr-2 h-4 w-4" />
+                    Проводки 1С
+                  </Button>
+                </div>
                 <div>
                   <h3 className="text-[15px] font-semibold text-slate-900 xl:text-base">
                     {UI.actionsTitle}
                   </h3>
                   <p className="mt-1 text-[12px] text-slate-500">
-                    {UI.operationsHint}
+                    {journalSource === "onec"
+                      ? "Просмотр загруженных из 1С бухгалтерских проводок."
+                      : UI.operationsHint}
                   </p>
                 </div>
-                {activeFilterPills.length > 0 && (
+                {visibleFilterPills.length > 0 && (
                   <div className="flex flex-wrap gap-2">
-                    {activeFilterPills.map((pill) => (
+                    {visibleFilterPills.map((pill) => (
                       <span
                         key={pill}
                         className="inline-flex items-center rounded-full border border-slate-200 bg-white px-2 py-1 text-[10px] font-medium text-slate-600 shadow-sm"
@@ -881,101 +1100,119 @@ export default function TransactionLog() {
               <div className="flex w-full flex-col gap-2 min-[1450px]:w-auto min-[1450px]:items-end">
                 {/* Left group */}
                 <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap">
-                  {/* Add entry */}
-                  <Button
-                    className="h-[36px] w-full rounded-xl px-3 text-[12px] font-medium shadow-sm sm:w-auto"
-                    onClick={handleOpenCreateModal}
-                    disabled={isBusy}
-                  >
-                    <Plus className="mr-2 h-4 w-4" />
-                    {
-                      "\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0437\u0430\u043f\u0438\u0441\u044c"
-                    }
-                  </Button>
-
-                  {/* Bulk edit */}
-                  <Button
-                    variant="secondary"
-                    className="h-[36px] w-full rounded-xl px-3 text-[12px] font-medium shadow-sm sm:w-auto"
-                    onClick={() => setIsBulkEditOpen(true)}
-                    disabled={!data.some((item) => item.isSelected) || isBusy}
-                  >
-                    <Layers className="mr-2 h-4 w-4" />
-                    {
-                      "\u0413\u0440\u0443\u043f\u043f\u043e\u0432\u043e\u0435 \u0440\u0435\u0434\u0430\u043a\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u0435"
-                    }
-                  </Button>
-
-                  {/* Import/export */}
-                  <Popover>
-                    <PopoverTrigger asChild>
+                  {journalSource === "onec" ? (
+                    <Button
+                      variant="outline"
+                      className="h-[36px] w-full rounded-xl px-3 text-[12px] font-medium shadow-sm sm:w-auto"
+                      onClick={() => void loadOneCEntries()}
+                      disabled={isOneCEntriesLoading}
+                    >
+                      <RefreshCw
+                        className={`mr-2 h-4 w-4 ${isOneCEntriesLoading ? "animate-spin" : ""}`}
+                      />
+                      Обновить проводки
+                    </Button>
+                  ) : (
+                    <>
+                      {/* Add entry */}
                       <Button
-                        variant="outline"
                         className="h-[36px] w-full rounded-xl px-3 text-[12px] font-medium shadow-sm sm:w-auto"
+                        onClick={handleOpenCreateModal}
                         disabled={isBusy}
                       >
-                        <Paperclip className="mr-2 h-4 w-4" />
+                        <Plus className="mr-2 h-4 w-4" />
                         {
-                          "\u0418\u043c\u043f\u043e\u0440\u0442 / \u042d\u043a\u0441\u043f\u043e\u0440\u0442"
+                          "\u0414\u043e\u0431\u0430\u0432\u0438\u0442\u044c \u0437\u0430\u043f\u0438\u0441\u044c"
                         }
                       </Button>
-                    </PopoverTrigger>
 
-                    <PopoverContent className="w-56 space-y-2 rounded-2xl p-2.5">
-                      {/* Import 1C */}
+                      {/* Bulk edit */}
                       <Button
-                        variant="outline"
-                        className="h-[38px] w-full justify-start gap-3 rounded-xl border-dashed text-[12px]"
-                        onClick={handleTxtImportClick}
-                        disabled={isBusy}
+                        variant="secondary"
+                        className="h-[36px] w-full rounded-xl px-3 text-[12px] font-medium shadow-sm sm:w-auto"
+                        onClick={() => setIsBulkEditOpen(true)}
+                        disabled={
+                          !data.some((item) => item.isSelected) || isBusy
+                        }
                       >
-                        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-100">
-                          <FileText className="h-4 w-4 text-blue-600" />
-                        </div>
+                        <Layers className="mr-2 h-4 w-4" />
+                        {
+                          "\u0413\u0440\u0443\u043f\u043f\u043e\u0432\u043e\u0435 \u0440\u0435\u0434\u0430\u043a\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u0435"
+                        }
+                      </Button>
 
-                        <div className="flex flex-col items-start text-left">
-                          <span className="text-[12px] font-semibold">
+                      {/* Import/export */}
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            className="h-[36px] w-full rounded-xl px-3 text-[12px] font-medium shadow-sm sm:w-auto"
+                            disabled={isBusy}
+                          >
+                            <Paperclip className="mr-2 h-4 w-4" />
                             {
-                              "\u0418\u043c\u043f\u043e\u0440\u0442 \u0432\u044b\u043f\u0438\u0441\u043a\u0438 1\u0421"
+                              "\u0418\u043c\u043f\u043e\u0440\u0442 / \u042d\u043a\u0441\u043f\u043e\u0440\u0442"
                             }
-                          </span>
-                          <span className="text-[11px] text-muted-foreground">
-                            {
-                              "TXT \u0444\u0430\u0439\u043b \u0431\u0430\u043d\u043a\u043e\u0432\u0441\u043a\u043e\u0439 \u0432\u044b\u043f\u0438\u0441\u043a\u0438"
-                            }
-                          </span>
-                        </div>
-                      </Button>
+                          </Button>
+                        </PopoverTrigger>
 
-                      {/* Import Excel */}
-                      <Button
-                        variant="outline"
-                        className="h-[36px] w-full justify-start gap-3 rounded-xl text-[12px]"
-                        onClick={handleImportClick}
-                        disabled={isBusy}
-                      >
-                        <FileSpreadsheet className="h-4 w-4 text-green-600" />
-                        {"\u0418\u043c\u043f\u043e\u0440\u0442 Excel"}
-                      </Button>
+                        <PopoverContent className="w-56 space-y-2 rounded-2xl p-2.5">
+                          {/* Import 1C */}
+                          <Button
+                            variant="outline"
+                            className="h-[38px] w-full justify-start gap-3 rounded-xl border-dashed text-[12px]"
+                            onClick={handleTxtImportClick}
+                            disabled={isBusy}
+                          >
+                            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-100">
+                              <FileText className="h-4 w-4 text-blue-600" />
+                            </div>
 
-                      {/* Export Excel */}
-                      <Button
-                        variant="outline"
-                        className="h-[36px] w-full justify-start gap-3 rounded-xl text-[12px]"
-                        onClick={exportToExcel}
-                        disabled={!filteredData.length}
-                      >
-                        <FileSpreadsheet className="h-4 w-4" />
-                        {"\u042d\u043a\u0441\u043f\u043e\u0440\u0442 Excel"}
-                      </Button>
-                    </PopoverContent>
-                  </Popover>
+                            <div className="flex flex-col items-start text-left">
+                              <span className="text-[12px] font-semibold">
+                                {
+                                  "\u0418\u043c\u043f\u043e\u0440\u0442 \u0432\u044b\u043f\u0438\u0441\u043a\u0438 1\u0421"
+                                }
+                              </span>
+                              <span className="text-[11px] text-muted-foreground">
+                                {
+                                  "TXT \u0444\u0430\u0439\u043b \u0431\u0430\u043d\u043a\u043e\u0432\u0441\u043a\u043e\u0439 \u0432\u044b\u043f\u0438\u0441\u043a\u0438"
+                                }
+                              </span>
+                            </div>
+                          </Button>
+
+                          {/* Import Excel */}
+                          <Button
+                            variant="outline"
+                            className="h-[36px] w-full justify-start gap-3 rounded-xl text-[12px]"
+                            onClick={handleImportClick}
+                            disabled={isBusy}
+                          >
+                            <FileSpreadsheet className="h-4 w-4 text-green-600" />
+                            {"\u0418\u043c\u043f\u043e\u0440\u0442 Excel"}
+                          </Button>
+
+                          {/* Export Excel */}
+                          <Button
+                            variant="outline"
+                            className="h-[36px] w-full justify-start gap-3 rounded-xl text-[12px]"
+                            onClick={exportToExcel}
+                            disabled={!filteredData.length}
+                          >
+                            <FileSpreadsheet className="h-4 w-4" />
+                            {"\u042d\u043a\u0441\u043f\u043e\u0440\u0442 Excel"}
+                          </Button>
+                        </PopoverContent>
+                      </Popover>
+                    </>
+                  )}
                 </div>
 
                 {/* Right group */}
                 <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap min-[1450px]:justify-end">
                   {/* Delete */}
-                  {selectedCount > 0 && (
+                  {journalSource === "transactions" && selectedCount > 0 && (
                     <Button
                       variant="destructive"
                       className="h-[36px] w-full rounded-xl px-3 text-[12px] font-medium shadow-sm sm:w-auto"
@@ -994,23 +1231,34 @@ export default function TransactionLog() {
 
           <div className="bg-gradient-to-b from-slate-50 to-white p-1 md:p-1.5 min-[1450px]:p-2.5">
             <div className="rounded-[18px] border border-slate-200/80 bg-white/85 p-0.5 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.3)] min-[1450px]:rounded-[22px] min-[1450px]:p-1">
-              <TransactionLogTable
-                data={filteredData}
-                additionalData={additionalData}
-                isLoading={isLoading}
-                activeRecordId={editingTransactionId}
-                onOpenRecord={handleOpenEditModal}
-                isAddingNew={false}
-                onAddNew={handleAddNew}
-                onCancelAdd={() => undefined}
-                onSelectionChange={(id, selected) =>
-                  setData((prev) =>
-                    prev.map((item) =>
-                      item.id === id ? { ...item, isSelected: selected } : item,
-                    ),
-                  )
-                }
-              />
+              {journalSource === "onec" ? (
+                <OneCEntriesJournalTable
+                  entries={oneCEntries}
+                  total={oneCEntriesTotal}
+                  isLoading={isOneCEntriesLoading}
+                  onRefresh={loadOneCEntries}
+                />
+              ) : (
+                <TransactionLogTable
+                  data={filteredData}
+                  additionalData={additionalData}
+                  isLoading={isLoading}
+                  activeRecordId={editingTransactionId}
+                  onOpenRecord={handleOpenEditModal}
+                  isAddingNew={false}
+                  onAddNew={handleAddNew}
+                  onCancelAdd={() => undefined}
+                  onSelectionChange={(id, selected) =>
+                    setData((prev) =>
+                      prev.map((item) =>
+                        item.id === id
+                          ? { ...item, isSelected: selected }
+                          : item,
+                      ),
+                    )
+                  }
+                />
+              )}
             </div>
           </div>
         </Card>
@@ -1063,6 +1311,200 @@ export default function TransactionLog() {
         style={{ display: "none" }}
       />
     </>
+  );
+}
+
+function OneCEntriesJournalTable({
+  entries,
+  total,
+  isLoading,
+  onRefresh,
+}: {
+  entries: OneCEntryRow[];
+  total: number;
+  isLoading: boolean;
+  onRefresh: () => void | Promise<void>;
+}) {
+  if (isLoading) {
+    return (
+      <div className="flex min-h-[220px] items-center justify-center rounded-[18px] bg-white">
+        <div className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700">
+          <RefreshCw className="h-4 w-4 animate-spin" />
+          Загружаем проводки 1С
+        </div>
+      </div>
+    );
+  }
+
+  if (!entries.length) {
+    return (
+      <div className="flex min-h-[260px] flex-col items-center justify-center rounded-[18px] bg-white px-4 text-center">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+          <Database className="h-6 w-6" />
+        </div>
+        <div className="mt-4 text-base font-semibold text-slate-900">
+          Проводок 1С пока нет
+        </div>
+        <div className="mt-1 max-w-md text-sm text-slate-500">
+          Запусти синхронизацию 1С или измени фильтр периода.
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          className="mt-4 rounded-xl"
+          onClick={() => void onRefresh()}
+        >
+          <RefreshCw className="mr-2 h-4 w-4" />
+          Обновить
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="space-y-3 min-[1450px]:hidden">
+        {entries.map((entry) => {
+          const status = getOneCStatusLabel(entry);
+
+          return (
+            <section
+              key={entry.id}
+              className="rounded-[20px] border border-slate-200/80 bg-white p-3.5 shadow-[0_18px_45px_-34px_rgba(15,23,42,0.35)]"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-xs font-medium text-slate-500">
+                    {formatOneCDate(entry.entry_date)}
+                  </div>
+                  <div className="mt-1 text-sm font-semibold text-slate-900">
+                    {getOneCDocumentLabel(entry)}
+                  </div>
+                </div>
+                <div className="text-right text-base font-semibold text-slate-900">
+                  {formatCurrency(Number(entry.amount ?? 0))}
+                </div>
+              </div>
+
+              <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+                <OneCMobileField
+                  label="Дт"
+                  value={entry.debit_account_code}
+                  mono
+                />
+                <OneCMobileField
+                  label="Кт"
+                  value={entry.credit_account_code}
+                  mono
+                />
+                <OneCMobileField label="Статус" value={status} />
+                <OneCMobileField
+                  label="Валюта"
+                  value={entry.currency?.trim() || "RUB"}
+                />
+              </div>
+
+              <div className="mt-3 rounded-2xl bg-slate-50 p-3 text-sm text-slate-700">
+                {entry.error_message?.trim() ||
+                  entry.description?.trim() ||
+                  "—"}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+
+      <div className="hidden overflow-x-auto rounded-[18px] bg-white min-[1450px]:block">
+        <table className="w-full min-w-[1040px] border-separate text-left text-sm [border-spacing:0_8px]">
+          <thead>
+            <tr className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+              <th className="px-3 py-1">Дата</th>
+              <th className="px-3 py-1">Документ</th>
+              <th className="px-3 py-1">Дт</th>
+              <th className="px-3 py-1">Кт</th>
+              <th className="px-3 py-1 text-right">Сумма</th>
+              <th className="px-3 py-1">Описание</th>
+              <th className="px-3 py-1">Статус</th>
+            </tr>
+          </thead>
+          <tbody>
+            {entries.map((entry) => {
+              const status = getOneCStatusLabel(entry);
+              const hasError = Boolean(entry.error_message?.trim());
+
+              return (
+                <tr key={entry.id} className="group">
+                  <td className="rounded-l-[14px] border-y border-l border-slate-200 bg-white px-3 py-3 text-slate-700 shadow-[0_10px_26px_-24px_rgba(15,23,42,0.3)]">
+                    {formatOneCDate(entry.entry_date)}
+                  </td>
+                  <td className="border-y border-slate-200 bg-white px-3 py-3 font-medium text-slate-900">
+                    {getOneCDocumentLabel(entry)}
+                  </td>
+                  <td className="border-y border-slate-200 bg-white px-3 py-3 font-mono text-slate-900">
+                    {entry.debit_account_code || "—"}
+                  </td>
+                  <td className="border-y border-slate-200 bg-white px-3 py-3 font-mono text-slate-900">
+                    {entry.credit_account_code || "—"}
+                  </td>
+                  <td className="border-y border-slate-200 bg-white px-3 py-3 text-right font-semibold text-slate-900">
+                    {formatCurrency(Number(entry.amount ?? 0))}
+                  </td>
+                  <td className="max-w-[360px] border-y border-slate-200 bg-white px-3 py-3 text-slate-600">
+                    <div className="truncate">
+                      {entry.error_message?.trim() ||
+                        entry.description?.trim() ||
+                        "—"}
+                    </div>
+                  </td>
+                  <td className="rounded-r-[14px] border-y border-r border-slate-200 bg-white px-3 py-3">
+                    <span
+                      className={`inline-flex rounded-full border px-2 py-1 text-[11px] font-semibold ${
+                        hasError
+                          ? "border-rose-200 bg-rose-50 text-rose-700"
+                          : "border-emerald-200 bg-emerald-50 text-emerald-700"
+                      }`}
+                    >
+                      {status}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {total > entries.length ? (
+        <div className="rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500">
+          Показано {entries.length} из {total}. Уточни период, поиск или счет.
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function OneCMobileField({
+  label,
+  value,
+  mono = false,
+}: {
+  label: string;
+  value?: string | null;
+  mono?: boolean;
+}) {
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white px-3 py-2">
+      <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
+        {label}
+      </div>
+      <div
+        className={`mt-1 break-words text-sm font-semibold text-slate-900 ${
+          mono ? "font-mono" : ""
+        }`}
+      >
+        {value?.trim() || "—"}
+      </div>
+    </div>
   );
 }
 
