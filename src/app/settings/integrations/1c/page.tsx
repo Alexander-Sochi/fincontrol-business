@@ -295,20 +295,29 @@ function Field({
   onChange,
   type = "text",
   placeholder,
+  name,
+  autoComplete = "off",
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   type?: string;
   placeholder?: string;
+  name?: string;
+  autoComplete?: string;
 }) {
   return (
     <div className="space-y-2">
       <Label className="text-xs font-semibold text-slate-700">{label}</Label>
       <Input
+        name={name}
         value={value}
         type={type}
         placeholder={placeholder}
+        autoComplete={autoComplete}
+        data-1p-ignore="true"
+        data-form-type="other"
+        data-lpignore="true"
         onChange={(event) => onChange(event.target.value)}
         className="h-10 rounded-lg border-slate-200 bg-white"
       />
@@ -868,8 +877,21 @@ export default function OneCIntegrationPage() {
                 ) : null}
                 {form.authType === "basic" ? (
                   <>
-                    <Field label="Логин" value={form.username} onChange={(value) => updateForm("username", value)} />
-                    <Field label={status?.hasPassword ? "Новый пароль" : "Пароль"} value={form.password} onChange={(value) => updateForm("password", value)} type="password" />
+                    <Field
+                      label="Логин REST-пользователя 1С"
+                      value={form.username}
+                      onChange={(value) => updateForm("username", value)}
+                      name="onec-rest-user-id"
+                      autoComplete="off"
+                    />
+                    <Field
+                      label={status?.hasPassword ? "Новый пароль REST-пользователя 1С" : "Пароль REST-пользователя 1С"}
+                      value={form.password}
+                      onChange={(value) => updateForm("password", value)}
+                      type="password"
+                      name="onec-rest-secret-value"
+                      autoComplete="new-password"
+                    />
                   </>
                 ) : null}
               </div>
