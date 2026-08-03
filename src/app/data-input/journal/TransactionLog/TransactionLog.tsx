@@ -211,6 +211,7 @@ const getOneCStatusLabel = (entry: OneCEntryRow) => {
 };
 
 const ONE_C_ENTRIES_ERROR_TOAST_ID = "one-c-entries-load-error";
+const ONE_C_ENTRIES_PAGE_SIZE = 100;
 
 const mapTransactionRows = (
   rows: TransactionLogData[],
@@ -250,7 +251,10 @@ export default function TransactionLog() {
     useState<JournalSource>("transactions");
   const [oneCEntries, setOneCEntries] = useState<OneCEntryRow[]>([]);
   const [oneCEntriesTotal, setOneCEntriesTotal] = useState(0);
+  const [oneCEntriesPage, setOneCEntriesPage] = useState(1);
   const [isOneCEntriesLoading, setIsOneCEntriesLoading] = useState(false);
+  const [isOneCEntriesLoadingMore, setIsOneCEntriesLoadingMore] =
+    useState(false);
   const [oneCSearchQuery, setOneCSearchQuery] = useState("");
   const [oneCAccountQuery, setOneCAccountQuery] = useState("");
   const selectedIds = data.filter((d) => d.isSelected).map((d) => d.id);
@@ -262,24 +266,27 @@ export default function TransactionLog() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const txtFileInputRef = useRef<HTMLInputElement>(null);
+  const oneCEntriesAppendInFlightRef = useRef(false);
+  const oneCEntriesRequestSeqRef = useRef(0);
 
   const loadJournalData = useCallback(async () => {
     try {
       setLoading(true);
 
-      let resultData: TransactionLogData[] = [];
-      if (dateRange.dateFrom && dateRange.dateTo) {
-        const result = await fetchTransactionDataWithDate(
-          dateRange.dateFrom,
-          dateRange.dateTo,
-        );
-        resultData = result.transactions;
-      } else {
-        resultData = await fetchTransactionData();
-      }
+      const transactionDataPromise =
+        dateRange.dateFrom && dateRange.dateTo
+          ? fetchTransactionDataWithDate(
+              dateRange.dateFrom,
+              dateRange.dateTo,
+            ).then((result) => result.transactions)
+          : fetchTransactionData();
+      const [resultData, nextAdditionalData] = await Promise.all([
+        transactionDataPromise,
+        fetchAdditionalDataTransactions(),
+      ]);
 
       setData(mapTransactionRows(resultData));
-      setAdditionalData(await fetchAdditionalDataTransactions());
+      setAdditionalData(nextAdditionalData);
     } catch (error) {
       console.error("TransactionLog fetchData error:", error);
     } finally {
@@ -291,35 +298,78 @@ export default function TransactionLog() {
     void loadJournalData();
   }, [loadJournalData]);
 
-  const loadOneCEntries = useCallback(async () => {
+  const loadOneCEntries = useCallback(async (options?: {
+    page?: number;
+    append?: boolean;
+  }) => {
+    const page = options?.page ?? 1;
+    const append = Boolean(options?.append);
+
+    if (append && oneCEntriesAppendInFlightRef.current) {
+      return;
+    }
+
+    const requestSeq = oneCEntriesRequestSeqRef.current + 1;
+    oneCEntriesRequestSeqRef.current = requestSeq;
+
     try {
-      setIsOneCEntriesLoading(true);
+      if (append) {
+        oneCEntriesAppendInFlightRef.current = true;
+        setIsOneCEntriesLoadingMore(true);
+      } else {
+        setIsOneCEntriesLoading(true);
+      }
 
       const result = await getOneCEntries({
-        page: 1,
-        pageSize: 100,
+        page,
+        pageSize: ONE_C_ENTRIES_PAGE_SIZE,
         dateFrom: formatApiBoundaryDate(dateRange.dateFrom, "start"),
         dateTo: formatApiBoundaryDate(dateRange.dateTo, "end"),
         search: oneCSearchQuery.trim() || undefined,
         account: oneCAccountQuery.trim() || undefined,
       });
 
-      setOneCEntries(result.items);
+      if (requestSeq !== oneCEntriesRequestSeqRef.current) {
+        return;
+      }
+
+      setOneCEntries((current) => {
+        if (!append) {
+          return result.items;
+        }
+
+        const existingIds = new Set(current.map((entry) => entry.id));
+        const nextItems = result.items.filter(
+          (entry) => !existingIds.has(entry.id),
+        );
+
+        return [...current, ...nextItems];
+      });
       setOneCEntriesTotal(result.total);
+      setOneCEntriesPage(page);
     } catch (error) {
       const message =
         error instanceof Error && error.message.trim()
           ? error.message.trim()
           : "Не удалось загрузить проводки 1С.";
 
-      setOneCEntries([]);
-      setOneCEntriesTotal(0);
+      if (!append) {
+        setOneCEntries([]);
+        setOneCEntriesTotal(0);
+        setOneCEntriesPage(1);
+      }
+
       toast.error("Проводки 1С не загружены", {
         id: ONE_C_ENTRIES_ERROR_TOAST_ID,
         description: message,
       });
     } finally {
+      if (append) {
+        oneCEntriesAppendInFlightRef.current = false;
+      }
+
       setIsOneCEntriesLoading(false);
+      setIsOneCEntriesLoadingMore(false);
     }
   }, [dateRange.dateFrom, dateRange.dateTo, oneCAccountQuery, oneCSearchQuery]);
 
@@ -330,6 +380,31 @@ export default function TransactionLog() {
 
     void loadOneCEntries();
   }, [journalSource, loadOneCEntries]);
+
+  const hasMoreOneCEntries = oneCEntries.length < oneCEntriesTotal;
+
+  const loadMoreOneCEntries = useCallback(async () => {
+    if (
+      journalSource !== "onec" ||
+      isOneCEntriesLoading ||
+      isOneCEntriesLoadingMore ||
+      !hasMoreOneCEntries
+    ) {
+      return;
+    }
+
+    await loadOneCEntries({
+      page: oneCEntriesPage + 1,
+      append: true,
+    });
+  }, [
+    hasMoreOneCEntries,
+    isOneCEntriesLoading,
+    isOneCEntriesLoadingMore,
+    journalSource,
+    loadOneCEntries,
+    oneCEntriesPage,
+  ]);
 
   const resolveDirectionId = useCallback(
     (directionId: string | null | undefined) =>
@@ -1241,7 +1316,10 @@ export default function TransactionLog() {
                   entries={oneCEntries}
                   total={oneCEntriesTotal}
                   isLoading={isOneCEntriesLoading}
+                  isLoadingMore={isOneCEntriesLoadingMore}
+                  hasMore={hasMoreOneCEntries}
                   onRefresh={loadOneCEntries}
+                  onLoadMore={loadMoreOneCEntries}
                 />
               ) : (
                 <TransactionLogTable
@@ -1323,13 +1401,48 @@ function OneCEntriesJournalTable({
   entries,
   total,
   isLoading,
+  isLoadingMore,
+  hasMore,
   onRefresh,
+  onLoadMore,
 }: {
   entries: OneCEntryRow[];
   total: number;
   isLoading: boolean;
+  isLoadingMore: boolean;
+  hasMore: boolean;
   onRefresh: () => void | Promise<void>;
+  onLoadMore: () => void | Promise<void>;
 }) {
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!hasMore || isLoading || isLoadingMore) {
+      return;
+    }
+
+    const element = loadMoreRef.current;
+    if (!element) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          void onLoadMore();
+        }
+      },
+      {
+        rootMargin: "360px 0px",
+        threshold: 0.01,
+      },
+    );
+
+    observer.observe(element);
+
+    return () => observer.disconnect();
+  }, [hasMore, isLoading, isLoadingMore, onLoadMore]);
+
   if (isLoading) {
     return (
       <div className="flex min-h-[220px] items-center justify-center rounded-[18px] bg-white">
@@ -1479,9 +1592,32 @@ function OneCEntriesJournalTable({
         </table>
       </div>
 
-      {total > entries.length ? (
-        <div className="rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500">
-          Показано {entries.length} из {total}. Уточни период, поиск или счет.
+      <div ref={loadMoreRef} className="min-h-1" />
+
+      {total > 0 ? (
+        <div className="flex flex-col gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+          <span>
+            Показано {entries.length} из {total}
+            {hasMore ? ". Прокрути ниже, чтобы загрузить еще." : "."}
+          </span>
+
+          {hasMore ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 rounded-xl text-xs"
+              disabled={isLoadingMore}
+              onClick={() => void onLoadMore()}
+            >
+              {isLoadingMore ? (
+                <RefreshCw className="mr-2 h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Database className="mr-2 h-3.5 w-3.5" />
+              )}
+              {isLoadingMore ? "Загружаем" : "Загрузить еще"}
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </div>

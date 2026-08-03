@@ -1,7 +1,13 @@
 "use client";
 import EmptyState from "@/components/EmptyState/EmptyState";
 import { Checkbox } from "@/components/ui/checkbox";
-import React, { useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Column } from "@tanstack/react-table";
 import {
   flexRender,
@@ -22,7 +28,7 @@ import {
 } from "@/components/ui/table";
 import Loader from "@/components/LoaderForTables/Loader";
 import { Button } from "@/components/ui/button";
-import { Check, X, ArrowUpDown, CircleAlert } from "lucide-react";
+import { Check, X, ArrowUpDown, CircleAlert, ChevronDown } from "lucide-react";
 import { getDirectionDisplayName } from "@/lib/transaction";
 import {
   getDdsDirectoryDisplayName,
@@ -53,6 +59,8 @@ interface TransactionLogProps {
   onSelectionChange: (id: string, selected: boolean) => void;
 }
 
+const TRANSACTION_LOG_CHUNK_SIZE = 100;
+
 export default function TransactionLogTable({
   data,
   additionalData,
@@ -66,6 +74,11 @@ export default function TransactionLogTable({
 }: TransactionLogProps) {
   // --- STATE ---
   const [sorting, setSorting] = useState<SortingState>([]); // Стейт сортировки
+
+  const [visibleRowsLimit, setVisibleRowsLimit] = useState(
+    TRANSACTION_LOG_CHUNK_SIZE,
+  );
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   const [addedData, setAddedData] = useState<
     Partial<TransactionLogDataModifyState>
@@ -685,7 +698,77 @@ export default function TransactionLogTable({
       },
     },
   });
+
+  useEffect(() => {
+    setVisibleRowsLimit(TRANSACTION_LOG_CHUNK_SIZE);
+  }, [data, sorting]);
+
   const rows = table.getRowModel().rows;
+  const visibleRows = useMemo(
+    () => rows.slice(0, visibleRowsLimit),
+    [rows, visibleRowsLimit],
+  );
+  const hasMoreRows = visibleRows.length < rows.length;
+
+  const loadMoreRows = useCallback(() => {
+    setVisibleRowsLimit((current) =>
+      Math.min(current + TRANSACTION_LOG_CHUNK_SIZE, rows.length),
+    );
+  }, [rows.length]);
+
+  useEffect(() => {
+    if (isLoading || !hasMoreRows) {
+      return;
+    }
+
+    const element = loadMoreRef.current;
+    if (!element) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          loadMoreRows();
+        }
+      },
+      {
+        rootMargin: "360px 0px",
+        threshold: 0.01,
+      },
+    );
+
+    observer.observe(element);
+
+    return () => observer.disconnect();
+  }, [hasMoreRows, isLoading, loadMoreRows, visibleRows.length]);
+
+  const lazyLoadStatus = !isLoading && rows.length ? (
+    <div
+      ref={loadMoreRef}
+      className="mt-2 flex flex-col items-center justify-center gap-2 rounded-[18px] border border-slate-200/80 bg-slate-50/80 px-4 py-3 text-center text-xs font-medium text-slate-500 sm:flex-row sm:justify-between sm:text-left"
+    >
+      <span>
+        Показано {visibleRows.length} из {rows.length} операций.
+      </span>
+      {hasMoreRows ? (
+        <Button
+          type="button"
+          variant="outline"
+          className="h-8 rounded-xl px-3 text-xs"
+          onClick={loadMoreRows}
+        >
+          <ChevronDown className="mr-2 h-4 w-4" />
+          Загрузить еще
+        </Button>
+      ) : (
+        <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700">
+          Все операции показаны
+        </span>
+      )}
+    </div>
+  ) : null;
+
   if (!isAddingNew && !data.length && !isLoading) {
     return (
       <EmptyState
@@ -698,7 +781,7 @@ export default function TransactionLogTable({
     <>
       <div className="min-[1450px]:hidden">
         <TransactionLogMobileCards
-          rows={rows}
+          rows={visibleRows}
           isLoading={isLoading}
           isAddingNew={isAddingNew}
           addedData={addedData}
@@ -1031,7 +1114,7 @@ export default function TransactionLogTable({
                 </TableRow>
               )}
               {data.length
-                ? rows.map((row) => {
+                ? visibleRows.map((row) => {
                     const isSelectedRow = row.original.isSelected;
                     const isEditingRow = activeRecordId === row.original.id;
                     const isUnallocatedRow = isUnallocatedDdsDirectory(
@@ -1081,6 +1164,7 @@ export default function TransactionLogTable({
           </Table>
         </div>
       </div>
+      {lazyLoadStatus}
     </>
   );
 }

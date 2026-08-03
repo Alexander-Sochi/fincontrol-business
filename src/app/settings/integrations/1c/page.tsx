@@ -96,6 +96,45 @@ type FormState = {
 };
 
 type ViewTab = "entries" | "balances" | "errors";
+type OneCDataTypeKey = Extract<
+  keyof OneCAccountSelection,
+  | "loadEntries"
+  | "loadDocuments"
+  | "loadBalances"
+  | "loadTurnovers"
+  | "loadSubconto"
+  | "loadCounterparties"
+  | "loadContracts"
+  | "loadCurrencyData"
+  | "loadQuantityData"
+>;
+
+const ONE_C_DATA_TYPE_OPTIONS: Array<{
+  key: OneCDataTypeKey;
+  label: string;
+}> = [
+  { key: "loadEntries", label: "Проводки" },
+  { key: "loadDocuments", label: "Документы" },
+  { key: "loadBalances", label: "Остатки" },
+  { key: "loadTurnovers", label: "Обороты" },
+  { key: "loadSubconto", label: "Субконто" },
+  { key: "loadCounterparties", label: "Контрагенты" },
+  { key: "loadContracts", label: "Договоры" },
+  { key: "loadCurrencyData", label: "Валютные данные" },
+  { key: "loadQuantityData", label: "Количественные данные" },
+];
+
+const DEFAULT_ONE_C_DATA_TYPES: Record<OneCDataTypeKey, boolean> = {
+  loadEntries: true,
+  loadDocuments: true,
+  loadBalances: true,
+  loadTurnovers: true,
+  loadSubconto: true,
+  loadCounterparties: true,
+  loadContracts: true,
+  loadCurrencyData: true,
+  loadQuantityData: true,
+};
 
 const DEFAULT_FORM: FormState = {
   baseUrl: "",
@@ -254,6 +293,53 @@ function getStoredSelection(accounts: OneCAccount[]) {
   return nextSelection;
 }
 
+function getDefaultSelection(
+  accounts: OneCAccount[],
+  periodStart: string,
+  dataTypes: Record<OneCDataTypeKey, boolean>,
+) {
+  return Object.fromEntries(
+    accounts
+      .filter((account) => account.canBeSelected)
+      .map((account) => [
+        account.externalId,
+        defaultSelection(account, periodStart, dataTypes),
+      ]),
+  ) as Record<string, OneCAccountSelection>;
+}
+
+function getStoredOrDefaultSelection(
+  accounts: OneCAccount[],
+  periodStart: string,
+  dataTypes: Record<OneCDataTypeKey, boolean>,
+) {
+  const storedSelection = getStoredSelection(accounts);
+  return Object.keys(storedSelection).length > 0
+    ? storedSelection
+    : getDefaultSelection(accounts, periodStart, dataTypes);
+}
+
+function getDataTypeSettings(accounts: OneCAccount[]) {
+  const selected = accounts
+    .map((account) => account.selection)
+    .filter((item): item is OneCAccountSelection => Boolean(item?.isEnabled));
+
+  if (!selected.length) {
+    return DEFAULT_ONE_C_DATA_TYPES;
+  }
+
+  const dataTypes = Object.fromEntries(
+    ONE_C_DATA_TYPE_OPTIONS.map(({ key }) => [
+      key,
+      selected.some((item) => Boolean(item[key])),
+    ]),
+  ) as Record<OneCDataTypeKey, boolean>;
+
+  return Object.values(dataTypes).some(Boolean)
+    ? dataTypes
+    : DEFAULT_ONE_C_DATA_TYPES;
+}
+
 function getInitialExpandedAccounts(accounts: OneCAccount[]) {
   return Object.fromEntries(
     accounts
@@ -262,7 +348,11 @@ function getInitialExpandedAccounts(accounts: OneCAccount[]) {
   );
 }
 
-function defaultSelection(account: OneCAccount, periodStart: string): OneCAccountSelection {
+function defaultSelection(
+  account: OneCAccount,
+  periodStart: string,
+  dataTypes: Record<OneCDataTypeKey, boolean> = DEFAULT_ONE_C_DATA_TYPES,
+): OneCAccountSelection {
   return {
     accountExternalId: account.externalId,
     accountCode: account.code,
@@ -270,17 +360,17 @@ function defaultSelection(account: OneCAccount, periodStart: string): OneCAccoun
     includeChildren: true,
     autoIncludeNewChildren: true,
     notifyAboutNewChildren: true,
-    loadEntries: true,
-    loadDocuments: true,
-    loadBalances: true,
-    loadTurnovers: true,
-    loadSubconto: true,
-    loadCounterparties: true,
-    loadContracts: true,
+    loadEntries: dataTypes.loadEntries,
+    loadDocuments: dataTypes.loadDocuments,
+    loadBalances: dataTypes.loadBalances,
+    loadTurnovers: dataTypes.loadTurnovers,
+    loadSubconto: dataTypes.loadSubconto,
+    loadCounterparties: dataTypes.loadCounterparties,
+    loadContracts: dataTypes.loadContracts,
     loadNomenclature: false,
     loadDepartments: false,
-    loadCurrencyData: account.hasCurrencyAccounting,
-    loadQuantityData: account.hasQuantityAccounting,
+    loadCurrencyData: dataTypes.loadCurrencyData && account.hasCurrencyAccounting,
+    loadQuantityData: dataTypes.loadQuantityData && account.hasQuantityAccounting,
     loadFrom: periodStart,
     useInJournal: true,
     useInCashFlow: ["50", "51", "52", "55"].some((code) =>
@@ -366,6 +456,7 @@ export default function OneCIntegrationPage() {
   const [organizations, setOrganizations] = useState<OneCOrganization[]>([]);
   const [accounts, setAccounts] = useState<OneCAccount[]>([]);
   const [selection, setSelection] = useState<Record<string, OneCAccountSelection>>({});
+  const [dataTypeSettings, setDataTypeSettings] = useState(DEFAULT_ONE_C_DATA_TYPES);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [accountSearch, setAccountSearch] = useState("");
   const [selectedOnly, setSelectedOnly] = useState(false);
@@ -493,14 +584,22 @@ export default function OneCIntegrationPage() {
 
     void getStoredOneCChartOfAccounts(form.organizationExternalId, controller.signal)
       .then((items) => {
+        const nextDataTypeSettings = getDataTypeSettings(items);
         setAccounts(items);
-        setSelection(getStoredSelection(items));
+        setDataTypeSettings(nextDataTypeSettings);
+        setSelection(
+          getStoredOrDefaultSelection(
+            items,
+            form.syncPeriodStart,
+            nextDataTypeSettings,
+          ),
+        );
         setExpanded(getInitialExpandedAccounts(items));
       })
       .catch(() => undefined);
 
     return () => controller.abort();
-  }, [connected, form.organizationExternalId]);
+  }, [connected, form.organizationExternalId, form.syncPeriodStart]);
 
   useEffect(() => {
     if (!syncSession || !isRunning(syncSession)) {
@@ -624,8 +723,16 @@ export default function OneCIntegrationPage() {
     setLoading(true);
     try {
       const items = await refreshOneCChartOfAccounts(form.organizationExternalId);
+      const nextDataTypeSettings = getDataTypeSettings(items);
       setAccounts(items);
-      setSelection(getStoredSelection(items));
+      setDataTypeSettings(nextDataTypeSettings);
+      setSelection(
+        getStoredOrDefaultSelection(
+          items,
+          form.syncPeriodStart,
+          nextDataTypeSettings,
+        ),
+      );
       setExpanded(getInitialExpandedAccounts(items));
       toast.success(`Счетов загружено: ${items.length}.`);
     } catch (error) {
@@ -662,7 +769,7 @@ export default function OneCIntegrationPage() {
           delete next[item.externalId];
         } else {
           next[item.externalId] =
-            previous[item.externalId] ?? defaultSelection(item, form.syncPeriodStart);
+            previous[item.externalId] ?? defaultSelection(item, form.syncPeriodStart, dataTypeSettings);
         }
       }
 
@@ -687,7 +794,7 @@ export default function OneCIntegrationPage() {
         );
 
       if (matched && account.canBeSelected) {
-        next[account.externalId] = defaultSelection(account, form.syncPeriodStart);
+        next[account.externalId] = defaultSelection(account, form.syncPeriodStart, dataTypeSettings);
       }
     }
 
@@ -701,6 +808,14 @@ export default function OneCIntegrationPage() {
       return;
     }
 
+    const selectedAccounts = Object.values(selection).filter((item) => item.isEnabled);
+    const defaultAccounts = Object.values(
+      getDefaultSelection(accounts, form.syncPeriodStart, dataTypeSettings),
+    );
+    const accountsForSettings = selectedAccounts.length
+      ? selectedAccounts
+      : defaultAccounts;
+
     setLoading(true);
     try {
       const response = await saveOneCAccountSettings({
@@ -709,8 +824,15 @@ export default function OneCIntegrationPage() {
         periodEnd: form.syncPeriodEnd,
         autoSyncEnabled: form.autoSyncEnabled,
         syncIntervalMinutes: numberOrUndefined(form.syncIntervalMinutes),
-        accounts: Object.values(selection),
+        accounts: accountsForSettings,
       });
+      if (!selectedAccounts.length && accountsForSettings.length) {
+        setSelection(
+          Object.fromEntries(
+            accountsForSettings.map((item) => [item.accountExternalId, item]),
+          ),
+        );
+      }
       toast.success(`Настройки сохранены. Счетов выбрано: ${response.selectedAccounts}.`);
       await loadStatus();
     } catch (error) {
@@ -727,9 +849,16 @@ export default function OneCIntegrationPage() {
     }
 
     const selectedAccounts = Object.values(selection).filter((item) => item.isEnabled);
+    const accountsForSync = selectedAccounts.length
+      ? selectedAccounts
+      : accounts
+          .filter((account) => account.canBeSelected)
+          .map((account) =>
+            defaultSelection(account, form.syncPeriodStart, dataTypeSettings),
+          );
 
-    if (!selectedAccounts.length) {
-      toast.error("Выберите хотя бы один счет 1С для синхронизации.");
+    if (!accountsForSync.length) {
+      toast.error("Загрузите план счетов 1С перед синхронизацией.");
       return;
     }
 
@@ -741,14 +870,21 @@ export default function OneCIntegrationPage() {
         periodEnd: form.syncPeriodEnd,
         autoSyncEnabled: form.autoSyncEnabled,
         syncIntervalMinutes: numberOrUndefined(form.syncIntervalMinutes),
-        accounts: selectedAccounts,
+        accounts: accountsForSync,
       });
       const session = await startOneCSync({
         organizationExternalId: form.organizationExternalId,
         dateFrom: form.syncPeriodStart,
         dateTo: form.syncPeriodEnd,
-        accountCodes: selectedAccounts.map((item) => item.accountCode),
+        accountCodes: accountsForSync.map((item) => item.accountCode),
       });
+      if (!selectedAccounts.length) {
+        setSelection(
+          Object.fromEntries(
+            accountsForSync.map((item) => [item.accountExternalId, item]),
+          ),
+        );
+      }
       setSyncSession(session);
       toast.success("Синхронизация 1С запущена.");
     } catch (error) {
@@ -766,6 +902,7 @@ export default function OneCIntegrationPage() {
       setOrganizations([]);
       setAccounts([]);
       setSelection({});
+      setDataTypeSettings(DEFAULT_ONE_C_DATA_TYPES);
       setSyncSession(null);
       setForm(DEFAULT_FORM);
       toast.success("Интеграция 1С отключена.");
@@ -1251,23 +1388,17 @@ export default function OneCIntegrationPage() {
 
             <Panel title="Настройки данных" icon={<SlidersHorizontal className="h-5 w-5" />}>
               <div className="grid gap-2 text-sm">
-                {[
-                  ["loadEntries", "Проводки"],
-                  ["loadDocuments", "Документы"],
-                  ["loadBalances", "Остатки"],
-                  ["loadTurnovers", "Обороты"],
-                  ["loadSubconto", "Субконто"],
-                  ["loadCounterparties", "Контрагенты"],
-                  ["loadContracts", "Договоры"],
-                  ["loadCurrencyData", "Валютные данные"],
-                  ["loadQuantityData", "Количественные данные"],
-                ].map(([key, label]) => (
+                {ONE_C_DATA_TYPE_OPTIONS.map(({ key, label }) => (
                   <label key={key} className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2">
                     <span>{label}</span>
                     <Checkbox
-                      checked={Object.values(selection).some((item) => Boolean(item[key as keyof OneCAccountSelection]))}
+                      checked={dataTypeSettings[key]}
                       onCheckedChange={(value) => {
                         const checked = Boolean(value);
+                        setDataTypeSettings((previous) => ({
+                          ...previous,
+                          [key]: checked,
+                        }));
                         setSelection((previous) =>
                           Object.fromEntries(
                             Object.entries(previous).map(([id, item]) => [

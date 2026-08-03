@@ -558,37 +558,41 @@ export const fetchAdditionalDataTransactions = async (): Promise<
   Partial<AdditionalDataTransaction>
 > => {
   try {
-    const resAccounts = await fetch("/api/accountsInformation", {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-
-    const resDDSDirectorys = await fetch("/api/DDSDirectory", {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-
-    const resDirections = await fetch("/api/directions", {
-      method: "GET",
-    });
-
-    const resTaxRate = await fetch("/api/taxRate", {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-
-    const resContractors = await fetch("/api/contractors", {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
+    const [
+      resAccounts,
+      resDDSDirectorys,
+      resDirections,
+      resTaxRate,
+      resContractors,
+    ] = await Promise.all([
+      fetch("/api/accountsInformation", {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }),
+      fetch("/api/DDSDirectory", {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }),
+      fetch("/api/directions", {
+        method: "GET",
+      }),
+      fetch("/api/taxRate", {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }),
+      fetch("/api/contractors", {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }),
+    ]);
 
     if (
       !resAccounts.ok ||

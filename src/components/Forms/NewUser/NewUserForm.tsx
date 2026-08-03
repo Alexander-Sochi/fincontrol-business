@@ -130,7 +130,7 @@ export default function NewUserForm({
               <TextInput
                 field={field}
                 labelText="Почта"
-                placeholder="ivan@yandex.ru"
+                placeholder="ivan@company.ru"
                 inputType="email"
                 required
               />

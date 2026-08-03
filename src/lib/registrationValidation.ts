@@ -5,26 +5,10 @@ const NAME_PATTERN = /^[\p{L}\s'-]+$/u;
 const PASSWORD_SPECIAL_CHAR_PATTERN =
   /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/;
 
-// This allowlist is intentionally hard-coded: registration must not depend on
-// a client-controlled value or an environment variable that can be omitted.
-const ALLOWED_RUSSIAN_EMAIL_DOMAINS = Object.freeze([
-  "yandex.ru",
-  "ya.ru",
-  "mail.ru",
-  "inbox.ru",
-  "list.ru",
-  "bk.ru",
-  "internet.ru",
-  "xmail.ru",
-  "rambler.ru",
-] as const);
-
-const ALLOWED_RUSSIAN_EMAIL_DOMAIN_SET: ReadonlySet<string> = new Set(
-  ALLOWED_RUSSIAN_EMAIL_DOMAINS,
-);
+const RUSSIAN_EMAIL_DOMAIN_SUFFIX = ".ru";
 
 export const RUSSIAN_EMAIL_REQUIREMENT_MESSAGE =
-  "Для регистрации используйте адрес российской почты: Яндекс, Mail или Рамблер (например, name@yandex.ru)";
+  "Для регистрации используйте адрес с российским доменом .ru (например, name@company.ru)";
 
 export const isAllowedRussianRegistrationEmail = (value: string) => {
   const email = value.trim();
@@ -36,7 +20,7 @@ export const isAllowedRussianRegistrationEmail = (value: string) => {
 
   const domain = email.slice(atIndex + 1).toLowerCase();
 
-  return ALLOWED_RUSSIAN_EMAIL_DOMAIN_SET.has(domain);
+  return domain.endsWith(RUSSIAN_EMAIL_DOMAIN_SUFFIX);
 };
 
 const addIssue = (ctx: z.RefinementCtx, message: string) => {
@@ -101,11 +85,15 @@ const getPhoneFormValidationMessage = (value: string) => {
   const digits = value.replace(/\D/g, "");
 
   if (!digits) {
-    return "Укажите телефон";
+    return "Укажите телефон: 10 цифр без +7 и без 8 в начале";
   }
 
-  if (digits.length !== 10) {
-    return "Введите телефон полностью в формате (900) 123-45-67";
+  if (digits.length < 10) {
+    return `Введите телефон полностью: сейчас ${digits.length} из 10 цифр, +7 вводить не нужно`;
+  }
+
+  if (digits.length > 10) {
+    return "В номере лишние цифры. Не вводите +7 или 8: оставьте только 10 цифр после кода страны";
   }
 
   return null;
@@ -133,7 +121,7 @@ export const getEmailValidationMessage = (value: string) => {
   }
 
   if (email.startsWith("@")) {
-    return "Укажите часть email до символа @, например ivan@yandex.ru";
+    return "Укажите часть email до символа @, например ivan@company.ru";
   }
 
   const firstAtIndex = email.indexOf("@");
@@ -150,19 +138,19 @@ export const getEmailValidationMessage = (value: string) => {
   const domainPart = email.slice(firstAtIndex + 1);
 
   if (!localPart) {
-    return "Укажите часть email до символа @, например ivan@yandex.ru";
+    return "Укажите часть email до символа @, например ivan@company.ru";
   }
 
   if (!domainPart) {
-    return "Укажите домен после символа @, например yandex.ru";
+    return "Укажите домен после символа @, например company.ru";
   }
 
   if (domainPart.startsWith(".") || domainPart.endsWith(".")) {
-    return "Проверьте домен после @, например yandex.ru";
+    return "Проверьте домен после @, например company.ru";
   }
 
   if (!domainPart.includes(".")) {
-    return "Укажите домен полностью, например yandex.ru";
+    return "Укажите домен полностью, например company.ru";
   }
 
   if (!EMAIL_PATTERN.test(email)) {
