@@ -28,7 +28,14 @@ import {
 } from "@/components/ui/table";
 import Loader from "@/components/LoaderForTables/Loader";
 import { Button } from "@/components/ui/button";
-import { Check, X, ArrowUpDown, CircleAlert, ChevronDown } from "lucide-react";
+import {
+  Check,
+  X,
+  ArrowUpDown,
+  CircleAlert,
+  ChevronDown,
+  Pin,
+} from "lucide-react";
 import { getDirectionDisplayName } from "@/lib/transaction";
 import {
   getDdsDirectoryDisplayName,
@@ -46,6 +53,7 @@ import {
   TransactionLogFormField,
   FieldNames,
 } from "@/components/Forms/TransactionLog/TransactionLogForms";
+import { useStore } from "@/store/store";
 
 interface TransactionLogProps {
   data: TransactionLogDataModifyState[];
@@ -60,6 +68,73 @@ interface TransactionLogProps {
 }
 
 const TRANSACTION_LOG_CHUNK_SIZE = 100;
+const PINNED_COLUMNS_STORAGE_KEY_PREFIX = "transaction-log-pinned-columns-v1";
+const PIN_COLUMN_LABEL =
+  "\u0417\u0430\u043a\u0440\u0435\u043f\u0438\u0442\u044c \u0441\u0442\u043e\u043b\u0431\u0435\u0446";
+const UNPIN_COLUMN_LABEL =
+  "\u041e\u0442\u043a\u0440\u0435\u043f\u0438\u0442\u044c \u0441\u0442\u043e\u043b\u0431\u0435\u0446";
+
+const TRANSACTION_LOG_DATA_COLUMN_IDS = [
+  "paymentDate",
+  "accountId",
+  "ddsDirectoryId",
+  "directionsId",
+  "periodOpu",
+  "paymentAmount",
+  "taxRateId",
+  "contractorsId",
+  "whatPayingFor",
+  "comment",
+] as const;
+
+const TRANSACTION_LOG_PINNABLE_COLUMN_IDS = new Set<string>(
+  TRANSACTION_LOG_DATA_COLUMN_IDS,
+);
+
+const TRANSACTION_LOG_DESKTOP_COLUMN_WIDTHS: Record<
+  string,
+  { default: number; wide: number }
+> = {
+  isSelected: { default: 44, wide: 56 },
+  paymentDate: { default: 96, wide: 122 },
+  accountId: { default: 130, wide: 160 },
+  ddsDirectoryId: { default: 165, wide: 210 },
+  directionsId: { default: 125, wide: 150 },
+  periodOpu: { default: 96, wide: 122 },
+  paymentAmount: { default: 104, wide: 116 },
+  taxRateId: { default: 108, wide: 132 },
+  contractorsId: { default: 150, wide: 190 },
+  whatPayingFor: { default: 170, wide: 210 },
+  comment: { default: 170, wide: 210 },
+};
+
+const getStoredPinnedColumns = (storageKey: string) => {
+  if (typeof window === "undefined") {
+    return [];
+  }
+
+  try {
+    const rawValue = window.localStorage.getItem(storageKey);
+
+    if (!rawValue) {
+      return [];
+    }
+
+    const parsedValue = JSON.parse(rawValue);
+
+    if (!Array.isArray(parsedValue)) {
+      return [];
+    }
+
+    return parsedValue.filter(
+      (columnId): columnId is string =>
+        typeof columnId === "string" &&
+        TRANSACTION_LOG_PINNABLE_COLUMN_IDS.has(columnId),
+    );
+  } catch {
+    return [];
+  }
+};
 
 export default function TransactionLogTable({
   data,
@@ -79,6 +154,23 @@ export default function TransactionLogTable({
     TRANSACTION_LOG_CHUNK_SIZE,
   );
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
+  const headerCellRefs = useRef<Record<string, HTMLTableCellElement | null>>(
+    {},
+  );
+  const profileData = useStore((state) => state.profileData);
+  const pinnedColumnsStorageKey = useMemo(() => {
+    const userScope =
+      profileData?.Email || profileData?.CompanyId || "anonymous";
+
+    return `${PINNED_COLUMNS_STORAGE_KEY_PREFIX}:${userScope}`;
+  }, [profileData?.CompanyId, profileData?.Email]);
+  const [hydratedPinnedColumnsStorageKey, setHydratedPinnedColumnsStorageKey] =
+    useState<string | null>(null);
+  const [pinnedColumnIds, setPinnedColumnIds] = useState<string[]>([]);
+  const [measuredColumnWidths, setMeasuredColumnWidths] = useState<
+    Record<string, number>
+  >({});
+  const [isWideDesktop, setIsWideDesktop] = useState(false);
 
   const [addedData, setAddedData] = useState<
     Partial<TransactionLogDataModifyState>
@@ -150,6 +242,46 @@ export default function TransactionLogTable({
       ),
     );
   };
+
+  useEffect(() => {
+    setPinnedColumnIds(getStoredPinnedColumns(pinnedColumnsStorageKey));
+    setHydratedPinnedColumnsStorageKey(pinnedColumnsStorageKey);
+  }, [pinnedColumnsStorageKey]);
+
+  useEffect(() => {
+    if (hydratedPinnedColumnsStorageKey !== pinnedColumnsStorageKey) {
+      return;
+    }
+
+    try {
+      window.localStorage.setItem(
+        pinnedColumnsStorageKey,
+        JSON.stringify(pinnedColumnIds),
+      );
+    } catch {
+      // localStorage can be unavailable in private browsing or restricted embeds.
+    }
+  }, [
+    hydratedPinnedColumnsStorageKey,
+    pinnedColumnIds,
+    pinnedColumnsStorageKey,
+  ]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    const mediaQuery = window.matchMedia("(min-width: 1680px)");
+    const syncDesktopWidth = () => setIsWideDesktop(mediaQuery.matches);
+
+    syncDesktopWidth();
+    mediaQuery.addEventListener("change", syncDesktopWidth);
+
+    return () => {
+      mediaQuery.removeEventListener("change", syncDesktopWidth);
+    };
+  }, []);
 
   // --- HELPER FUNCTIONS ---
 
@@ -332,7 +464,6 @@ export default function TransactionLogTable({
     setIgnorePeriodOpu(false);
     onCancelAdd();
   };
-
 
   const renderEditableCell = (
     row: Row<TransactionLogDataModifyState>,
@@ -651,7 +782,9 @@ export default function TransactionLogTable({
         return renderEditableCell(
           row,
           "taxRateId",
-          taxInfo === noDataMessage || taxInfo === null ? "\u2014" : `${taxInfo}%`,
+          taxInfo === noDataMessage || taxInfo === null
+            ? "\u2014"
+            : `${taxInfo}%`,
         );
       },
     },
@@ -685,6 +818,23 @@ export default function TransactionLogTable({
     },
   ];
 
+  const orderedColumnIds = useMemo(() => {
+    const pinnedIds = new Set(pinnedColumnIds);
+    const pinnedDataColumnIds = TRANSACTION_LOG_DATA_COLUMN_IDS.filter(
+      (columnId) => pinnedIds.has(columnId),
+    );
+    const unpinnedDataColumnIds = TRANSACTION_LOG_DATA_COLUMN_IDS.filter(
+      (columnId) => !pinnedIds.has(columnId),
+    );
+
+    return [
+      "id",
+      "isSelected",
+      ...pinnedDataColumnIds,
+      ...unpinnedDataColumnIds,
+    ];
+  }, [pinnedColumnIds]);
+
   const table = useReactTable({
     data,
     columns,
@@ -693,11 +843,190 @@ export default function TransactionLogTable({
     onSortingChange: setSorting, // Передаем обработчик
     state: {
       sorting, // Передаем стейт
+      columnOrder: orderedColumnIds,
       columnVisibility: {
         id: false,
       },
     },
   });
+
+  const tableVisibleColumnIds = table
+    .getVisibleLeafColumns()
+    .map((column) => column.id);
+  const tableVisibleColumnIdsKey = tableVisibleColumnIds.join("|");
+  const pinnedColumnIdSet = new Set(pinnedColumnIds);
+  const stickyColumnIdSet = new Set(
+    pinnedColumnIds.length
+      ? ["isSelected", ...pinnedColumnIds]
+      : pinnedColumnIds,
+  );
+  const pinnedVisibleColumnIds = tableVisibleColumnIds.filter((columnId) =>
+    stickyColumnIdSet.has(columnId),
+  );
+  const lastPinnedColumnId =
+    pinnedColumnIds[pinnedColumnIds.length - 1] ?? null;
+  const getDesktopColumnWidth = (columnId: string) => {
+    const measuredWidth = measuredColumnWidths[columnId];
+
+    if (measuredWidth) {
+      return measuredWidth;
+    }
+
+    const fallback = TRANSACTION_LOG_DESKTOP_COLUMN_WIDTHS[columnId];
+    return fallback ? (isWideDesktop ? fallback.wide : fallback.default) : 0;
+  };
+  let pinnedColumnLeft = 0;
+  const pinnedColumnLeftOffsets = pinnedVisibleColumnIds.reduce<
+    Record<string, number>
+  >((offsets, columnId) => {
+    offsets[columnId] = pinnedColumnLeft;
+    pinnedColumnLeft += getDesktopColumnWidth(columnId);
+    return offsets;
+  }, {});
+
+  useEffect(() => {
+    const visibleColumnIds = tableVisibleColumnIdsKey
+      ? tableVisibleColumnIdsKey.split("|")
+      : [];
+
+    const updateMeasuredColumnWidths = () => {
+      const nextWidths: Record<string, number> = {};
+
+      visibleColumnIds.forEach((columnId) => {
+        const element = headerCellRefs.current[columnId];
+
+        if (!element) {
+          return;
+        }
+
+        const width = Math.round(element.getBoundingClientRect().width);
+
+        if (width > 0) {
+          nextWidths[columnId] = width;
+        }
+      });
+
+      setMeasuredColumnWidths((current) => {
+        const hasChanges = Object.entries(nextWidths).some(
+          ([columnId, width]) => current[columnId] !== width,
+        );
+
+        return hasChanges ? { ...current, ...nextWidths } : current;
+      });
+    };
+
+    updateMeasuredColumnWidths();
+
+    const resizeObserver =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(updateMeasuredColumnWidths);
+
+    visibleColumnIds.forEach((columnId) => {
+      const element = headerCellRefs.current[columnId];
+
+      if (element) {
+        resizeObserver?.observe(element);
+      }
+    });
+
+    window.addEventListener("resize", updateMeasuredColumnWidths);
+
+    return () => {
+      resizeObserver?.disconnect();
+      window.removeEventListener("resize", updateMeasuredColumnWidths);
+    };
+  }, [tableVisibleColumnIdsKey]);
+
+  const togglePinnedColumn = useCallback((columnId: string) => {
+    if (!TRANSACTION_LOG_PINNABLE_COLUMN_IDS.has(columnId)) {
+      return;
+    }
+
+    setPinnedColumnIds((current) => {
+      const nextIds = new Set(current);
+
+      if (nextIds.has(columnId)) {
+        nextIds.delete(columnId);
+      } else {
+        nextIds.add(columnId);
+      }
+
+      return TRANSACTION_LOG_DATA_COLUMN_IDS.filter((id) => nextIds.has(id));
+    });
+  }, []);
+
+  const getPinnedColumnStyle = (
+    columnId: string,
+    placement: "header" | "cell" = "cell",
+  ): React.CSSProperties | undefined => {
+    if (!stickyColumnIdSet.has(columnId)) {
+      return undefined;
+    }
+
+    return {
+      position: "sticky",
+      left: `${pinnedColumnLeftOffsets[columnId] ?? 0}px`,
+      ...(placement === "header"
+        ? { backgroundColor: "rgba(255, 255, 255, 0.96)" }
+        : {}),
+    };
+  };
+
+  const getPinnedColumnClassName = (
+    columnId: string,
+    placement: "header" | "cell" = "cell",
+  ) => {
+    if (!stickyColumnIdSet.has(columnId)) {
+      return "";
+    }
+
+    return [
+      placement === "header"
+        ? pinnedColumnIdSet.has(columnId)
+          ? "z-40 text-blue-700"
+          : "z-40"
+        : "z-30",
+      "backdrop-blur",
+      lastPinnedColumnId === columnId
+        ? "border-r border-blue-200/90 shadow-[8px_0_18px_-14px_rgba(37,99,235,0.35)]"
+        : "",
+    ].join(" ");
+  };
+
+  const renderColumnPinButton = (columnId: string) => {
+    if (!TRANSACTION_LOG_PINNABLE_COLUMN_IDS.has(columnId)) {
+      return null;
+    }
+
+    const isPinned = pinnedColumnIdSet.has(columnId);
+    const label = isPinned ? UNPIN_COLUMN_LABEL : PIN_COLUMN_LABEL;
+
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        aria-label={label}
+        title={label}
+        onClick={(event) => {
+          event.stopPropagation();
+          togglePinnedColumn(columnId);
+        }}
+        className={`h-5 w-5 shrink-0 rounded-md border p-0 min-[1680px]:h-6 min-[1680px]:w-6 ${
+          isPinned
+            ? "border-blue-200 bg-blue-50 text-blue-600 hover:bg-blue-100 hover:text-blue-700"
+            : "border-transparent text-slate-300 hover:border-slate-200 hover:bg-slate-100 hover:text-slate-500"
+        }`}
+      >
+        <Pin
+          className={`h-3 w-3 min-[1680px]:h-3.5 min-[1680px]:w-3.5 ${
+            isPinned ? "fill-blue-500" : ""
+          }`}
+        />
+      </Button>
+    );
+  };
 
   useEffect(() => {
     setVisibleRowsLimit(TRANSACTION_LOG_CHUNK_SIZE);
@@ -743,31 +1072,32 @@ export default function TransactionLogTable({
     return () => observer.disconnect();
   }, [hasMoreRows, isLoading, loadMoreRows, visibleRows.length]);
 
-  const lazyLoadStatus = !isLoading && rows.length ? (
-    <div
-      ref={loadMoreRef}
-      className="mt-2 flex flex-col items-center justify-center gap-2 rounded-[18px] border border-slate-200/80 bg-slate-50/80 px-4 py-3 text-center text-xs font-medium text-slate-500 sm:flex-row sm:justify-between sm:text-left"
-    >
-      <span>
-        Показано {visibleRows.length} из {rows.length} операций.
-      </span>
-      {hasMoreRows ? (
-        <Button
-          type="button"
-          variant="outline"
-          className="h-8 rounded-xl px-3 text-xs"
-          onClick={loadMoreRows}
-        >
-          <ChevronDown className="mr-2 h-4 w-4" />
-          Загрузить еще
-        </Button>
-      ) : (
-        <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700">
-          Все операции показаны
+  const lazyLoadStatus =
+    !isLoading && rows.length ? (
+      <div
+        ref={loadMoreRef}
+        className="mt-2 flex flex-col items-center justify-center gap-2 rounded-[18px] border border-slate-200/80 bg-slate-50/80 px-4 py-3 text-center text-xs font-medium text-slate-500 sm:flex-row sm:justify-between sm:text-left"
+      >
+        <span>
+          Показано {visibleRows.length} из {rows.length} операций.
         </span>
-      )}
-    </div>
-  ) : null;
+        {hasMoreRows ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="h-8 rounded-xl px-3 text-xs"
+            onClick={loadMoreRows}
+          >
+            <ChevronDown className="mr-2 h-4 w-4" />
+            Загрузить еще
+          </Button>
+        ) : (
+          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-700">
+            Все операции показаны
+          </span>
+        )}
+      </div>
+    ) : null;
 
   if (!isAddingNew && !data.length && !isLoading) {
     return (
@@ -808,359 +1138,369 @@ export default function TransactionLogTable({
 
       <div className="hidden min-[1450px]:block">
         <div className="pb-2">
-          <Table className="table-fill-height min-w-[1358px] w-max table-auto border-separate text-[11px] [border-spacing:0_8px] min-[1680px]:min-w-[1480px] min-[1680px]:text-sm min-[1680px]:[border-spacing:0_10px]">
-          <TableHeader>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow
-                key={headerGroup.id}
-                className="border-0 hover:bg-transparent"
-              >
-                {headerGroup.headers.map((header) => (
-                  <TableHead
-                    key={header.id}
-                    className={`min-w-0 whitespace-normal break-words bg-transparent px-2 pb-1 pt-0.5 text-[8px] font-semibold leading-4 tracking-[0.02em] text-slate-500 first:pl-2 last:pr-2 min-[1680px]:px-2.5 min-[1680px]:pb-1.5 min-[1680px]:pt-1 min-[1680px]:text-[9px] min-[1680px]:first:pl-2.5 min-[1680px]:last:pr-2.5 ${getDesktopColumnWidthClassName(header.column.id)}`}
-                  >
-                    {header.isPlaceholder
-                      ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
-                        )}
-                  </TableHead>
-                ))}
-              </TableRow>
-            ))}
-          </TableHeader>
-          {isLoading ? (
-            <TableBody>
-              <TableRow>
-                <TableCell colSpan={columns.length} className="text-center">
-                  <Loader />
-                </TableCell>
-              </TableRow>
-            </TableBody>
-          ) : (
-            <TableBody>
-              {isAddingNew && (
-                <TableRow className="group/new h-[64px] border-0 bg-transparent hover:bg-transparent min-[1680px]:h-[76px]">
-                  <TableCell
-                    className={`${addRowCellClassName(
-                      0,
-                      columns.length,
-                    )} ${getDesktopColumnWidthClassName("isSelected")}`}
-                  >
-                    <div className="relative w-full"></div>
-                  </TableCell>
-                  <TableCell
-                    className={`${addRowCellClassName(
-                      1,
-                      columns.length,
-                    )} ${getDesktopColumnWidthClassName("paymentDate")}`}
-                  >
-                    <div className="relative w-full">
-                      <TransactionLogFormDate
-                        key={`paymentDate-${addedData.paymentDate}`}
-                        id="new"
-                        field="paymentDate"
-                        initialValue={addedData.paymentDate}
-                        onSubmit={(_, __, value) =>
-                          handleAddNewField("paymentDate", value)
-                        }
-                        onCancel={() => {}}
-                        fixMode={true}
-                        noAbsolute={true}
-                      />
-                    </div>
-                  </TableCell>
-                  <TableCell
-                    className={`${addRowCellClassName(
-                      2,
-                      columns.length,
-                    )} ${getDesktopColumnWidthClassName("accountId")}`}
-                  >
-                    <div className="relative w-full">
-                      <TransactionLogFormSelect
-                        id="new"
-                        field="accountId"
-                        initialValue={addedData.accountId}
-                        onSubmit={(_, __, value) =>
-                          handleAddNewField("accountId", value)
-                        }
-                        onCancel={() => {}}
-                        placeholder={columnsHeaders[2]}
-                        additionalData={additionalData}
-                        hasError={formErrors.accountId}
-                        noAbsolute={true}
-                      />
-                    </div>
-                  </TableCell>
-                  <TableCell
-                    className={`${addRowCellClassName(
-                      3,
-                      columns.length,
-                    )} ${getDesktopColumnWidthClassName("ddsDirectoryId")}`}
-                  >
-                    <div className="relative w-full">
-                      <TransactionLogFormSelect
-                        id="new"
-                        field="ddsDirectoryId"
-                        initialValue={addedData.ddsDirectoryId}
-                        onSubmit={(_, __, value) =>
-                          handleAddNewField("ddsDirectoryId", value)
-                        }
-                        onCancel={() => {}}
-                        placeholder={columnsHeaders[3]}
-                        additionalData={additionalData}
-                        hasError={formErrors.ddsDirectoryId}
-                        noAbsolute={true}
-                      />
-                    </div>
-                  </TableCell>
-                  <TableCell
-                    className={`${addRowCellClassName(
-                      4,
-                      columns.length,
-                    )} ${getDesktopColumnWidthClassName("directionsId")}`}
-                  >
-                    <div className="relative w-full">
-                      <TransactionLogFormSelect
-                        id="new"
-                        field="directionsId"
-                        initialValue={addedData.directionsId}
-                        onSubmit={(_, __, value) =>
-                          handleAddNewField("directionsId", value)
-                        }
-                        onCancel={() => {}}
-                        placeholder={columnsHeaders[4]}
-                        additionalData={additionalData}
-                        hasError={formErrors.directionsId}
-                        noAbsolute={true}
-                      />
-                    </div>
-                  </TableCell>
-                  <TableCell
-                    className={`${addRowCellClassName(
-                      5,
-                      columns.length,
-                    )} ${getDesktopColumnWidthClassName("periodOpu")}`}
-                  >
-                    <div className="relative flex min-h-10 w-full items-center">
-                      <div className="flex w-full items-center gap-2 px-1">
-                        <div className="relative z-10 flex items-center">
-                          <Checkbox
-                            id="ignore-period-opu"
-                            checked={ignorePeriodOpu}
-                            onCheckedChange={handleIgnorePeriodOpuChange}
-                            className="size-4 rounded border border-gray-200"
-                          />
-                        </div>
-                        {ignorePeriodOpu ? (
-                          <div className="relative min-w-0 flex-1">
-                            <TransactionLogFormDate
-                              key={`periodOpu-${addedData.periodOpu}`}
-                              id="new"
-                              field="periodOpu"
-                              initialValue={addedData.periodOpu}
-                              onSubmit={(_, __, value) =>
-                                handleAddNewField("periodOpu", value)
-                              }
-                              onCancel={() => {}}
-                              fixMode={true}
-                              noAbsolute={true}
-                            />
+          <Table className="table-fill-height w-max min-w-[1358px] table-auto border-separate text-[11px] [border-spacing:0_8px] min-[1680px]:min-w-[1480px] min-[1680px]:text-sm min-[1680px]:[border-spacing:0_10px]">
+            <TableHeader>
+              {table.getHeaderGroups().map((headerGroup) => (
+                <TableRow
+                  key={headerGroup.id}
+                  className="border-0 hover:bg-transparent"
+                >
+                  {headerGroup.headers.map((header) => (
+                    <TableHead
+                      key={header.id}
+                      ref={(element) => {
+                        headerCellRefs.current[header.column.id] = element;
+                      }}
+                      style={getPinnedColumnStyle(header.column.id, "header")}
+                      className={`min-w-0 whitespace-normal break-words bg-transparent px-2 pb-1 pt-0.5 text-[8px] font-semibold leading-4 tracking-[0.02em] text-slate-500 first:pl-2 last:pr-2 min-[1680px]:px-2.5 min-[1680px]:pb-1.5 min-[1680px]:pt-1 min-[1680px]:text-[9px] min-[1680px]:first:pl-2.5 min-[1680px]:last:pr-2.5 ${getDesktopColumnWidthClassName(header.column.id)} ${getPinnedColumnClassName(header.column.id, "header")}`}
+                    >
+                      {header.isPlaceholder ? null : (
+                        <div className="flex min-w-0 items-start gap-1">
+                          <div className="min-w-0 flex-1">
+                            {flexRender(
+                              header.column.columnDef.header,
+                              header.getContext(),
+                            )}
                           </div>
-                        ) : (
-                          <span className="px-2 text-[13px] italic text-gray-500">
-                            Дата не учитывается
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell
-                    className={`${addRowCellClassName(
-                      6,
-                      columns.length,
-                    )} ${getDesktopColumnWidthClassName("paymentAmount")}`}
-                  >
-                    <div className="relative w-full">
-                      <TransactionLogFormField
-                        id="new"
-                        field="paymentAmount"
-                        initialValue={addedData.paymentAmount}
-                        onSubmit={(_, __, value) =>
-                          handleAddNewField("paymentAmount", value)
-                        }
-                        onCancel={() => {}}
-                        placeholder={columnsHeaders[6]}
-                        hasError={formErrors.paymentAmount}
-                        noAbsolute={true}
-                      />
-                    </div>
-                  </TableCell>
-                  <TableCell
-                    className={`${addRowCellClassName(
-                      7,
-                      columns.length,
-                    )} ${getDesktopColumnWidthClassName("taxRateId")}`}
-                  >
-                    <div className="relative w-full">
-                      <TransactionLogFormSelect
-                        id="new"
-                        field="taxRateId"
-                        initialValue={addedData.taxRateId ?? ""}
-                        onSubmit={(_, __, value) =>
-                          handleAddNewField("taxRateId", value)
-                        }
-                        onCancel={() => {}}
-                        placeholder={columnsHeaders[7]}
-                        additionalData={additionalData}
-                        hasError={formErrors.taxRateId}
-                        noAbsolute={true}
-                      />
-                    </div>
-                  </TableCell>
-                  <TableCell
-                    className={`${addRowCellClassName(
-                      8,
-                      columns.length,
-                    )} ${getDesktopColumnWidthClassName("contractorsId")}`}
-                  >
-                    <div className="relative w-full">
-                      <TransactionLogFormSelect
-                        id="new"
-                        field="contractorsId"
-                        initialValue={addedData.contractorsId ?? ""}
-                        onSubmit={(_, __, value) =>
-                          handleAddNewField(
-                            "contractorsId",
-                            value === "NULL" ? null : value,
-                          )
-                        }
-                        onCancel={() => {}}
-                        placeholder={columnsHeaders[8]}
-                        additionalData={additionalData}
-                        hasError={formErrors.contractorsId}
-                        noAbsolute={true}
-                      />
-                    </div>
-                  </TableCell>
-                  <TableCell
-                    className={`${addRowCellClassName(
-                      9,
-                      columns.length,
-                    )} ${getDesktopColumnWidthClassName("whatPayingFor")}`}
-                  >
-                    <div className="relative w-full">
-                      <TransactionLogFormField
-                        id="new"
-                        field="whatPayingFor"
-                        initialValue={addedData.whatPayingFor ?? ""}
-                        onSubmit={(_, __, value) =>
-                          handleAddNewField("whatPayingFor", value)
-                        }
-                        onCancel={() => {}}
-                        placeholder={columnsHeaders[9]}
-                        hasError={formErrors.whatPayingFor}
-                        noAbsolute={true}
-                      />
-                    </div>
-                  </TableCell>
-                  <TableCell
-                    className={`${addRowCellClassName(
-                      10,
-                      columns.length,
-                    )} ${getDesktopColumnWidthClassName("comment")}`}
-                  >
-                    <div className="relative w-full">
-                      <TransactionLogFormField
-                        id="new"
-                        field="comment"
-                        initialValue={addedData.comment ?? ""}
-                        onSubmit={(_, __, value) =>
-                          handleAddNewField("comment", value)
-                        }
-                        onCancel={() => {}}
-                        placeholder={columnsHeaders[10]}
-                        noAbsolute={true}
-                      />
-                    </div>
-                  </TableCell>
-                  <TableCell
-                    className={`${addRowCellClassName(
-                      11,
-                      columns.length,
-                    )} w-[84px] min-w-[84px] min-[1680px]:w-[96px] min-[1680px]:min-w-[96px]`}
-                  >
-                    <div className="flex min-h-9 items-center justify-end gap-1.5 min-[1680px]:min-h-10 min-[1680px]:gap-2">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={handleAddSubmit}
-                        disabled={!hasUnsavedChanges}
-                        className={!hasUnsavedChanges ? "opacity-50" : ""}
-                      >
-                        <Check className="h-5 w-5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={handleAddCancel}
-                      >
-                        <X className="h-5 w-5" />
-                      </Button>
-                    </div>
+                          {renderColumnPinButton(header.column.id)}
+                        </div>
+                      )}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              ))}
+            </TableHeader>
+            {isLoading ? (
+              <TableBody>
+                <TableRow>
+                  <TableCell colSpan={columns.length} className="text-center">
+                    <Loader />
                   </TableCell>
                 </TableRow>
-              )}
-              {data.length
-                ? visibleRows.map((row) => {
-                    const isSelectedRow = row.original.isSelected;
-                    const isEditingRow = activeRecordId === row.original.id;
-                    const isUnallocatedRow = isUnallocatedDdsDirectory(
-                      row.original.ddsDirectoryId,
-                    );
-                    const visibleCells = row.getVisibleCells();
-
-                    return (
-                      <TableRow
-                        key={row.id}
-                        className="group/row h-[64px] border-0 bg-transparent hover:bg-transparent min-[1680px]:h-[76px]"
-                        onDoubleClick={(event) => {
-                          if (shouldIgnoreRecordOpen(event.target)) {
-                            return;
+              </TableBody>
+            ) : (
+              <TableBody>
+                {isAddingNew && (
+                  <TableRow className="group/new h-[64px] border-0 bg-transparent hover:bg-transparent min-[1680px]:h-[76px]">
+                    <TableCell
+                      className={`${addRowCellClassName(
+                        0,
+                        columns.length,
+                      )} ${getDesktopColumnWidthClassName("isSelected")}`}
+                    >
+                      <div className="relative w-full"></div>
+                    </TableCell>
+                    <TableCell
+                      className={`${addRowCellClassName(
+                        1,
+                        columns.length,
+                      )} ${getDesktopColumnWidthClassName("paymentDate")}`}
+                    >
+                      <div className="relative w-full">
+                        <TransactionLogFormDate
+                          key={`paymentDate-${addedData.paymentDate}`}
+                          id="new"
+                          field="paymentDate"
+                          initialValue={addedData.paymentDate}
+                          onSubmit={(_, __, value) =>
+                            handleAddNewField("paymentDate", value)
                           }
+                          onCancel={() => {}}
+                          fixMode={true}
+                          noAbsolute={true}
+                        />
+                      </div>
+                    </TableCell>
+                    <TableCell
+                      className={`${addRowCellClassName(
+                        2,
+                        columns.length,
+                      )} ${getDesktopColumnWidthClassName("accountId")}`}
+                    >
+                      <div className="relative w-full">
+                        <TransactionLogFormSelect
+                          id="new"
+                          field="accountId"
+                          initialValue={addedData.accountId}
+                          onSubmit={(_, __, value) =>
+                            handleAddNewField("accountId", value)
+                          }
+                          onCancel={() => {}}
+                          placeholder={columnsHeaders[2]}
+                          additionalData={additionalData}
+                          hasError={formErrors.accountId}
+                          noAbsolute={true}
+                        />
+                      </div>
+                    </TableCell>
+                    <TableCell
+                      className={`${addRowCellClassName(
+                        3,
+                        columns.length,
+                      )} ${getDesktopColumnWidthClassName("ddsDirectoryId")}`}
+                    >
+                      <div className="relative w-full">
+                        <TransactionLogFormSelect
+                          id="new"
+                          field="ddsDirectoryId"
+                          initialValue={addedData.ddsDirectoryId}
+                          onSubmit={(_, __, value) =>
+                            handleAddNewField("ddsDirectoryId", value)
+                          }
+                          onCancel={() => {}}
+                          placeholder={columnsHeaders[3]}
+                          additionalData={additionalData}
+                          hasError={formErrors.ddsDirectoryId}
+                          noAbsolute={true}
+                        />
+                      </div>
+                    </TableCell>
+                    <TableCell
+                      className={`${addRowCellClassName(
+                        4,
+                        columns.length,
+                      )} ${getDesktopColumnWidthClassName("directionsId")}`}
+                    >
+                      <div className="relative w-full">
+                        <TransactionLogFormSelect
+                          id="new"
+                          field="directionsId"
+                          initialValue={addedData.directionsId}
+                          onSubmit={(_, __, value) =>
+                            handleAddNewField("directionsId", value)
+                          }
+                          onCancel={() => {}}
+                          placeholder={columnsHeaders[4]}
+                          additionalData={additionalData}
+                          hasError={formErrors.directionsId}
+                          noAbsolute={true}
+                        />
+                      </div>
+                    </TableCell>
+                    <TableCell
+                      className={`${addRowCellClassName(
+                        5,
+                        columns.length,
+                      )} ${getDesktopColumnWidthClassName("periodOpu")}`}
+                    >
+                      <div className="relative flex min-h-10 w-full items-center">
+                        <div className="flex w-full items-center gap-2 px-1">
+                          <div className="relative z-10 flex items-center">
+                            <Checkbox
+                              id="ignore-period-opu"
+                              checked={ignorePeriodOpu}
+                              onCheckedChange={handleIgnorePeriodOpuChange}
+                              className="size-4 rounded border border-gray-200"
+                            />
+                          </div>
+                          {ignorePeriodOpu ? (
+                            <div className="relative min-w-0 flex-1">
+                              <TransactionLogFormDate
+                                key={`periodOpu-${addedData.periodOpu}`}
+                                id="new"
+                                field="periodOpu"
+                                initialValue={addedData.periodOpu}
+                                onSubmit={(_, __, value) =>
+                                  handleAddNewField("periodOpu", value)
+                                }
+                                onCancel={() => {}}
+                                fixMode={true}
+                                noAbsolute={true}
+                              />
+                            </div>
+                          ) : (
+                            <span className="px-2 text-[13px] italic text-gray-500">
+                              Дата не учитывается
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell
+                      className={`${addRowCellClassName(
+                        6,
+                        columns.length,
+                      )} ${getDesktopColumnWidthClassName("paymentAmount")}`}
+                    >
+                      <div className="relative w-full">
+                        <TransactionLogFormField
+                          id="new"
+                          field="paymentAmount"
+                          initialValue={addedData.paymentAmount}
+                          onSubmit={(_, __, value) =>
+                            handleAddNewField("paymentAmount", value)
+                          }
+                          onCancel={() => {}}
+                          placeholder={columnsHeaders[6]}
+                          hasError={formErrors.paymentAmount}
+                          noAbsolute={true}
+                        />
+                      </div>
+                    </TableCell>
+                    <TableCell
+                      className={`${addRowCellClassName(
+                        7,
+                        columns.length,
+                      )} ${getDesktopColumnWidthClassName("taxRateId")}`}
+                    >
+                      <div className="relative w-full">
+                        <TransactionLogFormSelect
+                          id="new"
+                          field="taxRateId"
+                          initialValue={addedData.taxRateId ?? ""}
+                          onSubmit={(_, __, value) =>
+                            handleAddNewField("taxRateId", value)
+                          }
+                          onCancel={() => {}}
+                          placeholder={columnsHeaders[7]}
+                          additionalData={additionalData}
+                          hasError={formErrors.taxRateId}
+                          noAbsolute={true}
+                        />
+                      </div>
+                    </TableCell>
+                    <TableCell
+                      className={`${addRowCellClassName(
+                        8,
+                        columns.length,
+                      )} ${getDesktopColumnWidthClassName("contractorsId")}`}
+                    >
+                      <div className="relative w-full">
+                        <TransactionLogFormSelect
+                          id="new"
+                          field="contractorsId"
+                          initialValue={addedData.contractorsId ?? ""}
+                          onSubmit={(_, __, value) =>
+                            handleAddNewField(
+                              "contractorsId",
+                              value === "NULL" ? null : value,
+                            )
+                          }
+                          onCancel={() => {}}
+                          placeholder={columnsHeaders[8]}
+                          additionalData={additionalData}
+                          hasError={formErrors.contractorsId}
+                          noAbsolute={true}
+                        />
+                      </div>
+                    </TableCell>
+                    <TableCell
+                      className={`${addRowCellClassName(
+                        9,
+                        columns.length,
+                      )} ${getDesktopColumnWidthClassName("whatPayingFor")}`}
+                    >
+                      <div className="relative w-full">
+                        <TransactionLogFormField
+                          id="new"
+                          field="whatPayingFor"
+                          initialValue={addedData.whatPayingFor ?? ""}
+                          onSubmit={(_, __, value) =>
+                            handleAddNewField("whatPayingFor", value)
+                          }
+                          onCancel={() => {}}
+                          placeholder={columnsHeaders[9]}
+                          hasError={formErrors.whatPayingFor}
+                          noAbsolute={true}
+                        />
+                      </div>
+                    </TableCell>
+                    <TableCell
+                      className={`${addRowCellClassName(
+                        10,
+                        columns.length,
+                      )} ${getDesktopColumnWidthClassName("comment")}`}
+                    >
+                      <div className="relative w-full">
+                        <TransactionLogFormField
+                          id="new"
+                          field="comment"
+                          initialValue={addedData.comment ?? ""}
+                          onSubmit={(_, __, value) =>
+                            handleAddNewField("comment", value)
+                          }
+                          onCancel={() => {}}
+                          placeholder={columnsHeaders[10]}
+                          noAbsolute={true}
+                        />
+                      </div>
+                    </TableCell>
+                    <TableCell
+                      className={`${addRowCellClassName(
+                        11,
+                        columns.length,
+                      )} w-[84px] min-w-[84px] min-[1680px]:w-[96px] min-[1680px]:min-w-[96px]`}
+                    >
+                      <div className="flex min-h-9 items-center justify-end gap-1.5 min-[1680px]:min-h-10 min-[1680px]:gap-2">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={handleAddSubmit}
+                          disabled={!hasUnsavedChanges}
+                          className={!hasUnsavedChanges ? "opacity-50" : ""}
+                        >
+                          <Check className="h-5 w-5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={handleAddCancel}
+                        >
+                          <X className="h-5 w-5" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                )}
+                {data.length
+                  ? visibleRows.map((row) => {
+                      const isSelectedRow = row.original.isSelected;
+                      const isEditingRow = activeRecordId === row.original.id;
+                      const isUnallocatedRow = isUnallocatedDdsDirectory(
+                        row.original.ddsDirectoryId,
+                      );
+                      const visibleCells = row.getVisibleCells();
 
-                          onOpenRecord(row.original.id);
-                        }}
-                      >
-                        {visibleCells.map((cell, ind) => (
-                          <TableCell
-                            key={cell.id}
-                            className={`${getTableCellClassName(
-                              ind,
-                              visibleCells.length,
-                              isSelectedRow,
-                              isEditingRow,
-                              isUnallocatedRow,
-                            )} ${getDesktopColumnWidthClassName(cell.column.id)} ${
-                              cell.column.id === "isSelected"
-                                ? "cursor-default"
-                                : "cursor-pointer"
-                            }`}
-                          >
-                            {flexRender(
-                              cell.column.columnDef.cell,
-                              cell.getContext(),
-                            )}
-                          </TableCell>
-                        ))}
-                      </TableRow>
-                    );
-                  })
-                : null}
-            </TableBody>
-          )}
+                      return (
+                        <TableRow
+                          key={row.id}
+                          className="group/row h-[64px] border-0 bg-transparent hover:bg-transparent min-[1680px]:h-[76px]"
+                          onDoubleClick={(event) => {
+                            if (shouldIgnoreRecordOpen(event.target)) {
+                              return;
+                            }
+
+                            onOpenRecord(row.original.id);
+                          }}
+                        >
+                          {visibleCells.map((cell, ind) => (
+                            <TableCell
+                              key={cell.id}
+                              style={getPinnedColumnStyle(cell.column.id)}
+                              className={`${getTableCellClassName(
+                                ind,
+                                visibleCells.length,
+                                isSelectedRow,
+                                isEditingRow,
+                                isUnallocatedRow,
+                              )} ${getDesktopColumnWidthClassName(cell.column.id)} ${
+                                cell.column.id === "isSelected"
+                                  ? "cursor-default"
+                                  : "cursor-pointer"
+                              } ${getPinnedColumnClassName(cell.column.id)}`}
+                            >
+                              {flexRender(
+                                cell.column.columnDef.cell,
+                                cell.getContext(),
+                              )}
+                            </TableCell>
+                          ))}
+                        </TableRow>
+                      );
+                    })
+                  : null}
+              </TableBody>
+            )}
           </Table>
         </div>
       </div>
