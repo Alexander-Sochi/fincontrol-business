@@ -21,6 +21,7 @@ export enum PagesPaths {
   "comparison" = "comparison",
   "data-input" = "data-input",
   "reports" = "reports",
+  "onec" = "onec",
   "api-keys" = "api-keys",
   "report-settings" = "report-settings",
   "data-monitoring" = "data-monitoring",
@@ -142,6 +143,10 @@ export const PAGES_KNOWLEDGE = [
   {
     name: "Отчеты",
     path: PagesPaths["reports"],
+  },
+  {
+    name: "1С",
+    path: PagesPaths["onec"],
   },
 ];
 
