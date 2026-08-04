@@ -8,7 +8,6 @@ import {
   Menu,
   Settings,
   Sparkles,
-  Trash2,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -23,20 +22,11 @@ import { fetchCurrentAccountsBalance } from "@/lib/balances";
 import { COOKIE_NAMES } from "@/lib/cookieNames";
 import { isPublicShellPath } from "@/lib/publicRoutes";
 import { useSideBar } from "@/providers/SideBarContext/SideBarContext";
-import { useNotificationStore } from "@/store/notificationStore";
 import { useStore } from "@/store/store";
 
 const WHATS_NEW_SEEN_STORAGE_KEY = "fincontrol-whats-new-seen-id";
 const QUICK_WHATS_NEW_LIMIT = 3;
 const CLIENT_BOOT_TIMESTAMP = Date.now();
-
-const formatNotificationTime = (value: string) =>
-  new Intl.DateTimeFormat("ru-RU", {
-    day: "2-digit",
-    month: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(value));
 
 export default function Header() {
   const [, setIsLoading] = useState(true);
@@ -53,15 +43,6 @@ export default function Header() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [seenWhatsNewId, setSeenWhatsNewId] = useState<string | null>(null);
 
-  const notifications = useNotificationStore((state) => state.items);
-  const clearNotifications = useNotificationStore((state) => state.clearAll);
-  const markAllNotificationsAsRead = useNotificationStore(
-    (state) => state.markAllAsRead,
-  );
-  const removeNotification = useNotificationStore(
-    (state) => state.removeNotification,
-  );
-
   const latestWhatsNewEntry = whatsNewEntries[0] ?? null;
   const quickWhatsNewEntries = whatsNewEntries.slice(0, QUICK_WHATS_NEW_LIMIT);
   const seenWhatsNewIndex = seenWhatsNewId
@@ -71,10 +52,6 @@ export default function Header() {
     seenWhatsNewIndex === -1
       ? whatsNewEntries.length
       : Math.max(0, seenWhatsNewIndex);
-  const unreadNotificationsCount = notifications.filter(
-    (item) => !item.read,
-  ).length;
-  const totalUnreadCount = unreadNotificationsCount + unreadWhatsNewCount;
   const isAuthPage = isPublicShellPath(pathName);
   const licenseExpiresAt = profileData?.LicenseDateStop
     ? new Date(profileData.LicenseDateStop).getTime()
@@ -162,8 +139,6 @@ export default function Header() {
       return;
     }
 
-    markAllNotificationsAsRead();
-
     if (latestWhatsNewEntry && typeof window !== "undefined") {
       window.localStorage.setItem(
         WHATS_NEW_SEEN_STORAGE_KEY,
@@ -242,9 +217,9 @@ export default function Header() {
                   >
                     <Bell size={18} />
 
-                    {totalUnreadCount > 0 ? (
+                    {unreadWhatsNewCount > 0 ? (
                       <span className="absolute -right-1.5 -top-1.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-4 text-white">
-                        {totalUnreadCount > 9 ? "9+" : totalUnreadCount}
+                        {unreadWhatsNewCount > 9 ? "9+" : unreadWhatsNewCount}
                       </span>
                     ) : null}
                   </button>
@@ -261,7 +236,7 @@ export default function Header() {
                         Обновления и уведомления
                       </p>
                       <p className="text-xs text-slate-500">
-                        Сначала новое в платформе, ниже служебные сообщения.
+                        Показываем последние обновления платформы.
                       </p>
                     </div>
 
@@ -274,7 +249,7 @@ export default function Header() {
                   </div>
 
                   <div className="max-h-[480px] overflow-y-auto overscroll-contain">
-                    <div className="border-b border-slate-100 px-4 py-4">
+                    <div className="px-4 py-4">
                       <div className="mb-3 flex items-start justify-between gap-3">
                         <div>
                           <p className="text-sm font-semibold text-slate-900">
@@ -335,85 +310,6 @@ export default function Header() {
                       </div>
                     </div>
 
-                    <div className="px-4 py-4">
-                      <div className="mb-3 flex items-start justify-between gap-3">
-                        <div>
-                          <p className="text-sm font-semibold text-slate-900">
-                            Системные уведомления
-                          </p>
-                          <p className="text-xs text-slate-500">
-                            Здесь сохраняются важные сообщения о работе сервиса.
-                          </p>
-                        </div>
-
-                        {notifications.length > 0 ? (
-                          <button
-                            type="button"
-                            onClick={clearNotifications}
-                            className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
-                          >
-                            <Trash2 size={14} />
-                            Очистить
-                          </button>
-                        ) : null}
-                      </div>
-
-                      {notifications.length === 0 ? (
-                        <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/80 px-4 py-6 text-center">
-                          <p className="text-sm font-medium text-slate-700">
-                            Ошибок пока нет
-                          </p>
-                          <p className="mt-1 text-xs text-slate-500">
-                            Когда система поймает важное сообщение, оно появится
-                            здесь.
-                          </p>
-                        </div>
-                      ) : (
-                        <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-100 bg-white">
-                          {notifications.map((notification) => (
-                            <div
-                              key={notification.id}
-                              className="flex gap-3 px-4 py-3"
-                            >
-                              <div className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-rose-500" />
-
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-start justify-between gap-3">
-                                  <div className="min-w-0">
-                                    <p className="truncate text-sm font-semibold text-slate-900">
-                                      {notification.title}
-                                    </p>
-
-                                    {notification.description ? (
-                                      <p className="mt-1 break-words text-xs leading-5 text-slate-500">
-                                        {notification.description}
-                                      </p>
-                                    ) : null}
-                                  </div>
-
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      removeNotification(notification.id)
-                                    }
-                                    className="rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
-                                    aria-label="Удалить уведомление"
-                                  >
-                                    <Trash2 size={14} />
-                                  </button>
-                                </div>
-
-                                <p className="mt-2 text-[11px] font-medium text-slate-400">
-                                  {formatNotificationTime(
-                                    notification.createdAt,
-                                  )}
-                                </p>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
                   </div>
                 </PopoverContent>
               </Popover>
