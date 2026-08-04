@@ -65,40 +65,51 @@ export default function KnowledgeBaseIndexPage() {
         }
       />
 
-      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {cards.map((card) => {
           const Icon = card.icon;
-          const badgeTone = {
-            amber: "border-amber-200 bg-amber-50 text-amber-700",
-            blue: "border-blue-200 bg-blue-50 text-blue-700",
-            emerald: "border-emerald-200 bg-emerald-50 text-emerald-700",
+          const palette = {
+            amber: {
+              badge: "border-amber-200 bg-amber-50 text-amber-700",
+              icon: "bg-amber-50 text-amber-700 ring-1 ring-amber-200",
+              hover: "hover:border-amber-200",
+            },
+            blue: {
+              badge: "border-blue-200 bg-blue-50 text-blue-700",
+              icon: "bg-blue-50 text-blue-700 ring-1 ring-blue-200",
+              hover: "hover:border-blue-200",
+            },
+            emerald: {
+              badge: "border-emerald-200 bg-emerald-50 text-emerald-700",
+              icon: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200",
+              hover: "hover:border-emerald-200",
+            },
           }[card.tone];
 
           return (
             <Link key={card.href} href={card.href}>
-              <Card className="group h-full overflow-hidden rounded-[32px] border border-slate-200 bg-white/95 shadow-[0_30px_80px_-55px_rgba(15,23,42,0.36)] transition hover:-translate-y-1 hover:shadow-[0_34px_90px_-55px_rgba(15,23,42,0.42)]">
-                <div className="border-b border-slate-200 bg-[radial-gradient(circle_at_top_left,_rgba(59,130,246,0.1),_transparent_58%),linear-gradient(180deg,rgba(248,250,252,0.9),rgba(255,255,255,0.98))] px-6 py-6">
+              <Card
+                className={`group h-full rounded-lg border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${palette.hover}`}
+              >
+                <div className="flex items-start justify-between gap-4">
                   <Badge
-                    className={`rounded-full px-3 py-1 text-[11px] uppercase tracking-[0.22em] ${badgeTone}`}
+                    className={`rounded-md px-2.5 py-1 text-[11px] uppercase tracking-[0.16em] ${palette.badge}`}
                   >
                     {card.badge}
                   </Badge>
-                  <div className="mt-4 flex items-start justify-between gap-4">
-                    <div>
-                      <h2 className="text-2xl font-semibold tracking-tight text-slate-950">
-                        {card.title}
-                      </h2>
-                      <p className="mt-2 text-sm leading-6 text-slate-600">
-                        {card.description}
-                      </p>
-                    </div>
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-700 transition group-hover:bg-blue-50 group-hover:text-blue-700">
-                      <Icon className="h-5 w-5" />
-                    </div>
+                  <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${palette.icon}`}>
+                    <Icon className="h-5 w-5" />
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between px-6 py-5 text-sm font-medium text-slate-600">
+                <h2 className="mt-4 text-lg font-semibold tracking-tight text-slate-950">
+                  {card.title}
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-slate-600">
+                  {card.description}
+                </p>
+
+                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4 text-sm font-medium text-slate-600">
                   <span>Открыть инструкцию</span>
                   <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
                 </div>
