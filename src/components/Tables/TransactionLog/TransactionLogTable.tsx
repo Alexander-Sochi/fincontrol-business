@@ -306,6 +306,30 @@ export default function TransactionLogTable({
   const isUnallocatedDdsDirectory = (ddsDirectoryId: string) =>
     isUnallocatedDdsItem(findDDSDirectoryItem(ddsDirectoryId));
 
+  const renderPaymentAmountValue = (
+    paymentAmount: number,
+    ddsDirectoryId: string,
+  ) => {
+    const paymentType = findDDSDirectoryItem(ddsDirectoryId)?.typeOfPayment;
+    const formattedAmount = formatCurrency(Math.abs(paymentAmount));
+
+    if (paymentType === "Outcoming") {
+      return (
+        <span className="font-semibold text-rose-600">-{formattedAmount}</span>
+      );
+    }
+
+    if (paymentType === "Incoming") {
+      return (
+        <span className="font-semibold text-emerald-600">
+          +{formattedAmount}
+        </span>
+      );
+    }
+
+    return formatCurrency(paymentAmount);
+  };
+
   const renderDDSDirectoryValue = (ddsDirectoryId: string) => {
     const item = findDDSDirectoryItem(ddsDirectoryId);
     const label = item ? getDdsDirectoryDisplayName(item) : noDataMessage;
@@ -770,7 +794,10 @@ export default function TransactionLogTable({
         return renderEditableCell(
           row,
           "paymentAmount",
-          formatCurrency(row.original.paymentAmount),
+          renderPaymentAmountValue(
+            row.original.paymentAmount,
+            row.original.ddsDirectoryId,
+          ),
         );
       },
     },
@@ -1127,6 +1154,7 @@ export default function TransactionLogTable({
           findTaxRateInfo={findTaxRateInfo}
           findContractorInfo={findContractorInfo}
           renderEditableCell={renderEditableCell}
+          renderPaymentAmountValue={renderPaymentAmountValue}
           onOpenRecord={onOpenRecord}
           handleAddNewField={handleAddNewField}
           handleIgnorePeriodOpuChange={handleIgnorePeriodOpuChange}

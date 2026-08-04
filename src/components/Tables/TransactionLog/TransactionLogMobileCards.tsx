@@ -16,7 +16,6 @@ import {
   getDdsDirectoryDisplayName,
   isUnallocatedDdsItem,
 } from "@/lib/ddsDirectorySystem";
-import { formatCurrency } from "@/lib/utils";
 import type {
   AdditionalDataTransaction,
   TransactionLogDataModifyState,
@@ -42,6 +41,10 @@ interface TransactionLogMobileCardsProps {
     row: Row<TransactionLogDataModifyState>,
     field: FieldNames,
     content: ReactNode,
+  ) => ReactNode;
+  renderPaymentAmountValue: (
+    paymentAmount: number,
+    ddsDirectoryId: string,
   ) => ReactNode;
   onOpenRecord: (id: string) => void;
   handleAddNewField: (field: string, value: string | number | null) => void;
@@ -106,6 +109,7 @@ export default function TransactionLogMobileCards({
   findTaxRateInfo,
   findContractorInfo,
   renderEditableCell,
+  renderPaymentAmountValue,
   onOpenRecord,
   handleAddNewField,
   handleIgnorePeriodOpuChange,
@@ -483,7 +487,10 @@ export default function TransactionLogMobileCards({
                 {renderEditableCell(
                   row,
                   "paymentAmount",
-                  formatCurrency(row.original.paymentAmount),
+                  renderPaymentAmountValue(
+                    row.original.paymentAmount,
+                    row.original.ddsDirectoryId,
+                  ),
                 )}
               </MobileField>
 
