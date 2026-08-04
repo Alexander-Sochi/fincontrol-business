@@ -468,6 +468,7 @@ export default function OneCIntegrationPage() {
   const [errors, setErrors] = useState<OneCErrorRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [dataLoading, setDataLoading] = useState(false);
+  const [showAdvancedPaths, setShowAdvancedPaths] = useState(false);
 
   const connected = Boolean(status?.connected);
   const selectedCount = Object.values(selection).filter((item) => item.isEnabled).length;
@@ -1065,12 +1066,32 @@ export default function OneCIntegrationPage() {
           <div className="flex flex-col gap-4">
             <Panel title="Подключение" icon={<PlugZap className="h-5 w-5" />}>
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                <Field label="URL сервиса 1С" value={form.baseUrl} onChange={(value) => updateForm("baseUrl", value)} placeholder="https://1c.example.com/base" />
-                <Field label="Организации" value={form.organizationsPath} onChange={(value) => updateForm("organizationsPath", value)} />
-                <Field label="План счетов" value={form.chartOfAccountsPath} onChange={(value) => updateForm("chartOfAccountsPath", value)} />
-                <Field label="Проводки" value={form.entriesPath} onChange={(value) => updateForm("entriesPath", value)} />
-                <Field label="Документы" value={form.documentsPath} onChange={(value) => updateForm("documentsPath", value)} />
-                <Field label="Остатки и обороты" value={form.balancesPath} onChange={(value) => updateForm("balancesPath", value)} />
+                <div className="md:col-span-2 xl:col-span-3">
+                  <Field label="URL сервиса 1С" value={form.baseUrl} onChange={(value) => updateForm("baseUrl", value)} placeholder="https://1c.example.com/base" />
+                </div>
+              </div>
+
+              <div className="mt-4 border-t border-slate-100 pt-3">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowAdvancedPaths((value) => !value)}
+                  className="h-8 px-2 text-slate-700"
+                >
+                  {showAdvancedPaths ? <ChevronDown className="mr-2 h-4 w-4" /> : <ChevronRight className="mr-2 h-4 w-4" />}
+                  Расширенные пути 1С
+                </Button>
+
+                {showAdvancedPaths ? (
+                  <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                    <Field label="Организации" value={form.organizationsPath} onChange={(value) => updateForm("organizationsPath", value)} />
+                    <Field label="План счетов" value={form.chartOfAccountsPath} onChange={(value) => updateForm("chartOfAccountsPath", value)} />
+                    <Field label="Проводки" value={form.entriesPath} onChange={(value) => updateForm("entriesPath", value)} />
+                    <Field label="Документы" value={form.documentsPath} onChange={(value) => updateForm("documentsPath", value)} />
+                    <Field label="Остатки и обороты" value={form.balancesPath} onChange={(value) => updateForm("balancesPath", value)} />
+                  </div>
+                ) : null}
               </div>
 
               <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">

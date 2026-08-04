@@ -4,6 +4,7 @@ import {
   BookOpenText,
   ClipboardList,
   FileSpreadsheet,
+  PlugZap,
 } from "lucide-react";
 import {
   ReportHero,
@@ -31,6 +32,15 @@ const cards = [
     icon: ClipboardList,
     tone: "emerald",
   },
+  {
+    href: "/knowledge-base/onec",
+    badge: "Интеграции",
+    title: "Подключение и синхронизация 1С",
+    description:
+      "Простая инструкция: что попросить у администратора 1С, как подключиться, выбрать счета, запустить загрузку и найти проводки в журнале.",
+    icon: PlugZap,
+    tone: "amber",
+  },
 ] as const;
 
 export default function KnowledgeBaseIndexPage() {
@@ -44,7 +54,7 @@ export default function KnowledgeBaseIndexPage() {
           <>
             <ReportPill
               icon={<BookOpenText className="h-4 w-4" />}
-              label="2 раздела"
+              label={`${cards.length} раздела`}
             />
             <ReportPill
               icon={<ArrowRight className="h-4 w-4" />}
@@ -55,13 +65,14 @@ export default function KnowledgeBaseIndexPage() {
         }
       />
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
         {cards.map((card) => {
           const Icon = card.icon;
-          const badgeTone =
-            card.tone === "blue"
-              ? "border-blue-200 bg-blue-50 text-blue-700"
-              : "border-emerald-200 bg-emerald-50 text-emerald-700";
+          const badgeTone = {
+            amber: "border-amber-200 bg-amber-50 text-amber-700",
+            blue: "border-blue-200 bg-blue-50 text-blue-700",
+            emerald: "border-emerald-200 bg-emerald-50 text-emerald-700",
+          }[card.tone];
 
           return (
             <Link key={card.href} href={card.href}>
