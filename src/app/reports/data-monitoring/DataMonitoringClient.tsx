@@ -40,8 +40,15 @@ import {
   WB_REPORTS_BY_CODE,
   getDefaultDataMonitoringDates,
   getMarketplaceReportOptions,
+  hasWbAvailablePeriod,
+  isWbBackendXlsxReportCode,
+  isWbSingleDateReportCode,
 } from "@/lib/dataMonitoring";
-import { fetchWbAvailablePeriod, fetchWbReportData } from "@/lib/reportsWb";
+import {
+  downloadWbReportFile,
+  fetchWbAvailablePeriod,
+  fetchWbReportData,
+} from "@/lib/reportsWb";
 import { cn } from "@/lib/utils";
 
 const DATE_LABEL_FORMATTER = new Intl.DateTimeFormat("ru-RU", {
@@ -84,6 +91,19 @@ function formatCount(value?: number | string | null) {
   }
 
   return "—";
+}
+
+function downloadBlob(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 function DateField({
@@ -139,14 +159,18 @@ export default function DataMonitoringClient() {
     [marketplace],
   );
   const currentReport = WB_REPORTS_BY_CODE[selectedReport];
+  const isBackendXlsxReport = isWbBackendXlsxReportCode(selectedReport);
+  const isSingleDateReport = isWbSingleDateReportCode(selectedReport);
+  const shouldLoadAvailablePeriod = hasWbAvailablePeriod(selectedReport);
   const availableFrom = parsePeriodDate(availablePeriod?.minDate);
   const availableTo = parsePeriodDate(availablePeriod?.maxDate);
   const calendarDisabled =
-    availableFrom && availableTo
+    shouldLoadAvailablePeriod && availableFrom && availableTo
       ? { before: availableFrom, after: availableTo }
       : undefined;
-  const periodLabel =
-    availableFrom && availableTo
+  const periodLabel = !shouldLoadAvailablePeriod
+    ? "Дата из WB"
+    : availableFrom && availableTo
       ? `${formatPeriodDate(availableFrom)} - ${formatPeriodDate(availableTo)}`
       : periodLoading
         ? "Проверяем..."
@@ -154,13 +178,17 @@ export default function DataMonitoringClient() {
           ? "Ошибка"
           : "Пока нет данных";
   const selectedRangeWarning = Boolean(
-    availableFrom &&
+    !isSingleDateReport &&
+      availableFrom &&
       availableTo &&
       ((startDate && isBefore(startDate, availableFrom)) ||
         (endDate && isAfter(endDate, availableTo))),
   );
-  const fileName =
-    startDate && endDate
+  const fileName = isBackendXlsxReport
+    ? startDate
+      ? `wb_stock_history_<клиент>_${format(startDate, "yyyy-MM-dd")}.xlsx`
+      : "wb_stock_history_<клиент>_<date>.xlsx"
+    : startDate && endDate
       ? `wb_${selectedReport}_${format(startDate, "yyyy-MM-dd")}_to_${format(endDate, "yyyy-MM-dd")}.xlsx`
       : "wb_{reportCode}_{dateFrom}_to_{dateTo}.xlsx";
 
@@ -177,7 +205,10 @@ export default function DataMonitoringClient() {
   }, [marketplace, reportOptions]);
 
   useEffect(() => {
-    if (marketplace !== "wb") {
+    if (marketplace !== "wb" || !shouldLoadAvailablePeriod) {
+      setPeriodLoading(false);
+      setPeriodError(null);
+      setAvailablePeriod(null);
       return;
     }
 
@@ -213,7 +244,7 @@ export default function DataMonitoringClient() {
     void loadAvailablePeriod();
 
     return () => controller.abort();
-  }, [marketplace, selectedReport]);
+  }, [marketplace, selectedReport, shouldLoadAvailablePeriod]);
 
   const handleMarketplaceChange = (nextMarketplace: MarketplaceCode) => {
     if (nextMarketplace === marketplace) {
@@ -236,14 +267,18 @@ export default function DataMonitoringClient() {
   };
 
   const handleExport = async () => {
-    if (!startDate || !endDate) {
-      const message = "Выберите дату начала и дату окончания периода.";
+    const effectiveEndDate = isSingleDateReport ? startDate : endDate;
+
+    if (!startDate || !effectiveEndDate) {
+      const message = isSingleDateReport
+        ? "Выберите дату отчёта."
+        : "Выберите дату начала и дату окончания периода.";
       setExportError(message);
       toast.error("Экспорт не выполнен", { description: message });
       return;
     }
 
-    if (isAfter(startDate, endDate)) {
+    if (!isSingleDateReport && isAfter(startDate, effectiveEndDate)) {
       const message = "Дата начала периода не может быть позже даты окончания.";
       setExportError(message);
       toast.error("Экспорт не выполнен", { description: message });
@@ -255,7 +290,21 @@ export default function DataMonitoringClient() {
 
     try {
       const dateFrom = format(startDate, "yyyy-MM-dd");
-      const dateTo = format(endDate, "yyyy-MM-dd");
+      const dateTo = format(effectiveEndDate, "yyyy-MM-dd");
+
+      if (isBackendXlsxReport) {
+        const file = await downloadWbReportFile(
+          selectedReport,
+          dateFrom,
+          dateTo,
+        );
+
+        downloadBlob(file.blob, file.fileName);
+        setLastDownloadedAt(new Date());
+        toast.success("Файл готов", { description: file.fileName });
+        return;
+      }
+
       const rows = await fetchWbReportData(selectedReport, dateFrom, dateTo);
 
       if (!rows.length) {
@@ -295,7 +344,7 @@ export default function DataMonitoringClient() {
           <>
             <ReportPill
               icon={<ShieldCheck className="h-4 w-4" />}
-              label="7 отчетов"
+              label="8 отчетов"
             />
             <ReportPill
               icon={<FileSpreadsheet className="h-4 w-4" />}
@@ -323,7 +372,9 @@ export default function DataMonitoringClient() {
           label="Доступный период"
           value={periodLabel}
           description={
-            periodError
+            !shouldLoadAvailablePeriod
+              ? "Данные запрашиваются напрямую из Wildberries API."
+              : periodError
               ? periodError
               : `Записей: ${formatCount(availablePeriod?.countRecords)}`
           }
@@ -444,7 +495,9 @@ export default function DataMonitoringClient() {
             <div
               className={cn(
                 "rounded-[24px] border px-4 py-4",
-                periodLoading
+                !shouldLoadAvailablePeriod
+                  ? "border-slate-200 bg-slate-50/80"
+                  : periodLoading
                   ? "border-blue-200 bg-blue-50/70"
                   : periodError
                     ? "border-rose-200 bg-rose-50/70"
@@ -453,7 +506,16 @@ export default function DataMonitoringClient() {
                       : "border-amber-200 bg-amber-50/75",
               )}
             >
-              {periodLoading ? (
+              {!shouldLoadAvailablePeriod ? (
+                <div className="space-y-2">
+                  <div className="text-sm font-semibold text-slate-900">
+                    Запрос напрямую в Wildberries
+                  </div>
+                  <div className="text-sm text-slate-600">
+                    Доступность данных проверится во время формирования Excel.
+                  </div>
+                </div>
+              ) : periodLoading ? (
                 <div className="flex items-center gap-3 text-sm text-blue-800">
                   <Loader2 className="h-4 w-4 animate-spin" />
                   Проверяем доступные даты...
@@ -485,19 +547,31 @@ export default function DataMonitoringClient() {
           </section>
 
           <section className="space-y-5 rounded-[28px] border border-slate-200/80 bg-[radial-gradient(circle_at_top_right,rgba(15,23,42,0.08),transparent_40%),linear-gradient(180deg,rgba(255,255,255,0.98),rgba(248,250,252,0.98))] p-5 shadow-[0_18px_48px_-34px_rgba(15,23,42,0.28)]">
-            <div className="grid gap-3 md:grid-cols-2">
+            <div
+              className={cn(
+                "grid gap-3",
+                isSingleDateReport ? "md:grid-cols-1" : "md:grid-cols-2",
+              )}
+            >
               <DateField
-                label="Дата начала"
+                label={isSingleDateReport ? "Дата отчёта" : "Дата начала"}
                 value={startDate}
-                onSelect={setStartDate}
+                onSelect={(date) => {
+                  setStartDate(date);
+                  if (isSingleDateReport) {
+                    setEndDate(date);
+                  }
+                }}
                 disabled={calendarDisabled}
               />
-              <DateField
-                label="Дата окончания"
-                value={endDate}
-                onSelect={setEndDate}
-                disabled={calendarDisabled}
-              />
+              {!isSingleDateReport ? (
+                <DateField
+                  label="Дата окончания"
+                  value={endDate}
+                  onSelect={setEndDate}
+                  disabled={calendarDisabled}
+                />
+              ) : null}
             </div>
 
             <div className="rounded-[24px] border border-slate-200 bg-white/85 px-4 py-4">
@@ -513,6 +587,11 @@ export default function DataMonitoringClient() {
               <div className="rounded-[22px] border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
                 Выбранные даты выходят за доступный период. Файл может оказаться
                 пустым.
+              </div>
+            ) : isSingleDateReport ? (
+              <div className="rounded-[22px] border border-slate-200 bg-white/80 px-4 py-3 text-sm text-slate-600">
+                WB сформирует снимок остатков за выбранную дату. Подготовка может
+                занять несколько минут.
               </div>
             ) : (
               <div className="rounded-[22px] border border-slate-200 bg-white/80 px-4 py-3 text-sm text-slate-600">
@@ -542,6 +621,11 @@ export default function DataMonitoringClient() {
             {exportError ? (
               <div className="rounded-[22px] border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
                 {exportError}
+              </div>
+            ) : isSingleDateReport ? (
+              <div className="rounded-[22px] border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+                Готовый Excel формируется на сервере и скачивается сразу после
+                подготовки.
               </div>
             ) : (
               <div className="rounded-[22px] border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">

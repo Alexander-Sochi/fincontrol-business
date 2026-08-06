@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { COOKIE_NAMES } from "@/lib/cookieNames";
 import {
   WB_REPORTS_BY_ROUTE_SEGMENT,
+  isWbBackendXlsxReportCode,
   isWbReportRouteSegment,
 } from "@/lib/dataMonitoring";
 import { getReportBackendBaseUrl } from "@/lib/reportBackend";
@@ -328,6 +329,125 @@ export async function proxyWbGetDate(
     }
 
     return NextResponse.json(backendPayload.payload);
+  } catch {
+    return NextResponse.json(
+      {
+        message: "Не удалось подготовить файл. Попробуйте позже.",
+      },
+      { status: 502 },
+    );
+  }
+}
+
+export async function proxyWbDownload(
+  request: NextRequest,
+  reportSegment: string,
+) {
+  const report = resolveReport(reportSegment);
+
+  if (!report || !isWbBackendXlsxReportCode(report.code)) {
+    return NextResponse.json(
+      { message: "Не удалось открыть отчёт." },
+      { status: 404 },
+    );
+  }
+
+  const authorizationHeader = await resolveAuthorizationHeader();
+
+  if (!authorizationHeader) {
+    return buildUnauthorizedResponse();
+  }
+
+  const backendBaseUrl = getBackendBaseUrl();
+
+  if (!backendBaseUrl) {
+    return NextResponse.json(
+      { message: "Сервис временно недоступен." },
+      { status: 500 },
+    );
+  }
+
+  const dateFrom = request.nextUrl.searchParams.get("dateFrom")?.trim() ?? "";
+  const dateTo = request.nextUrl.searchParams.get("dateTo")?.trim() ?? "";
+  const stockType = request.nextUrl.searchParams.get("stockType")?.trim();
+
+  if (!dateFrom || !dateTo) {
+    return buildBadRequestResponse("Выберите дату отчёта.");
+  }
+
+  if (!isDateOnly(dateFrom) || !isDateOnly(dateTo)) {
+    return buildBadRequestResponse(
+      "Дата должна быть передана в формате YYYY-MM-DD.",
+    );
+  }
+
+  if (dateFrom !== dateTo) {
+    return buildBadRequestResponse(
+      "Для отчёта остатков WB на дату выберите один день.",
+    );
+  }
+
+  try {
+    const backendUrl = new URL(
+      `${backendBaseUrl}/finapi/${report.routeSegment}/GetDate`,
+    );
+    if (stockType) {
+      backendUrl.searchParams.set("stockType", stockType);
+    }
+
+    const response = await fetch(backendUrl, {
+      method: "GET",
+      cache: "no-store",
+      headers: {
+        Accept:
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        Authorization: authorizationHeader,
+        dateFrom,
+        dateTo,
+      },
+    });
+
+    if (!response.ok) {
+      const backendPayload = await readBackendPayload(response);
+
+      if (backendPayload.parseError) {
+        return NextResponse.json(
+          {
+            message: "Не удалось подготовить файл. Попробуйте позже.",
+          },
+          { status: 502 },
+        );
+      }
+
+      return buildProxyErrorResponse(
+        response.status,
+        backendPayload.payload,
+        `Не удалось подготовить отчёт «${report.label}».`,
+      );
+    }
+
+    const file = await response.arrayBuffer();
+    if (!file.byteLength) {
+      return NextResponse.json(
+        { message: "Сервис вернул пустой файл отчёта." },
+        { status: 502 },
+      );
+    }
+
+    const headers = new Headers();
+    headers.set(
+      "Content-Type",
+      response.headers.get("content-type") ??
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    );
+    headers.set("Cache-Control", "no-store");
+
+    const contentDisposition = response.headers.get("content-disposition");
+    if (contentDisposition) {
+      headers.set("Content-Disposition", contentDisposition);
+    }
+
+    return new NextResponse(file, { status: 200, headers });
   } catch {
     return NextResponse.json(
       {

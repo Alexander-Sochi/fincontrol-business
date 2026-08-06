@@ -2,9 +2,14 @@ import {
   type AvailablePeriod,
   type WbReportCode,
   WB_REPORTS_BY_CODE,
+  isWbBackendXlsxReportCode,
 } from "@/lib/dataMonitoring";
 
 export type ReportData = Record<string, unknown>;
+export type DownloadReportFile = {
+  blob: Blob;
+  fileName: string;
+};
 export type FetchReportFn = (
   startDate: string,
   endDate: string,
@@ -83,6 +88,71 @@ async function requestApi<T>(
   return payload as T;
 }
 
+async function requestFile(
+  url: string,
+  fallbackMessage: string,
+  fallbackFileName: string,
+  signal?: AbortSignal,
+): Promise<DownloadReportFile> {
+  const response = await fetch(url, {
+    method: "GET",
+    headers: {
+      Accept: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    },
+    signal,
+  });
+
+  if (!response.ok) {
+    const rawText = (await response.text()).trim();
+    let payload: unknown = rawText;
+
+    if (rawText) {
+      try {
+        payload = JSON.parse(rawText) as unknown;
+      } catch {
+        payload = rawText;
+      }
+    }
+
+    if (response.status === 401) {
+      throw new Error("Сессия истекла. Войдите снова.");
+    }
+
+    throw new Error(extractApiErrorMessage(payload, fallbackMessage));
+  }
+
+  const blob = await response.blob();
+
+  if (!blob.size) {
+    throw new Error("Сервис вернул пустой файл отчёта.");
+  }
+
+  return {
+    blob,
+    fileName:
+      extractFileName(response.headers.get("content-disposition")) ??
+      fallbackFileName,
+  };
+}
+
+function extractFileName(contentDisposition: string | null) {
+  if (!contentDisposition) {
+    return null;
+  }
+
+  const encodedMatch = contentDisposition.match(/filename\*=UTF-8''([^;]+)/i);
+  if (encodedMatch?.[1]) {
+    try {
+      return decodeURIComponent(encodedMatch[1].trim());
+    } catch {
+      return encodedMatch[1].trim();
+    }
+  }
+
+  const match = contentDisposition.match(/filename="?([^";]+)"?/i);
+  return match?.[1]?.trim() || null;
+}
+
 function normalizeAvailablePeriod(payload: unknown): AvailablePeriod {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     return {};
@@ -144,6 +214,25 @@ export async function fetchWbReportData(
   return payload as ReportData[];
 }
 
+export async function downloadWbReportFile(
+  reportCode: WbReportCode,
+  startDate: string,
+  endDate: string,
+  signal?: AbortSignal,
+) {
+  if (!isWbBackendXlsxReportCode(reportCode)) {
+    throw new Error("Этот отчёт выгружается через табличный JSON-экспорт.");
+  }
+
+  const report = WB_REPORTS_BY_CODE[reportCode];
+  return requestFile(
+    `/api/reportsWb/${report.routeSegment}/Download?dateFrom=${encodeURIComponent(startDate)}&dateTo=${encodeURIComponent(endDate)}`,
+    `Не удалось подготовить отчёт «${report.label}».`,
+    `wb_stock_history_${startDate}.xlsx`,
+    signal,
+  );
+}
+
 export const reportFetchers: Record<WbReportCode, FetchReportFn> = {
   salesReport: (startDate, endDate, options) =>
     fetchWbReportData("salesReport", startDate, endDate, options?.signal),
@@ -160,6 +249,9 @@ export const reportFetchers: Record<WbReportCode, FetchReportFn> = {
     ),
   warehouseReport: (startDate, endDate, options) =>
     fetchWbReportData("warehouseReport", startDate, endDate, options?.signal),
+  wbStockHistoryOnDate: () => {
+    throw new Error("Отчёт Остатки WB На Дату выгружается готовым Excel-файлом.");
+  },
   realizedSalesReportDaily: (startDate, endDate, options) =>
     fetchWbReportData(
       "realizedSalesReportDaily",

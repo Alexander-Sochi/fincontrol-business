@@ -50,6 +50,11 @@ export const WB_REPORTS_BY_CODE = {
     description: "Остатки на складах.",
     routeSegment: "WarehouseReport",
   },
+  wbStockHistoryOnDate: {
+    label: "Отчёт Остатки WB На Дату",
+    description: "Готовый Excel-файл с остатками на складах WB за выбранную дату.",
+    routeSegment: "WbStockHistoryReport",
+  },
   realizedSalesReportDaily: {
     label: "Реализации (дневной)",
     description: "Дневной отчет по реализациям.",
@@ -72,6 +77,7 @@ export const WB_REPORT_ORDER = [
   "paidStorage",
   "realizedSalesReport",
   "warehouseReport",
+  "wbStockHistoryOnDate",
   "realizedSalesReportDaily",
   "advertisementPeriod",
 ] as const satisfies readonly WbReportCode[];
@@ -99,6 +105,10 @@ export const WB_REPORTS_BY_ROUTE_SEGMENT: Record<
   WarehouseReport: {
     code: "warehouseReport",
     ...WB_REPORTS_BY_CODE.warehouseReport,
+  },
+  WbStockHistoryReport: {
+    code: "wbStockHistoryOnDate",
+    ...WB_REPORTS_BY_CODE.wbStockHistoryOnDate,
   },
   RealizedSalesReportDaily: {
     code: "realizedSalesReportDaily",
@@ -133,6 +143,22 @@ export function isWbReportRouteSegment(
   value: string,
 ): value is WbReportRouteSegment {
   return value in WB_REPORTS_BY_ROUTE_SEGMENT;
+}
+
+export function isWbBackendXlsxReportCode(
+  value: WbReportCode,
+): value is "wbStockHistoryOnDate" {
+  return value === "wbStockHistoryOnDate";
+}
+
+export function isWbSingleDateReportCode(
+  value: WbReportCode,
+): value is "wbStockHistoryOnDate" {
+  return value === "wbStockHistoryOnDate";
+}
+
+export function hasWbAvailablePeriod(value: WbReportCode) {
+  return !isWbSingleDateReportCode(value);
 }
 
 export function getMarketplaceReportOptions(marketplace: MarketplaceCode) {
