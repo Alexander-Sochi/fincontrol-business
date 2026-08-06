@@ -88,19 +88,52 @@ async function requestApi<T>(
   return payload as T;
 }
 
+async function refreshAuthSession(signal?: AbortSignal) {
+  try {
+    const response = await fetch("/api/auth/refreshToken", {
+      method: "GET",
+      credentials: "same-origin",
+      headers: {
+        Accept: "application/json",
+      },
+      signal,
+    });
+
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 async function requestFile(
   url: string,
   fallbackMessage: string,
   fallbackFileName: string,
   signal?: AbortSignal,
+  retryOnUnauthorized = true,
 ): Promise<DownloadReportFile> {
   const response = await fetch(url, {
     method: "GET",
+    credentials: "same-origin",
     headers: {
       Accept: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     },
     signal,
   });
+
+  if (response.status === 401 && retryOnUnauthorized) {
+    const refreshed = await refreshAuthSession(signal);
+
+    if (refreshed) {
+      return requestFile(
+        url,
+        fallbackMessage,
+        fallbackFileName,
+        signal,
+        false,
+      );
+    }
+  }
 
   if (!response.ok) {
     const rawText = (await response.text()).trim();

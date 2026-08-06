@@ -49,7 +49,7 @@ import { useStore } from "@/store/store";
 type TextFieldName = Exclude<keyof RegistrationFormValues, "policy">;
 type FieldHintTone = "default" | "warn" | "success";
 
-const russianEmailExamples = ["manager@firma.ru", "finance@trade.ru"];
+const russianEmailExamples = ["manager@mail.ru", "manager@yandex.ru"];
 const fieldErrorLabels: Record<keyof RegistrationFormValues, string> = {
   firstName: "Имя",
   lastName: "Фамилия",
@@ -454,8 +454,7 @@ export default function Registration() {
             <div>
               <strong>Здесь создается аккаунт ФинТандем.</strong>
               <p className="mt-1 text-sky-100/80">
-                Почта станет вашим логином для входа. Логины от 1С, банка,
-                42Clouds или API сюда вводить не нужно.
+                Почта станет вашим логином для входа.
               </p>
             </div>
           </div>

@@ -60,7 +60,7 @@ export default function Page() {
             <div className="mb-7 text-center">
               <div className="mx-auto mb-3 inline-flex items-center gap-2 rounded-full border border-[#21406b] bg-[#0c1d37] px-3 py-1 text-[12px] font-medium text-[#8fd3ff]">
                 <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.9)]" />
-                7 дней бесплатного доступа
+                14 дней бесплатного доступа
               </div>
 
               <h1 className="text-[24px] font-semibold tracking-normal text-white">

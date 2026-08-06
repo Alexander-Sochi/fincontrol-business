@@ -13,7 +13,7 @@ const validRegistrationValues = {
   lastName: "Иванов",
   legalEntity: "ООО ФинКонтроль",
   phone: "(999) 123-45-67",
-  email: "manager@firma.ru",
+  email: "manager@mail.ru",
   password: "Aa123!",
   confirmPassword: "Aa123!",
   policy: true,
@@ -21,7 +21,7 @@ const validRegistrationValues = {
 
 describe("registration email validation", () => {
   it("allows corporate email addresses in the .ru zone", () => {
-    const email = "finance@trade.ru";
+    const email = "manager@yandex.ru";
 
     expect(isAllowedRussianRegistrationEmail(email)).toBe(true);
     expect(getEmailValidationMessage(email)).toBeNull();
