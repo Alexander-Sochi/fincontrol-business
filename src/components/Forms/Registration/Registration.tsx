@@ -49,7 +49,7 @@ import { useStore } from "@/store/store";
 type TextFieldName = Exclude<keyof RegistrationFormValues, "policy">;
 type FieldHintTone = "default" | "warn" | "success";
 
-const russianEmailExamples = ["ivan@company.ru", "n.vishkina@blstcs.ru"];
+const russianEmailExamples = ["manager@firma.ru", "finance@trade.ru"];
 const fieldErrorLabels: Record<keyof RegistrationFormValues, string> = {
   firstName: "Имя",
   lastName: "Фамилия",
