@@ -1,6 +1,10 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
+import {
+  ReportHero,
+  ReportPill,
+} from "@/components/Reports/FintechReportChrome";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -1026,7 +1030,6 @@ export default function SubscriptionPage() {
   const bestOfferDescription = bestOffer
     ? `${bestOffer.plan.name}: ${formatCurrency(getPeriodMonthlyPrice(bestOffer.period))} / мес при оплате на ${formatMonthsLabel(bestOffer.period.months)}`
     : "Гибкая оплата на удобный для вас срок.";
-  const plansCount = orderedPlans.length || fallbackPlans.length;
 
   return (
     <div className="min-h-screen w-full bg-[linear-gradient(180deg,#f6f9ff_0%,#f8fafc_38%,#ffffff_100%)]">
@@ -1061,109 +1064,30 @@ export default function SubscriptionPage() {
           </div>
         </div>
 
-        <section className="mt-4 overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-[0_32px_90px_-62px_rgba(15,23,42,0.48)]">
-          <div className="grid min-[1180px]:grid-cols-[minmax(0,1fr)_360px]">
-            <div className="app-hero-surface relative overflow-hidden p-4 text-white sm:p-5 2xl:p-6">
-              <div className="relative max-w-4xl">
-                <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-slate-900/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/95 backdrop-blur">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Billing cockpit
-                </div>
-
-                <h1 className="mt-3 text-[1.65rem] font-semibold leading-tight tracking-tight sm:text-[1.95rem] min-[1450px]:text-[2.25rem]">
-                  Управление тарифом и оплатой
-                </h1>
-                <p className="mt-2 max-w-2xl text-sm leading-6 text-blue-50/90 min-[1450px]:text-[15px]">
-                  Финансовый контур подписки: текущий доступ, срок лицензии,
-                  выгода периода и переход к оплате собраны в одном рабочем
-                  экране.
-                </p>
-
-                <div className="mt-4 grid gap-2 sm:grid-cols-3">
-                  <div className="border-white/18 bg-white/12 rounded-[16px] border px-3 py-2.5 backdrop-blur">
-                    <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-100">
-                      Тариф
-                    </div>
-                    <div className="mt-1.5 truncate text-sm font-semibold text-white">
-                      {currentPlan}
-                    </div>
-                  </div>
-                  <div className="border-white/18 bg-white/12 rounded-[16px] border px-3 py-2.5 backdrop-blur">
-                    <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-blue-100">
-                      Лицензия до
-                    </div>
-                    <div className="mt-1.5 truncate text-sm font-semibold text-white">
-                      {licenseEndDate}
-                    </div>
-                  </div>
-                  <div className="bg-emerald-300/16 rounded-[16px] border border-emerald-200/40 px-3 py-2.5 backdrop-blur">
-                    <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-emerald-50">
-                      Выгода
-                    </div>
-                    <div className="mt-1.5 truncate text-sm font-semibold text-white">
-                      {bestOfferValue}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="border-t border-slate-800 bg-slate-950 p-4 text-white min-[1180px]:border-l min-[1180px]:border-t-0 2xl:p-5">
-              <div className="flex h-full flex-col justify-between gap-3">
-                <div>
-                  <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-300">
-                    <Wallet className="h-3.5 w-3.5 text-emerald-300" />
-                    Payment desk
-                  </div>
-
-                  <div className="mt-3 rounded-[22px] border border-white/10 bg-white/[0.06] p-3">
-                    <div className="flex items-center justify-between gap-4">
-                      <div>
-                        <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">
-                          Варианты
-                        </div>
-                        <div className="mt-1 text-2xl font-semibold tracking-tight">
-                          {plansCount}
-                        </div>
-                      </div>
-                      <div className="flex h-10 w-10 items-center justify-center rounded-[16px] bg-blue-500/20 text-blue-200">
-                        <ShieldCheck className="h-5 w-5" />
-                      </div>
-                    </div>
-
-                    <div className="mt-3 space-y-2">
-                      {[
-                        "Выбор периода",
-                        "Расчет продления",
-                        "Онлайн-оплата",
-                      ].map((item, index) => (
-                        <div
-                          key={item}
-                          className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-slate-900/60 px-3 py-2 text-sm"
-                        >
-                          <span className="flex items-center gap-2 text-slate-200">
-                            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/10 text-[11px] text-white">
-                              {index + 1}
-                            </span>
-                            {item}
-                          </span>
-                          <Check className="h-4 w-4 text-emerald-300" />
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="rounded-[18px] border border-emerald-300/20 bg-emerald-400/10 px-3 py-2 text-sm leading-6 text-emerald-50">
-                  Максимальная экономия:{" "}
-                  <span className="font-semibold text-white">
-                    {bestOfferValue}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+        <ReportHero
+          className="mt-4"
+          eyebrow="Подписка и оплата"
+          title="Управление тарифом и оплатой"
+          description="Текущий доступ, срок лицензии, выгода периода и переход к оплате собраны в одном рабочем экране."
+          pills={
+            <>
+              <ReportPill
+                icon={<CreditCard className="h-4 w-4" />}
+                label={`Тариф: ${currentPlan}`}
+              />
+              <ReportPill
+                icon={<CalendarClock className="h-4 w-4" />}
+                label={`Лицензия до: ${licenseEndDate}`}
+                accent="amber"
+              />
+              <ReportPill
+                icon={<ShieldCheck className="h-4 w-4" />}
+                label={`Выгода: ${bestOfferValue}`}
+                accent={bestOffer ? "emerald" : "blue"}
+              />
+            </>
+          }
+        />
 
         <section className="mt-4 grid w-full gap-3 min-[1180px]:grid-cols-3">
           <SubscriptionStatusCard

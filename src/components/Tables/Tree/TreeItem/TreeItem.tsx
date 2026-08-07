@@ -20,10 +20,11 @@ interface ExtendedTreeItemProps
   extends TreeItemComponentProps<TreeItemData> {
   onEdit?: (item: TreeItemData) => void;
   onDelete?: (item: TreeItemData) => void;
+  isDisabled?: boolean;
 }
 
 const TreeItem = React.forwardRef<HTMLDivElement, ExtendedTreeItemProps>(
-  ({ onEdit, onDelete, ...props }, ref) => {
+  ({ onEdit, onDelete, isDisabled = false, ...props }, ref) => {
     if (props.item.isDeleted) return null;
 
     const isSystem = isSystemDdsItem(props.item);
@@ -79,7 +80,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, ExtendedTreeItemProps>(
             <Button
               variant="ghost"
               size="icon"
-              disabled={isSystem}
+              disabled={isSystem || isDisabled}
               onClick={() => onEdit?.(props.item)}
             >
               <Pencil className="h-4 w-4" />
@@ -87,7 +88,7 @@ const TreeItem = React.forwardRef<HTMLDivElement, ExtendedTreeItemProps>(
             <Button
               variant="ghost"
               size="icon"
-              disabled={isSystem}
+              disabled={isSystem || isDisabled}
               onClick={() => onDelete?.(props.item)}
             >
               <X className="h-4 w-4" />

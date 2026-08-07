@@ -18,7 +18,7 @@ export default function InstructionsButton({ href }: { href?: string }) {
       <Button
         asChild
         variant="default"
-        className="group h-10 rounded-3xl bg-slate-800 text-base"
+        className="app-minimalist-hide group h-10 rounded-3xl bg-slate-800 text-base"
       >
         <Link href={href}>{content}</Link>
       </Button>
@@ -28,7 +28,7 @@ export default function InstructionsButton({ href }: { href?: string }) {
   return (
     <Button
       variant="default"
-      className="group h-10 rounded-3xl bg-slate-800 text-base"
+      className="app-minimalist-hide group h-10 rounded-3xl bg-slate-800 text-base"
     >
       {content}
     </Button>

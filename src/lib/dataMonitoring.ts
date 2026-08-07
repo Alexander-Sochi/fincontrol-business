@@ -52,7 +52,7 @@ export const WB_REPORTS_BY_CODE = {
   },
   wbStockHistoryOnDate: {
     label: "Отчёт Остатки WB На Дату",
-    description: "Готовый Excel-файл с остатками на складах WB за выбранную дату.",
+    description: "Готовый Excel-файл из подготовленного snapshot остатков WB за выбранную дату.",
     routeSegment: "WbStockHistoryReport",
   },
   realizedSalesReportDaily: {

@@ -8,6 +8,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { Column } from "@tanstack/react-table";
 import {
   flexRender,
@@ -53,6 +54,7 @@ import {
   TransactionLogFormField,
   FieldNames,
 } from "@/components/Forms/TransactionLog/TransactionLogForms";
+import { useFloatingTableHeader } from "@/hooks/useFloatingTableHeader";
 import { useStore } from "@/store/store";
 
 interface TransactionLogProps {
@@ -154,6 +156,8 @@ export default function TransactionLogTable({
     TRANSACTION_LOG_CHUNK_SIZE,
   );
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
+  const desktopTableContainerRef = useRef<HTMLDivElement | null>(null);
+  const desktopHeaderRowRef = useRef<HTMLTableRowElement | null>(null);
   const headerCellRefs = useRef<Record<string, HTMLTableCellElement | null>>(
     {},
   );
@@ -1065,6 +1069,38 @@ export default function TransactionLogTable({
     [rows, visibleRowsLimit],
   );
   const hasMoreRows = visibleRows.length < rows.length;
+  const floatingHeaderLayout = useFloatingTableHeader({
+    active: !isLoading && rows.length > 0,
+    containerRef: desktopTableContainerRef,
+    headerRef: desktopHeaderRowRef,
+  });
+  const floatingHeaderColumns = useMemo(() => {
+    let left = 0;
+
+    return tableVisibleColumnIds.map((columnId) => {
+      const width = getDesktopColumnWidth(columnId);
+      const column = { columnId, left, width };
+
+      left += width;
+
+      return column;
+    });
+  }, [isWideDesktop, measuredColumnWidths, tableVisibleColumnIds]);
+  const floatingHeaderColumnById = useMemo(
+    () =>
+      new Map(
+        floatingHeaderColumns.map((column) => [column.columnId, column]),
+      ),
+    [floatingHeaderColumns],
+  );
+  const floatingHeaderWidth = useMemo(
+    () =>
+      floatingHeaderColumns.reduce(
+        (totalWidth, column) => totalWidth + column.width,
+        0,
+      ),
+    [floatingHeaderColumns],
+  );
 
   const loadMoreRows = useCallback(() => {
     setVisibleRowsLimit((current) =>
@@ -1125,6 +1161,79 @@ export default function TransactionLogTable({
         )}
       </div>
     ) : null;
+  const floatingHeader =
+    floatingHeaderLayout.isVisible &&
+    table.getHeaderGroups()[0] &&
+    typeof document !== "undefined"
+      ? createPortal(
+          <div
+            className="fixed z-[70] hidden overflow-hidden rounded-t-[18px] border-x border-t border-slate-200/80 bg-white/95 shadow-[0_18px_42px_-28px_rgba(15,23,42,0.45)] backdrop-blur min-[1450px]:block"
+            style={{
+              left: `${floatingHeaderLayout.left}px`,
+              top: `${floatingHeaderLayout.top}px`,
+              width: `${floatingHeaderLayout.width}px`,
+              height: `${floatingHeaderLayout.height}px`,
+            }}
+          >
+            <div
+              className="relative h-full"
+              style={{
+                width: `${Math.max(
+                  floatingHeaderWidth,
+                  floatingHeaderLayout.scrollWidth,
+                )}px`,
+              }}
+            >
+              {table.getHeaderGroups()[0].headers.map((header) => {
+                const column = floatingHeaderColumnById.get(header.column.id);
+
+                if (!column) {
+                  return null;
+                }
+
+                const isPinned = stickyColumnIdSet.has(header.column.id);
+                const left = isPinned
+                  ? (pinnedColumnLeftOffsets[header.column.id] ?? 0)
+                  : column.left - floatingHeaderLayout.scrollLeft;
+
+                return (
+                  <div
+                    key={header.id}
+                    className={`absolute top-0 flex h-full min-w-0 whitespace-normal break-words border-b border-slate-200/80 bg-white/95 px-2 pb-1 pt-0.5 text-[8px] font-semibold leading-4 tracking-[0.02em] text-slate-500 backdrop-blur min-[1680px]:px-2.5 min-[1680px]:pb-1.5 min-[1680px]:pt-1 min-[1680px]:text-[9px] ${
+                      isPinned
+                        ? pinnedColumnIdSet.has(header.column.id)
+                          ? "z-20 text-blue-700"
+                          : "z-20"
+                        : "z-10"
+                    } ${
+                      isPinned && lastPinnedColumnId === header.column.id
+                        ? "border-r border-blue-200/90 shadow-[8px_0_18px_-14px_rgba(37,99,235,0.35)]"
+                        : ""
+                    }`}
+                    style={{
+                      left: `${left}px`,
+                      width: `${column.width}px`,
+                    }}
+                  >
+                    {header.isPlaceholder ? null : (
+                      <div className="flex min-w-0 items-start gap-1">
+                        <div className="min-w-0 flex-1">
+                          {flexRender(
+                            header.column.columnDef.header,
+                            header.getContext(),
+                          )}
+                        </div>
+                        {renderColumnPinButton(header.column.id)}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>,
+          document.body,
+        )
+      : null;
 
   if (!isAddingNew && !data.length && !isLoading) {
     return (
@@ -1165,12 +1274,16 @@ export default function TransactionLogTable({
       </div>
 
       <div className="hidden min-[1450px]:block">
-        <div className="pb-2">
+        <div ref={desktopTableContainerRef} className="pb-2">
+          {floatingHeader}
           <Table className="table-fill-height w-max min-w-[1358px] table-auto border-separate text-[11px] [border-spacing:0_8px] min-[1680px]:min-w-[1480px] min-[1680px]:text-sm min-[1680px]:[border-spacing:0_10px]">
             <TableHeader>
-              {table.getHeaderGroups().map((headerGroup) => (
+              {table.getHeaderGroups().map((headerGroup, headerGroupIndex) => (
                 <TableRow
                   key={headerGroup.id}
+                  ref={
+                    headerGroupIndex === 0 ? desktopHeaderRowRef : undefined
+                  }
                   className="border-0 hover:bg-transparent"
                 >
                   {headerGroup.headers.map((header) => (

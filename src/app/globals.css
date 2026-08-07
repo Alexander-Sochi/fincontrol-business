@@ -164,6 +164,25 @@ html {
       auto,
       auto;
   }
+
+  html.app-minimalist body {
+    background: #f8fafc !important;
+  }
+
+  html.app-minimalist .app-hero-shell,
+  html.app-minimalist .app-minimalist-hide {
+    display: none !important;
+  }
+
+  html.app-minimalist header > div {
+    border-color: rgba(203, 213, 225, 0.92) !important;
+    background: rgba(255, 255, 255, 0.94) !important;
+    box-shadow: 0 14px 34px -28px rgba(15, 23, 42, 0.42) !important;
+  }
+
+  html.app-minimalist main {
+    color: #0f172a;
+  }
 }
 
 input[type="number"]::-webkit-inner-spin-button,

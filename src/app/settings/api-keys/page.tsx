@@ -2,6 +2,7 @@ import ApiKeysSettingsScreen from "./ApiKeysSettingsScreen";
 import { cookies } from "next/headers";
 
 import { COOKIE_NAMES } from "@/lib/cookieNames";
+import { buildFinancialApiUrl } from "@/lib/financialApi";
 import { requireTariffAccess } from "@/lib/tariffAccessServer";
 import type { ApiKeysDataOzon, ApiKeysDataWb } from "@/types/types";
 
@@ -152,18 +153,17 @@ export default async function ApiKeysPage() {
   await requireTariffAccess("/settings/api-keys");
 
   const token = (await cookies()).get(COOKIE_NAMES.ACCESS)?.value;
-  const backendUrl = process.env.URL_BACK;
 
   const [initialWildberries, initialOzon] =
-    token && backendUrl
+    token
       ? await Promise.all([
           fetchMarketplaceKey(
-            `${backendUrl}/finapi/AuthTokensWB/Get`,
+            buildFinancialApiUrl("/AuthTokensWB/Get"),
             token,
             normalizeWildberriesPayload,
           ),
           fetchMarketplaceKey(
-            `${backendUrl}/finapi/AuthTokensOzon`,
+            buildFinancialApiUrl("/AuthTokensOzon"),
             token,
             normalizeOzonPayload,
           ),

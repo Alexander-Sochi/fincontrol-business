@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import AddCategoryForm from "@/components/Forms/DDSDirectory/AddCategoryForm";
 import Loader from "@/components/LoaderForTables/Loader";
@@ -20,6 +20,7 @@ export default function DDSDirectory() {
   const [isAddingSubcategory, setIsAddingSubcategory] = useState(false);
   const [isInitialData, setIsInitialData] = useState(true);
   const [editingItem, setEditingItem] = useState<TreeItemData | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     const load = async () => {
@@ -48,9 +49,46 @@ export default function DDSDirectory() {
     return () => window.removeEventListener("beforeunload", handler);
   }, [isChanged]);
 
+  const persistData = useCallback(
+    async (nextData: TreeItemData[]) => {
+      setChanged(true);
+      setIsSaving(true);
+
+      try {
+        const usePost =
+          isInitialData ||
+          nextData.every((item) => item.id.startsWith("TEMP_ID"));
+
+        const result = await saveDDSDirectory(nextData, usePost);
+
+        if (result !== "success") {
+          return;
+        }
+
+        const updated = await fetchDDSDirectory();
+
+        if (updated) {
+          setData(updated);
+        }
+
+        setChanged(false);
+        setIsInitialData(false);
+      } catch (error) {
+        console.error("autoSaveDDS error: ", error);
+        setChanged(true);
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [isInitialData],
+  );
+
   const handleAddItem = (item: TreeItemData) => {
     setChanged(true);
-    setData((prev) => [...prev, item]);
+    const nextData = [...data, item];
+
+    setData(nextData);
+    void persistData(nextData);
   };
 
   const handleAddSubItem = (newItem: TreeItemData, parentId?: string) => {
@@ -83,12 +121,15 @@ export default function DDSDirectory() {
         return item;
       });
 
-    setData((prev) => addChild(prev));
     setChanged(true);
+    const nextData = addChild(data);
+
+    setData(nextData);
+    void persistData(nextData);
   };
 
   const handleEdit = (item: TreeItemData) => {
-    if (isSystemDdsItem(item)) return;
+    if (isSaving || isSystemDdsItem(item)) return;
 
     setEditingItem(item);
   };
@@ -109,28 +150,15 @@ export default function DDSDirectory() {
         return item;
       });
 
-    setData(updateTree(data));
+    const nextData = updateTree(data);
+
+    setData(nextData);
     setEditingItem(null);
-  };
-
-  const handleSave = async () => {
-    const usePost =
-      isInitialData ||
-      data.every((item) => item.id.startsWith("TEMP_ID"));
-
-    const result = await saveDDSDirectory(data, usePost);
-
-    if (result === "success") {
-      setChanged(false);
-      setIsInitialData(false);
-
-      const updated = await fetchDDSDirectory();
-      if (updated) setData(updated);
-    }
+    void persistData(nextData);
   };
 
   const handleDelete = (item: TreeItemData) => {
-    if (isSystemDdsItem(item)) return;
+    if (isSaving || isSystemDdsItem(item)) return;
 
     setChanged(true);
 
@@ -154,7 +182,18 @@ export default function DDSDirectory() {
         return currentItem;
       });
 
-    setData(mark(data));
+    const nextData = mark(data);
+
+    setData(nextData);
+    void persistData(nextData);
+  };
+
+  const handleTreeItemsChange = (items: TreeItemData[]) => {
+    setData(items);
+  };
+
+  const handleTreeChange = (items: TreeItemData[]) => {
+    void persistData(items);
   };
 
   const isEditingSub = editingItem?.parentId;
@@ -167,6 +206,7 @@ export default function DDSDirectory() {
             variant="default"
             className="h-12 rounded-3xl px-6 text-sm sm:px-8 sm:text-base"
             onClick={() => setIsAddingCategory(true)}
+            disabled={isSaving}
           >
             Добавить категорию
           </Button>
@@ -175,21 +215,12 @@ export default function DDSDirectory() {
             variant="secondary"
             className="h-12 rounded-3xl px-6 text-sm text-white sm:px-8 sm:text-base"
             onClick={() => setIsAddingSubcategory(true)}
-            disabled={data.length === 0}
+            disabled={data.length === 0 || isSaving}
           >
             Добавить подкатегорию
           </Button>
         </div>
 
-        <Button
-          variant="outline"
-          className="h-12 w-full rounded-3xl px-6 text-sm text-white sm:w-auto sm:px-8 sm:text-base"
-          style={{ backgroundColor: "#22C55E" }}
-          disabled={!isChanged}
-          onClick={handleSave}
-        >
-          Сохранить
-        </Button>
       </div>
 
       <div className="overflow-x-auto">
@@ -207,10 +238,11 @@ export default function DDSDirectory() {
           ) : (
             <Tree
               items={data}
-              setItems={setData}
-              onChange={() => setChanged(true)}
+              setItems={handleTreeItemsChange}
+              onChange={handleTreeChange}
               onEdit={handleEdit}
               onDelete={handleDelete}
+              isDisabled={isSaving}
             />
           )}
         </div>

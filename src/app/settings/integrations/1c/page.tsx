@@ -1278,7 +1278,7 @@ export default function OneCIntegrationPage() {
 
               <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
                 {activeTab === "entries" ? (
-                  <table className="w-full min-w-[900px] text-left text-sm">
+                  <table className="w-full min-w-[1040px] text-left text-sm">
                     <thead className="bg-slate-50 text-xs text-slate-500">
                       <tr>
                         <th className="px-3 py-2">Дата</th>
@@ -1286,6 +1286,7 @@ export default function OneCIntegrationPage() {
                         <th className="px-3 py-2">Дт</th>
                         <th className="px-3 py-2">Кт</th>
                         <th className="px-3 py-2 text-right">Сумма</th>
+                        <th className="px-3 py-2">Кому платим</th>
                         <th className="px-3 py-2">Описание</th>
                         <th className="px-3 py-2">Статус</th>
                       </tr>
@@ -1298,6 +1299,7 @@ export default function OneCIntegrationPage() {
                           <td className="px-3 py-2 font-mono">{entry.debit_account_code}</td>
                           <td className="px-3 py-2 font-mono">{entry.credit_account_code}</td>
                           <td className="px-3 py-2 text-right font-medium">{formatMoney(entry.amount)}</td>
+                          <td className="max-w-[220px] truncate px-3 py-2">{entry.counterparty_name ?? "—"}</td>
                           <td className="max-w-[280px] truncate px-3 py-2">{entry.description}</td>
                           <td className="px-3 py-2">{entry.posting_status ?? "Не указан"}</td>
                         </tr>

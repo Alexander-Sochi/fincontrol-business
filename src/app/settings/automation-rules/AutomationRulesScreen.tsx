@@ -31,6 +31,7 @@ import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ReportHero } from "@/components/Reports/FintechReportChrome";
 import { SelectSearch, type Option } from "@/components/ui/select-search";
 import {
   Select,
@@ -1237,33 +1238,21 @@ export default function AutomationRulesScreen() {
 
   return (
     <div className="space-y-6 pb-12 pt-6">
-      <section className="duration-500 animate-in fade-in slide-in-from-bottom-4">
-        <Card className="overflow-hidden rounded-[32px] border border-slate-200/70 bg-white shadow-[0_28px_80px_-36px_rgba(15,23,42,0.35)]">
-          <div className="app-hero-surface relative overflow-hidden px-6 py-7 md:px-8 md:py-8">
-            <div className="relative flex flex-col gap-6 2xl:flex-row 2xl:items-end 2xl:justify-between">
-              <div className="max-w-3xl">
-                <Badge className="mb-3 inline-flex w-fit items-center gap-2 rounded-full border border-white/20 bg-slate-900/10 px-3 py-1.5 text-xs font-medium text-white/95 backdrop-blur">
-                  {UI.heroBadge}
-                </Badge>
-                <h1 className="text-2xl font-semibold tracking-tight text-white md:text-4xl">
-                  {UI.title}
-                </h1>
-                <p className="mt-3 max-w-2xl text-sm leading-6 text-blue-100/90 md:text-base">
-                  {UI.subtitle}
-                </p>
-              </div>
-
-              <Button
-                onClick={() => openCreateMode()}
-                className="h-12 rounded-2xl border border-white/20 bg-white px-5 font-semibold text-slate-950 shadow-[0_18px_40px_-24px_rgba(8,18,38,0.65)] hover:bg-blue-50"
-              >
-                <Plus className="mr-2 h-4 w-4" />
-                {UI.addRule}
-              </Button>
-            </div>
-          </div>
-        </Card>
-      </section>
+      <ReportHero
+        eyebrow={UI.heroBadge}
+        title={UI.title}
+        description={UI.subtitle}
+        className="duration-500 animate-in fade-in slide-in-from-bottom-4"
+        actions={
+          <Button
+            onClick={() => openCreateMode()}
+            className="h-10 rounded-full border border-white/20 bg-white px-4 text-sm font-semibold text-slate-950 shadow-[0_18px_40px_-24px_rgba(8,18,38,0.65)] hover:bg-blue-50"
+          >
+            <Plus className="mr-2 h-4 w-4" />
+            {UI.addRule}
+          </Button>
+        }
+      />
 
       <div className="grid gap-4 duration-700 animate-in fade-in slide-in-from-bottom-4 md:grid-cols-3">
         <MetricCard

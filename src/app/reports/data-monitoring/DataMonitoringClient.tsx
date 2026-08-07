@@ -169,7 +169,7 @@ export default function DataMonitoringClient() {
       ? { before: availableFrom, after: availableTo }
       : undefined;
   const periodLabel = !shouldLoadAvailablePeriod
-    ? "Дата из WB"
+    ? "Данные из базы"
     : availableFrom && availableTo
       ? `${formatPeriodDate(availableFrom)} - ${formatPeriodDate(availableTo)}`
       : periodLoading
@@ -373,7 +373,7 @@ export default function DataMonitoringClient() {
           value={periodLabel}
           description={
             !shouldLoadAvailablePeriod
-              ? "Данные запрашиваются напрямую из Wildberries API."
+              ? "Отчёт собирается из подготовленного snapshot в WildberriesApi."
               : periodError
               ? periodError
               : `Записей: ${formatCount(availablePeriod?.countRecords)}`
@@ -509,10 +509,10 @@ export default function DataMonitoringClient() {
               {!shouldLoadAvailablePeriod ? (
                 <div className="space-y-2">
                   <div className="text-sm font-semibold text-slate-900">
-                    Запрос напрямую в Wildberries
+                    Подготовленные данные WildberriesApi
                   </div>
                   <div className="text-sm text-slate-600">
-                    Доступность данных проверится во время формирования Excel.
+                    Если snapshot за дату ещё не загружен, сервис сразу вернёт понятное сообщение.
                   </div>
                 </div>
               ) : periodLoading ? (
@@ -590,8 +590,8 @@ export default function DataMonitoringClient() {
               </div>
             ) : isSingleDateReport ? (
               <div className="rounded-[22px] border border-slate-200 bg-white/80 px-4 py-3 text-sm text-slate-600">
-                WB сформирует снимок остатков за выбранную дату. Подготовка может
-                занять несколько минут.
+                Excel собирается из snapshot остатков, который WildberriesApi
+                загружает в свою базу по расписанию.
               </div>
             ) : (
               <div className="rounded-[22px] border border-slate-200 bg-white/80 px-4 py-3 text-sm text-slate-600">

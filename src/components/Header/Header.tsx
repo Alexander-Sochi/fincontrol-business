@@ -6,6 +6,7 @@ import {
   ChevronDown,
   LogOut,
   Menu,
+  Palette,
   Settings,
   Sparkles,
 } from "lucide-react";
@@ -15,12 +16,14 @@ import { useEffect, useState } from "react";
 
 import { PAGES_HEADER } from "../../data/pages";
 import { Button } from "../ui/button";
+import { Checkbox } from "../ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 
 import { whatsNewEntries } from "@/data/whatsNew";
 import { fetchCurrentAccountsBalance } from "@/lib/balances";
 import { COOKIE_NAMES } from "@/lib/cookieNames";
 import { isPublicShellPath } from "@/lib/publicRoutes";
+import { usePlatformStyle } from "@/providers/PlatformStyleProvider/PlatformStyleProvider";
 import { useSideBar } from "@/providers/SideBarContext/SideBarContext";
 import { useStore } from "@/store/store";
 
@@ -34,6 +37,8 @@ export default function Header() {
   const { fetchProfileData, removeProfileData } = useStore();
   const profileData = useStore((state) => state.profileData);
   const { isOpen, toggleSideBar } = useSideBar();
+  const { isMinimalistStyle, setMinimalistStyle, toggleMinimalistStyle } =
+    usePlatformStyle();
 
   const pathName = usePathname();
   const router = useRouter();
@@ -164,6 +169,12 @@ export default function Header() {
 
     router.push("/login");
     router.refresh();
+  };
+
+  const handleMinimalistStyleCheckedChange = (
+    checked: boolean | "indeterminate",
+  ) => {
+    setMinimalistStyle(checked === true);
   };
 
   if (isAuthPage) {
@@ -309,7 +320,6 @@ export default function Header() {
                         })}
                       </div>
                     </div>
-
                   </div>
                 </PopoverContent>
               </Popover>
@@ -328,7 +338,7 @@ export default function Header() {
                 </button>
 
                 {menuOpen ? (
-                  <div className="absolute right-0 mt-2 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
+                  <div className="absolute right-0 mt-2 w-72 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
                     <Link
                       href="/settings/profile"
                       onClick={() => setMenuOpen(false)}
@@ -338,9 +348,46 @@ export default function Header() {
                       Кабинет
                     </Link>
 
+                    <div
+                      role="menuitemcheckbox"
+                      aria-checked={isMinimalistStyle}
+                      tabIndex={0}
+                      className="flex w-full cursor-pointer items-center gap-3 border-t border-slate-100 px-4 py-3 text-left transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-200"
+                      onClick={toggleMinimalistStyle}
+                      onKeyDown={(event) => {
+                        if (event.key !== "Enter" && event.key !== " ") {
+                          return;
+                        }
+
+                        event.preventDefault();
+                        toggleMinimalistStyle();
+                      }}
+                    >
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
+                        <Palette className="h-4 w-4" />
+                      </span>
+
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold text-slate-900">
+                          Минималистичный стиль
+                        </span>
+                        <span className="block text-xs leading-4 text-slate-500">
+                          Скрыть hero-блоки
+                        </span>
+                      </span>
+
+                      <Checkbox
+                        checked={isMinimalistStyle}
+                        onCheckedChange={handleMinimalistStyleCheckedChange}
+                        onClick={(event) => event.stopPropagation()}
+                        aria-label="Минималистичный стиль"
+                        className="h-5 w-5 rounded-md border-slate-300 bg-white text-white shadow-none data-[state=checked]:border-blue-600 data-[state=checked]:bg-blue-600 data-[state=checked]:shadow-[0_8px_18px_-10px_rgba(37,99,235,0.9)]"
+                      />
+                    </div>
+
                     <button
                       type="button"
-                      className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm transition hover:bg-slate-50"
+                      className="flex w-full items-center gap-2 border-t border-slate-100 px-4 py-3 text-left text-sm transition hover:bg-slate-50"
                       onClick={handleLogout}
                     >
                       <LogOut size={16} />

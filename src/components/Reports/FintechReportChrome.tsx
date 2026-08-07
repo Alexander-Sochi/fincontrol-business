@@ -2,6 +2,7 @@
 
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { usePlatformStyle } from "@/providers/PlatformStyleProvider/PlatformStyleProvider";
 import type { ReactNode } from "react";
 
 type ReportPillAccent = "white" | "blue" | "emerald" | "amber";
@@ -12,14 +13,31 @@ export function ReportHero({
   title,
   description,
   pills,
+  actions,
+  className,
 }: {
   eyebrow: string;
   title: string;
   description: string;
   pills?: ReactNode;
+  actions?: ReactNode;
+  className?: string;
 }) {
+  const { isMinimalistStyle } = usePlatformStyle();
+
+  if (isMinimalistStyle) {
+    return actions ? (
+      <div className={cn("flex justify-end", className)}>{actions}</div>
+    ) : null;
+  }
+
   return (
-    <section className="overflow-hidden rounded-[20px] border border-slate-200/70 bg-white shadow-[0_28px_80px_-36px_rgba(15,23,42,0.35)] min-[1450px]:rounded-[22px] min-[1920px]:rounded-[28px]">
+    <section
+      className={cn(
+        "app-hero-shell overflow-hidden rounded-[20px] border border-slate-200/70 bg-white shadow-[0_28px_80px_-36px_rgba(15,23,42,0.35)] min-[1450px]:rounded-[22px] min-[1920px]:rounded-[28px]",
+        className,
+      )}
+    >
       <div className="app-hero-surface relative overflow-hidden px-3.5 py-3.5 sm:px-4 sm:py-4 min-[1366px]:px-5 min-[1366px]:py-5 min-[1450px]:px-6 min-[1450px]:py-6">
         <div className="relative flex flex-col gap-3 min-[1366px]:flex-row min-[1366px]:items-end min-[1366px]:justify-between min-[1450px]:gap-4">
           <div className="max-w-3xl">
@@ -36,8 +54,11 @@ export function ReportHero({
             </p>
           </div>
 
-          {pills ? (
-            <div className="flex max-w-full flex-wrap gap-1.5">{pills}</div>
+          {pills || actions ? (
+            <div className="flex max-w-full flex-wrap gap-1.5">
+              {pills}
+              {actions}
+            </div>
           ) : null}
         </div>
       </div>
@@ -76,7 +97,7 @@ export function ReportPill({
 
 export function ReportMetricsGrid({ children }: { children: ReactNode }) {
   return (
-    <div className="grid gap-2 md:grid-cols-2 min-[1366px]:grid-cols-4 min-[1366px]:gap-2.5 min-[1450px]:gap-3">
+    <div className="app-minimalist-hide grid gap-2 md:grid-cols-2 min-[1366px]:grid-cols-4 min-[1366px]:gap-2.5 min-[1450px]:gap-3">
       {children}
     </div>
   );

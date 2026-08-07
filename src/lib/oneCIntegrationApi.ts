@@ -173,6 +173,7 @@ export type OneCEntryRow = {
   credit_account_code?: string;
   amount?: number;
   currency?: string | null;
+  counterparty_name?: string | null;
   description?: string | null;
   posting_status?: string | null;
   registrar?: string | null;

@@ -8,6 +8,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import {
   TransactionLogData,
   TransactionLogDataModifyState,
@@ -28,6 +29,10 @@ import {
 } from "@/lib/transaction";
 import { getDdsDirectoryDisplayName } from "@/lib/ddsDirectorySystem";
 import { Card } from "@/components/ui/card";
+import {
+  ReportHero,
+  ReportPill,
+} from "@/components/Reports/FintechReportChrome";
 import Filters from "../TransactionLog/Filters/Filters";
 import type { TransactionFiltersUI } from "../TransactionLog/Filters/Filters";
 import { Button } from "@/components/ui/button";
@@ -36,6 +41,7 @@ import BulkEditModal from "@/components/Modals/TransactionLog/BulkEditModal";
 import TransactionEditModal from "@/components/Modals/TransactionLog/TransactionEditModal";
 import { toast } from "sonner";
 import DateRangeFilter from "@/components/DateRange/DateRangeFilter";
+import { useFloatingTableHeader } from "@/hooks/useFloatingTableHeader";
 import {
   Accordion,
   AccordionContent,
@@ -298,80 +304,80 @@ export default function TransactionLog() {
     void loadJournalData();
   }, [loadJournalData]);
 
-  const loadOneCEntries = useCallback(async (options?: {
-    page?: number;
-    append?: boolean;
-  }) => {
-    const page = options?.page ?? 1;
-    const append = Boolean(options?.append);
+  const loadOneCEntries = useCallback(
+    async (options?: { page?: number; append?: boolean }) => {
+      const page = options?.page ?? 1;
+      const append = Boolean(options?.append);
 
-    if (append && oneCEntriesAppendInFlightRef.current) {
-      return;
-    }
-
-    const requestSeq = oneCEntriesRequestSeqRef.current + 1;
-    oneCEntriesRequestSeqRef.current = requestSeq;
-
-    try {
-      if (append) {
-        oneCEntriesAppendInFlightRef.current = true;
-        setIsOneCEntriesLoadingMore(true);
-      } else {
-        setIsOneCEntriesLoading(true);
-      }
-
-      const result = await getOneCEntries({
-        page,
-        pageSize: ONE_C_ENTRIES_PAGE_SIZE,
-        dateFrom: formatApiBoundaryDate(dateRange.dateFrom, "start"),
-        dateTo: formatApiBoundaryDate(dateRange.dateTo, "end"),
-        search: oneCSearchQuery.trim() || undefined,
-        account: oneCAccountQuery.trim() || undefined,
-      });
-
-      if (requestSeq !== oneCEntriesRequestSeqRef.current) {
+      if (append && oneCEntriesAppendInFlightRef.current) {
         return;
       }
 
-      setOneCEntries((current) => {
-        if (!append) {
-          return result.items;
+      const requestSeq = oneCEntriesRequestSeqRef.current + 1;
+      oneCEntriesRequestSeqRef.current = requestSeq;
+
+      try {
+        if (append) {
+          oneCEntriesAppendInFlightRef.current = true;
+          setIsOneCEntriesLoadingMore(true);
+        } else {
+          setIsOneCEntriesLoading(true);
         }
 
-        const existingIds = new Set(current.map((entry) => entry.id));
-        const nextItems = result.items.filter(
-          (entry) => !existingIds.has(entry.id),
-        );
+        const result = await getOneCEntries({
+          page,
+          pageSize: ONE_C_ENTRIES_PAGE_SIZE,
+          dateFrom: formatApiBoundaryDate(dateRange.dateFrom, "start"),
+          dateTo: formatApiBoundaryDate(dateRange.dateTo, "end"),
+          search: oneCSearchQuery.trim() || undefined,
+          account: oneCAccountQuery.trim() || undefined,
+        });
 
-        return [...current, ...nextItems];
-      });
-      setOneCEntriesTotal(result.total);
-      setOneCEntriesPage(page);
-    } catch (error) {
-      const message =
-        error instanceof Error && error.message.trim()
-          ? error.message.trim()
-          : "Не удалось загрузить проводки 1С.";
+        if (requestSeq !== oneCEntriesRequestSeqRef.current) {
+          return;
+        }
 
-      if (!append) {
-        setOneCEntries([]);
-        setOneCEntriesTotal(0);
-        setOneCEntriesPage(1);
+        setOneCEntries((current) => {
+          if (!append) {
+            return result.items;
+          }
+
+          const existingIds = new Set(current.map((entry) => entry.id));
+          const nextItems = result.items.filter(
+            (entry) => !existingIds.has(entry.id),
+          );
+
+          return [...current, ...nextItems];
+        });
+        setOneCEntriesTotal(result.total);
+        setOneCEntriesPage(page);
+      } catch (error) {
+        const message =
+          error instanceof Error && error.message.trim()
+            ? error.message.trim()
+            : "Не удалось загрузить проводки 1С.";
+
+        if (!append) {
+          setOneCEntries([]);
+          setOneCEntriesTotal(0);
+          setOneCEntriesPage(1);
+        }
+
+        toast.error("Проводки 1С не загружены", {
+          id: ONE_C_ENTRIES_ERROR_TOAST_ID,
+          description: message,
+        });
+      } finally {
+        if (append) {
+          oneCEntriesAppendInFlightRef.current = false;
+        }
+
+        setIsOneCEntriesLoading(false);
+        setIsOneCEntriesLoadingMore(false);
       }
-
-      toast.error("Проводки 1С не загружены", {
-        id: ONE_C_ENTRIES_ERROR_TOAST_ID,
-        description: message,
-      });
-    } finally {
-      if (append) {
-        oneCEntriesAppendInFlightRef.current = false;
-      }
-
-      setIsOneCEntriesLoading(false);
-      setIsOneCEntriesLoadingMore(false);
-    }
-  }, [dateRange.dateFrom, dateRange.dateTo, oneCAccountQuery, oneCSearchQuery]);
+    },
+    [dateRange.dateFrom, dateRange.dateTo, oneCAccountQuery, oneCSearchQuery],
+  );
 
   useEffect(() => {
     if (journalSource !== "onec") {
@@ -934,42 +940,30 @@ export default function TransactionLog() {
   return (
     <>
       <div className="space-y-2.5 min-[1450px]:space-y-3">
-        <section className="overflow-hidden rounded-[20px] border border-slate-200/70 bg-white shadow-[0_28px_80px_-36px_rgba(15,23,42,0.35)] min-[1450px]:rounded-[24px]">
-          <div className="app-hero-surface relative overflow-hidden px-3.5 py-3.5 md:px-4 md:py-4 min-[1366px]:px-[18px] min-[1366px]:py-[18px] min-[1450px]:px-5 min-[1450px]:py-5">
-            <div className="relative flex flex-col gap-2.5 min-[1450px]:flex-row min-[1450px]:items-end min-[1450px]:justify-between min-[1450px]:gap-3">
-              <div className="max-w-3xl">
-                <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-white/20 bg-slate-900/10 px-2 py-1 text-[10px] font-medium text-white/95 backdrop-blur">
-                  <Layers className="h-4 w-4" />
-                  {UI.heroEyebrow}
-                </div>
+        <ReportHero
+          eyebrow={UI.heroEyebrow}
+          title={UI.heroTitle}
+          description={UI.heroDescription}
+          pills={
+            <>
+              <ReportPill
+                icon={<Filter className="h-4 w-4" />}
+                label={`${UI.currentView}: ${periodLabel}`}
+              />
+              <ReportPill
+                icon={<Layers className="h-4 w-4" />}
+                label={
+                  hasActiveFilters
+                    ? `${UI.activeFilters}: ${visibleFilterPills.length || 1}`
+                    : UI.allPeriod
+                }
+                accent={hasActiveFilters ? "blue" : "white"}
+              />
+            </>
+          }
+        />
 
-                <h2 className="text-[1.05rem] font-semibold tracking-tight text-white md:text-[1.2rem] min-[1366px]:text-[1.45rem] min-[1450px]:text-[1.75rem]">
-                  {UI.heroTitle}
-                </h2>
-
-                <p className="mt-1.5 max-w-2xl text-[11px] leading-5 text-blue-100/90 min-[1450px]:mt-2 min-[1450px]:text-[13px]">
-                  {UI.heroDescription}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap gap-1.5">
-                <JournalPill
-                  icon={<Filter className="h-4 w-4" />}
-                  label={`${UI.currentView}: ${periodLabel}`}
-                />
-                <JournalPill
-                  icon={<Layers className="h-4 w-4" />}
-                  label={
-                    hasActiveFilters
-                      ? `${UI.activeFilters}: ${visibleFilterPills.length || 1}`
-                      : UI.allPeriod
-                  }
-                  accent={hasActiveFilters ? "blue" : "white"}
-                />
-              </div>
-            </div>
-          </div>
-
+        <section className="app-minimalist-hide overflow-hidden rounded-[20px] border border-slate-200/70 bg-white shadow-[0_28px_80px_-36px_rgba(15,23,42,0.35)] min-[1450px]:rounded-[24px]">
           <div className="grid gap-2 border-t border-slate-200/70 bg-slate-50/80 p-1.5 md:grid-cols-2 min-[1450px]:grid-cols-4 min-[1450px]:p-2.5">
             <JournalMetricCard
               label={
@@ -1415,6 +1409,21 @@ function OneCEntriesJournalTable({
   onLoadMore: () => void | Promise<void>;
 }) {
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
+  const desktopTableContainerRef = useRef<HTMLDivElement | null>(null);
+  const desktopScrollRef = useRef<HTMLDivElement | null>(null);
+  const desktopHeaderRowRef = useRef<HTMLTableRowElement | null>(null);
+  const desktopHeaderCellRefs = useRef<
+    Array<HTMLTableCellElement | null>
+  >([]);
+  const [desktopHeaderColumnMetrics, setDesktopHeaderColumnMetrics] = useState<
+    Array<{ left: number; width: number }>
+  >([]);
+  const floatingHeaderLayout = useFloatingTableHeader({
+    active: !isLoading && entries.length > 0,
+    containerRef: desktopTableContainerRef,
+    headerRef: desktopHeaderRowRef,
+    scrollContainerRef: desktopScrollRef,
+  });
 
   useEffect(() => {
     if (!hasMore || isLoading || isLoadingMore) {
@@ -1442,6 +1451,55 @@ function OneCEntriesJournalTable({
 
     return () => observer.disconnect();
   }, [hasMore, isLoading, isLoadingMore, onLoadMore]);
+
+  useEffect(() => {
+    const updateColumnMetrics = () => {
+      let left = 0;
+      const nextMetrics = ONE_C_JOURNAL_HEADERS.map((_, index) => {
+        const element = desktopHeaderCellRefs.current[index];
+        const width = Math.round(
+          element?.getBoundingClientRect().width ?? 0,
+        );
+        const metric = { left, width };
+
+        left += width;
+
+        return metric;
+      });
+
+      setDesktopHeaderColumnMetrics((current) => {
+        const hasChanges =
+          current.length !== nextMetrics.length ||
+          nextMetrics.some(
+            (metric, index) =>
+              current[index]?.left !== metric.left ||
+              current[index]?.width !== metric.width,
+          );
+
+        return hasChanges ? nextMetrics : current;
+      });
+    };
+
+    updateColumnMetrics();
+
+    const resizeObserver =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(updateColumnMetrics);
+
+    desktopHeaderCellRefs.current.forEach((element) => {
+      if (element) {
+        resizeObserver?.observe(element);
+      }
+    });
+
+    window.addEventListener("resize", updateColumnMetrics);
+
+    return () => {
+      resizeObserver?.disconnect();
+      window.removeEventListener("resize", updateColumnMetrics);
+    };
+  }, [entries.length]);
 
   if (isLoading) {
     return (
@@ -1478,6 +1536,59 @@ function OneCEntriesJournalTable({
       </div>
     );
   }
+
+  const desktopFloatingHeaderWidth = desktopHeaderColumnMetrics.reduce(
+    (totalWidth, metric) => totalWidth + metric.width,
+    0,
+  );
+  const desktopFloatingHeader =
+    floatingHeaderLayout.isVisible &&
+    desktopHeaderColumnMetrics.length === ONE_C_JOURNAL_HEADERS.length &&
+    typeof document !== "undefined"
+      ? createPortal(
+          <div
+            className="fixed z-[70] hidden overflow-hidden rounded-t-[18px] border-x border-t border-slate-200/80 bg-white/95 shadow-[0_18px_42px_-28px_rgba(15,23,42,0.45)] backdrop-blur min-[1450px]:block"
+            style={{
+              left: `${floatingHeaderLayout.left}px`,
+              top: `${floatingHeaderLayout.top}px`,
+              width: `${floatingHeaderLayout.width}px`,
+              height: `${floatingHeaderLayout.height}px`,
+            }}
+          >
+            <div
+              className="relative h-full"
+              style={{
+                width: `${Math.max(
+                  desktopFloatingHeaderWidth,
+                  floatingHeaderLayout.scrollWidth,
+                )}px`,
+              }}
+            >
+              {ONE_C_JOURNAL_HEADERS.map((header, index) => {
+                const metric = desktopHeaderColumnMetrics[index];
+
+                if (!metric || metric.width <= 0) {
+                  return null;
+                }
+
+                return (
+                  <div
+                    key={header.label}
+                    className={`absolute top-0 flex h-full items-center border-b border-slate-200/80 bg-white/95 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 backdrop-blur ${header.className}`}
+                    style={{
+                      left: `${metric.left - floatingHeaderLayout.scrollLeft}px`,
+                      width: `${metric.width}px`,
+                    }}
+                  >
+                    <span className="min-w-0 truncate">{header.label}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>,
+          document.body,
+        )
+      : null;
 
   return (
     <div className="space-y-3">
@@ -1532,17 +1643,29 @@ function OneCEntriesJournalTable({
         })}
       </div>
 
-      <div className="hidden overflow-x-auto rounded-[18px] bg-white min-[1450px]:block">
+      <div ref={desktopTableContainerRef} className="hidden min-[1450px]:block">
+        {desktopFloatingHeader}
+        <div
+          ref={desktopScrollRef}
+          className="overflow-x-auto rounded-[18px] bg-white"
+        >
         <table className="w-full min-w-[1040px] border-separate text-left text-sm [border-spacing:0_8px]">
           <thead>
-            <tr className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500">
-              <th className="px-3 py-1">Дата</th>
-              <th className="px-3 py-1">Документ</th>
-              <th className="px-3 py-1">Дт</th>
-              <th className="px-3 py-1">Кт</th>
-              <th className="px-3 py-1 text-right">Сумма</th>
-              <th className="px-3 py-1">Описание</th>
-              <th className="px-3 py-1">Статус</th>
+            <tr
+              ref={desktopHeaderRowRef}
+              className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500"
+            >
+              {ONE_C_JOURNAL_HEADERS.map((header, index) => (
+                <th
+                  key={header.label}
+                  ref={(element) => {
+                    desktopHeaderCellRefs.current[index] = element;
+                  }}
+                  className={header.className}
+                >
+                  {header.label}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
@@ -1590,6 +1713,7 @@ function OneCEntriesJournalTable({
             })}
           </tbody>
         </table>
+        </div>
       </div>
 
       <div ref={loadMoreRef} className="min-h-1" />
@@ -1624,6 +1748,16 @@ function OneCEntriesJournalTable({
   );
 }
 
+const ONE_C_JOURNAL_HEADERS = [
+  { label: "Дата", className: "px-3 py-1" },
+  { label: "Документ", className: "px-3 py-1" },
+  { label: "Дт", className: "px-3 py-1" },
+  { label: "Кт", className: "px-3 py-1" },
+  { label: "Сумма", className: "px-3 py-1 text-right" },
+  { label: "Описание", className: "px-3 py-1" },
+  { label: "Статус", className: "px-3 py-1" },
+] as const;
+
 function OneCMobileField({
   label,
   value,
@@ -1645,31 +1779,6 @@ function OneCMobileField({
       >
         {value?.trim() || "—"}
       </div>
-    </div>
-  );
-}
-
-function JournalPill({
-  icon,
-  label,
-  accent = "white",
-}: {
-  icon: React.ReactNode;
-  label: string;
-  accent?: "white" | "blue" | "amber";
-}) {
-  const tone = {
-    white: "border-white/20 bg-slate-900/10 text-white backdrop-blur",
-    blue: "border-blue-200/80 bg-blue-100 text-blue-900",
-    amber: "border-amber-200/80 bg-amber-100 text-amber-900",
-  }[accent];
-
-  return (
-    <div
-      className={`inline-flex items-center gap-1.5 rounded-full border px-1.5 py-0.5 text-[10px] font-medium xl:px-2.5 xl:text-[10px] min-[1450px]:px-2 min-[1450px]:py-1 ${tone}`}
-    >
-      {icon}
-      <span>{label}</span>
     </div>
   );
 }
