@@ -1,4 +1,13 @@
 /** @type {import('next').NextConfig} */
-const nextConfig = {};
+const nextBuildWorkers = Number.parseInt(process.env.NEXT_BUILD_WORKERS ?? "", 10);
+
+const nextConfig = {
+  experimental:
+    Number.isInteger(nextBuildWorkers) && nextBuildWorkers > 0
+      ? {
+          cpus: nextBuildWorkers,
+        }
+      : undefined,
+};
 
 export default nextConfig;

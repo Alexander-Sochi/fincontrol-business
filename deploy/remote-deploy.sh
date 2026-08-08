@@ -63,13 +63,18 @@ echo "Copying environment file..."
 cp "$APP_DIR/.env" "$RELEASE_DIR/.env"
 
 cd "$RELEASE_DIR"
-export NODE_ENV=production
+export NEXT_TELEMETRY_DISABLED="${NEXT_TELEMETRY_DISABLED:-1}"
 
 echo "Installing dependencies..."
-npm ci --no-audit --no-fund
+npm ci --include=dev --no-audit --no-fund
 
 echo "Building application..."
+export NODE_ENV=production
+export NEXT_BUILD_WORKERS="${NEXT_BUILD_WORKERS:-1}"
 npm run build
+
+echo "Pruning dev dependencies..."
+npm prune --omit=dev --no-audit --no-fund
 
 echo "Syncing new release to '$APP_DIR'..."
 rsync -a \
