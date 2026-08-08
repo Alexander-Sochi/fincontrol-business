@@ -108,6 +108,7 @@ export function useFloatingTableHeader({
     const scrollRect = scrollContainer.getBoundingClientRect();
     const headerHeight = roundLayoutValue(headerRect.height);
     const resolvedTop = typeof top === "function" ? top() : top;
+    const stickyTop = Math.max(resolvedTop, scrollRect.top);
 
     if (headerHeight <= 0 || scrollRect.width <= 0) {
       setLayout((current) =>
@@ -117,14 +118,15 @@ export function useFloatingTableHeader({
     }
 
     const isVisible =
-      (headerRect.top < resolvedTop || containerRect.top < resolvedTop) &&
-      containerRect.bottom > resolvedTop + headerHeight;
+      headerRect.top < stickyTop &&
+      containerRect.bottom > stickyTop + headerHeight &&
+      scrollRect.bottom > stickyTop + headerHeight;
 
     const nextLayout: FloatingTableHeaderLayout = isVisible
       ? {
           isVisible: true,
           left: roundLayoutValue(scrollRect.left),
-          top: roundLayoutValue(resolvedTop),
+          top: roundLayoutValue(stickyTop),
           width: roundLayoutValue(scrollRect.width),
           height: headerHeight,
           scrollLeft: roundLayoutValue(scrollContainer.scrollLeft),

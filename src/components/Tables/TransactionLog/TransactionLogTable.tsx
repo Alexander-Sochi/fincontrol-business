@@ -1073,6 +1073,7 @@ export default function TransactionLogTable({
     active: !isLoading && rows.length > 0,
     containerRef: desktopTableContainerRef,
     headerRef: desktopHeaderRowRef,
+    top: 0,
   });
   const floatingHeaderColumns = useMemo(() => {
     let left = 0;
@@ -1167,7 +1168,7 @@ export default function TransactionLogTable({
     typeof document !== "undefined"
       ? createPortal(
           <div
-            className="fixed z-[70] hidden overflow-hidden rounded-t-[18px] border-x border-t border-slate-200/80 bg-white/95 shadow-[0_18px_42px_-28px_rgba(15,23,42,0.45)] backdrop-blur min-[1450px]:block"
+            className="fixed z-40 hidden overflow-hidden border-b border-slate-200/90 bg-white/95 shadow-[0_10px_24px_-24px_rgba(15,23,42,0.35)] backdrop-blur min-[1450px]:block"
             style={{
               left: `${floatingHeaderLayout.left}px`,
               top: `${floatingHeaderLayout.top}px`,
@@ -1199,7 +1200,7 @@ export default function TransactionLogTable({
                 return (
                   <div
                     key={header.id}
-                    className={`absolute top-0 flex h-full min-w-0 whitespace-normal break-words border-b border-slate-200/80 bg-white/95 px-2 pb-1 pt-0.5 text-[8px] font-semibold leading-4 tracking-[0.02em] text-slate-500 backdrop-blur min-[1680px]:px-2.5 min-[1680px]:pb-1.5 min-[1680px]:pt-1 min-[1680px]:text-[9px] ${
+                    className={`absolute top-0 flex h-full min-w-0 whitespace-normal break-words bg-white/95 px-2 pb-1 pt-0.5 text-[8px] font-semibold leading-4 tracking-[0.02em] text-slate-500 backdrop-blur min-[1680px]:px-2.5 min-[1680px]:pb-1.5 min-[1680px]:pt-1 min-[1680px]:text-[9px] ${
                       isPinned
                         ? pinnedColumnIdSet.has(header.column.id)
                           ? "z-20 text-blue-700"

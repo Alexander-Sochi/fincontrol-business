@@ -1423,6 +1423,7 @@ function OneCEntriesJournalTable({
     containerRef: desktopTableContainerRef,
     headerRef: desktopHeaderRowRef,
     scrollContainerRef: desktopScrollRef,
+    top: 0,
   });
 
   useEffect(() => {
@@ -1547,7 +1548,7 @@ function OneCEntriesJournalTable({
     typeof document !== "undefined"
       ? createPortal(
           <div
-            className="fixed z-[70] hidden overflow-hidden rounded-t-[18px] border-x border-t border-slate-200/80 bg-white/95 shadow-[0_18px_42px_-28px_rgba(15,23,42,0.45)] backdrop-blur min-[1450px]:block"
+            className="fixed z-40 hidden overflow-hidden border-b border-slate-200/90 bg-white/95 shadow-[0_10px_24px_-24px_rgba(15,23,42,0.35)] backdrop-blur min-[1450px]:block"
             style={{
               left: `${floatingHeaderLayout.left}px`,
               top: `${floatingHeaderLayout.top}px`,
@@ -1574,7 +1575,7 @@ function OneCEntriesJournalTable({
                 return (
                   <div
                     key={header.label}
-                    className={`absolute top-0 flex h-full items-center border-b border-slate-200/80 bg-white/95 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 backdrop-blur ${header.className}`}
+                    className={`absolute top-0 flex h-full items-center bg-white/95 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500 backdrop-blur ${header.className}`}
                     style={{
                       left: `${metric.left - floatingHeaderLayout.scrollLeft}px`,
                       width: `${metric.width}px`,
@@ -1631,6 +1632,10 @@ function OneCEntriesJournalTable({
                   label="Валюта"
                   value={entry.currency?.trim() || "RUB"}
                 />
+                <OneCMobileField
+                  label="Кому платим"
+                  value={entry.counterparty_name?.trim() || "—"}
+                />
               </div>
 
               <div className="mt-3 rounded-2xl bg-slate-50 p-3 text-sm text-slate-700">
@@ -1649,7 +1654,7 @@ function OneCEntriesJournalTable({
           ref={desktopScrollRef}
           className="overflow-x-auto rounded-[18px] bg-white"
         >
-        <table className="w-full min-w-[1040px] border-separate text-left text-sm [border-spacing:0_8px]">
+        <table className="w-full min-w-[1180px] border-separate text-left text-sm [border-spacing:0_8px]">
           <thead>
             <tr
               ref={desktopHeaderRowRef}
@@ -1689,6 +1694,11 @@ function OneCEntriesJournalTable({
                   </td>
                   <td className="border-y border-slate-200 bg-white px-3 py-3 text-right font-semibold text-slate-900">
                     {formatCurrency(Number(entry.amount ?? 0))}
+                  </td>
+                  <td className="max-w-[240px] border-y border-slate-200 bg-white px-3 py-3 text-slate-700">
+                    <div className="truncate">
+                      {entry.counterparty_name?.trim() || "—"}
+                    </div>
                   </td>
                   <td className="max-w-[360px] border-y border-slate-200 bg-white px-3 py-3 text-slate-600">
                     <div className="truncate">
@@ -1754,6 +1764,7 @@ const ONE_C_JOURNAL_HEADERS = [
   { label: "Дт", className: "px-3 py-1" },
   { label: "Кт", className: "px-3 py-1" },
   { label: "Сумма", className: "px-3 py-1 text-right" },
+  { label: "Кому платим", className: "px-3 py-1" },
   { label: "Описание", className: "px-3 py-1" },
   { label: "Статус", className: "px-3 py-1" },
 ] as const;
