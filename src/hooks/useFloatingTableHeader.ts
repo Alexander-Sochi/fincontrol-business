@@ -18,6 +18,7 @@ type UseFloatingTableHeaderOptions = {
   headerRef: RefObject<HTMLElement>;
   scrollContainerRef?: RefObject<HTMLElement>;
   scrollContainerSelector?: string;
+  stickToScrollContainerTop?: boolean;
   top?: number | (() => number);
 };
 
@@ -61,6 +62,13 @@ const getDefaultFloatingTableHeaderTop = () => {
     return 0;
   }
 
+  if (appHeader.dataset.appHeaderCompact === "true") {
+    const isJournalTableHeaderDocked =
+      document.body.dataset.journalTableHeaderDocked === "true";
+
+    return Math.ceil(headerRect.top + (isJournalTableHeaderDocked ? 0 : 4));
+  }
+
   return Math.ceil(headerRect.bottom + 6);
 };
 
@@ -70,6 +78,7 @@ export function useFloatingTableHeader({
   headerRef,
   scrollContainerRef,
   scrollContainerSelector = ".table-scroll-shell",
+  stickToScrollContainerTop = true,
   top = getDefaultFloatingTableHeaderTop,
 }: UseFloatingTableHeaderOptions) {
   const [layout, setLayout] = useState<FloatingTableHeaderLayout>(
@@ -108,7 +117,9 @@ export function useFloatingTableHeader({
     const scrollRect = scrollContainer.getBoundingClientRect();
     const headerHeight = roundLayoutValue(headerRect.height);
     const resolvedTop = typeof top === "function" ? top() : top;
-    const stickyTop = Math.max(resolvedTop, scrollRect.top);
+    const stickyTop = stickToScrollContainerTop
+      ? Math.max(resolvedTop, scrollRect.top)
+      : resolvedTop;
 
     if (headerHeight <= 0 || scrollRect.width <= 0) {
       setLayout((current) =>
@@ -137,7 +148,14 @@ export function useFloatingTableHeader({
     setLayout((current) =>
       isSameLayout(current, nextLayout) ? current : nextLayout,
     );
-  }, [active, containerRef, getScrollContainer, headerRef, top]);
+  }, [
+    active,
+    containerRef,
+    getScrollContainer,
+    headerRef,
+    stickToScrollContainerTop,
+    top,
+  ]);
 
   useEffect(() => {
     updateLayout();

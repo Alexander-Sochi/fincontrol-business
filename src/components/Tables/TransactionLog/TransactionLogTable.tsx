@@ -75,6 +75,29 @@ const PIN_COLUMN_LABEL =
   "\u0417\u0430\u043a\u0440\u0435\u043f\u0438\u0442\u044c \u0441\u0442\u043e\u043b\u0431\u0435\u0446";
 const UNPIN_COLUMN_LABEL =
   "\u041e\u0442\u043a\u0440\u0435\u043f\u0438\u0442\u044c \u0441\u0442\u043e\u043b\u0431\u0435\u0446";
+const JOURNAL_TABLE_HEADER_DOCK_EVENT = "journalTableHeaderDockedChange";
+const TRANSACTION_LOG_HEADER_HEIGHT = 44;
+
+const getJournalFloatingHeaderTop = () => {
+  if (typeof document === "undefined") {
+    return 0;
+  }
+
+  const appHeader = document.querySelector<HTMLElement>("body header");
+  if (!appHeader) {
+    return 0;
+  }
+
+  const headerRect = appHeader.getBoundingClientRect();
+
+  if (headerRect.bottom <= 0 || headerRect.top > 96) {
+    return 0;
+  }
+
+  return appHeader.dataset.appHeaderCompact === "true"
+    ? Math.ceil(headerRect.top)
+    : Math.ceil(headerRect.bottom + 6);
+};
 
 const TRANSACTION_LOG_DATA_COLUMN_IDS = [
   "paymentDate",
@@ -1073,8 +1096,56 @@ export default function TransactionLogTable({
     active: !isLoading && rows.length > 0,
     containerRef: desktopTableContainerRef,
     headerRef: desktopHeaderRowRef,
-    top: 0,
+    stickToScrollContainerTop: false,
+    top: getJournalFloatingHeaderTop,
   });
+
+  useEffect(() => {
+    if (typeof document === "undefined") {
+      return;
+    }
+
+    document.body.dataset.journalTableHeaderDocked =
+      floatingHeaderLayout.isVisible ? "true" : "false";
+    if (floatingHeaderLayout.isVisible) {
+      document.body.style.setProperty(
+        "--journal-table-floating-header-height",
+        `${Math.max(
+          floatingHeaderLayout.height,
+          TRANSACTION_LOG_HEADER_HEIGHT,
+        )}px`,
+      );
+    } else {
+      document.body.style.removeProperty(
+        "--journal-table-floating-header-height",
+      );
+    }
+    document.dispatchEvent(new Event(JOURNAL_TABLE_HEADER_DOCK_EVENT));
+  }, [floatingHeaderLayout.height, floatingHeaderLayout.isVisible]);
+
+  useEffect(() => {
+    return () => {
+      if (typeof document === "undefined") {
+        return;
+      }
+
+      delete document.body.dataset.journalTableHeaderDocked;
+      document.body.style.removeProperty(
+        "--journal-table-floating-header-height",
+      );
+      document.dispatchEvent(new Event(JOURNAL_TABLE_HEADER_DOCK_EVENT));
+    };
+  }, []);
+
+  const isFloatingHeaderDockedToAppHeader =
+    floatingHeaderLayout.isVisible &&
+    typeof document !== "undefined" &&
+    document.querySelector<HTMLElement>("body header")?.dataset
+      .appHeaderCompact === "true";
+  const floatingHeaderHeight = Math.max(
+    floatingHeaderLayout.height,
+    TRANSACTION_LOG_HEADER_HEIGHT,
+  );
   const floatingHeaderColumns = useMemo(() => {
     let left = 0;
 
@@ -1168,12 +1239,16 @@ export default function TransactionLogTable({
     typeof document !== "undefined"
       ? createPortal(
           <div
-            className="fixed z-40 hidden overflow-hidden border-b border-slate-200/90 bg-white/95 shadow-[0_10px_24px_-24px_rgba(15,23,42,0.35)] backdrop-blur min-[1450px]:block"
+            className={`fixed z-40 hidden overflow-hidden bg-white/95 backdrop-blur transition-[border-radius,box-shadow,top,left,width] duration-200 ease-out min-[1450px]:block ${
+              isFloatingHeaderDockedToAppHeader
+                ? "rounded-l-[18px] rounded-r-none border-y border-l border-slate-200/90 shadow-[0_10px_24px_-24px_rgba(15,23,42,0.35)]"
+                : "border-b border-slate-200/90 shadow-[0_10px_24px_-24px_rgba(15,23,42,0.35)]"
+            }`}
             style={{
               left: `${floatingHeaderLayout.left}px`,
               top: `${floatingHeaderLayout.top}px`,
               width: `${floatingHeaderLayout.width}px`,
-              height: `${floatingHeaderLayout.height}px`,
+              height: `${floatingHeaderHeight}px`,
             }}
           >
             <div
@@ -1200,7 +1275,11 @@ export default function TransactionLogTable({
                 return (
                   <div
                     key={header.id}
-                    className={`absolute top-0 flex h-full min-w-0 whitespace-normal break-words bg-white/95 px-2 pb-1 pt-0.5 text-[8px] font-semibold leading-4 tracking-[0.02em] text-slate-500 backdrop-blur min-[1680px]:px-2.5 min-[1680px]:pb-1.5 min-[1680px]:pt-1 min-[1680px]:text-[9px] ${
+                    className={`absolute top-0 flex h-full min-w-0 whitespace-normal break-words bg-white/95 px-2 text-[8px] font-semibold leading-4 tracking-[0.02em] text-slate-500 backdrop-blur min-[1680px]:px-2.5 ${
+                      isFloatingHeaderDockedToAppHeader
+                        ? "items-center pb-1 pt-0.5 min-[1680px]:pb-1.5 min-[1680px]:pt-1 min-[1680px]:text-[9px]"
+                        : "pb-1 pt-0.5 min-[1680px]:pb-1.5 min-[1680px]:pt-1 min-[1680px]:text-[9px]"
+                    } ${
                       isPinned
                         ? pinnedColumnIdSet.has(header.column.id)
                           ? "z-20 text-blue-700"
@@ -1230,6 +1309,9 @@ export default function TransactionLogTable({
                   </div>
                 );
               })}
+              {isFloatingHeaderDockedToAppHeader ? (
+                <div className="pointer-events-none absolute right-0 top-0 z-30 h-full w-[80px] bg-white/95" />
+              ) : null}
             </div>
           </div>,
           document.body,
@@ -1294,7 +1376,7 @@ export default function TransactionLogTable({
                         headerCellRefs.current[header.column.id] = element;
                       }}
                       style={getPinnedColumnStyle(header.column.id, "header")}
-                      className={`min-w-0 whitespace-normal break-words bg-transparent px-2 pb-1 pt-0.5 text-[8px] font-semibold leading-4 tracking-[0.02em] text-slate-500 first:pl-2 last:pr-2 min-[1680px]:px-2.5 min-[1680px]:pb-1.5 min-[1680px]:pt-1 min-[1680px]:text-[9px] min-[1680px]:first:pl-2.5 min-[1680px]:last:pr-2.5 ${getDesktopColumnWidthClassName(header.column.id)} ${getPinnedColumnClassName(header.column.id, "header")}`}
+                      className={`h-11 min-w-0 whitespace-normal break-words bg-transparent px-2 pb-1 pt-0.5 text-[8px] font-semibold leading-4 tracking-[0.02em] text-slate-500 first:pl-2 last:pr-2 min-[1680px]:px-2.5 min-[1680px]:pb-1.5 min-[1680px]:pt-1 min-[1680px]:text-[9px] min-[1680px]:first:pl-2.5 min-[1680px]:last:pr-2.5 ${getDesktopColumnWidthClassName(header.column.id)} ${getPinnedColumnClassName(header.column.id, "header")}`}
                     >
                       {header.isPlaceholder ? null : (
                         <div className="flex min-w-0 items-start gap-1">

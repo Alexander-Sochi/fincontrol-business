@@ -63,6 +63,29 @@ export enum statusData {
 }
 
 type JournalSource = "transactions" | "onec";
+const JOURNAL_TABLE_HEADER_DOCK_EVENT = "journalTableHeaderDockedChange";
+const ONE_C_JOURNAL_HEADER_HEIGHT = 44;
+
+const getJournalFloatingHeaderTop = () => {
+  if (typeof document === "undefined") {
+    return 0;
+  }
+
+  const appHeader = document.querySelector<HTMLElement>("body header");
+  if (!appHeader) {
+    return 0;
+  }
+
+  const headerRect = appHeader.getBoundingClientRect();
+
+  if (headerRect.bottom <= 0 || headerRect.top > 96) {
+    return 0;
+  }
+
+  return appHeader.dataset.appHeaderCompact === "true"
+    ? Math.ceil(headerRect.top)
+    : Math.ceil(headerRect.bottom + 6);
+};
 // import {
 //   Paperclip,
 //   FileSpreadsheet,
@@ -1423,8 +1446,52 @@ function OneCEntriesJournalTable({
     containerRef: desktopTableContainerRef,
     headerRef: desktopHeaderRowRef,
     scrollContainerRef: desktopScrollRef,
-    top: 0,
+    stickToScrollContainerTop: false,
+    top: getJournalFloatingHeaderTop,
   });
+
+  useEffect(() => {
+    if (typeof document === "undefined") {
+      return;
+    }
+
+    document.body.dataset.journalTableHeaderDocked =
+      floatingHeaderLayout.isVisible ? "true" : "false";
+    if (floatingHeaderLayout.isVisible) {
+      document.body.style.setProperty(
+        "--journal-table-floating-header-height",
+        `${Math.max(
+          floatingHeaderLayout.height,
+          ONE_C_JOURNAL_HEADER_HEIGHT,
+        )}px`,
+      );
+    } else {
+      document.body.style.removeProperty(
+        "--journal-table-floating-header-height",
+      );
+    }
+    document.dispatchEvent(new Event(JOURNAL_TABLE_HEADER_DOCK_EVENT));
+  }, [floatingHeaderLayout.height, floatingHeaderLayout.isVisible]);
+
+  useEffect(() => {
+    return () => {
+      if (typeof document === "undefined") {
+        return;
+      }
+
+      delete document.body.dataset.journalTableHeaderDocked;
+      document.body.style.removeProperty(
+        "--journal-table-floating-header-height",
+      );
+      document.dispatchEvent(new Event(JOURNAL_TABLE_HEADER_DOCK_EVENT));
+    };
+  }, []);
+
+  const isFloatingHeaderDockedToAppHeader =
+    floatingHeaderLayout.isVisible &&
+    typeof document !== "undefined" &&
+    document.querySelector<HTMLElement>("body header")?.dataset
+      .appHeaderCompact === "true";
 
   useEffect(() => {
     if (!hasMore || isLoading || isLoadingMore) {
@@ -1542,18 +1609,26 @@ function OneCEntriesJournalTable({
     (totalWidth, metric) => totalWidth + metric.width,
     0,
   );
+  const desktopFloatingHeaderHeight = Math.max(
+    floatingHeaderLayout.height,
+    ONE_C_JOURNAL_HEADER_HEIGHT,
+  );
   const desktopFloatingHeader =
     floatingHeaderLayout.isVisible &&
     desktopHeaderColumnMetrics.length === ONE_C_JOURNAL_HEADERS.length &&
     typeof document !== "undefined"
       ? createPortal(
           <div
-            className="fixed z-40 hidden overflow-hidden border-b border-slate-200/90 bg-white/95 shadow-[0_10px_24px_-24px_rgba(15,23,42,0.35)] backdrop-blur min-[1450px]:block"
+            className={`fixed z-40 hidden overflow-hidden bg-white/95 backdrop-blur transition-[border-radius,box-shadow,top,left,width] duration-200 ease-out min-[1450px]:block ${
+              isFloatingHeaderDockedToAppHeader
+                ? "rounded-l-[18px] rounded-r-none border-y border-l border-slate-200/90 shadow-[0_10px_24px_-24px_rgba(15,23,42,0.35)]"
+                : "border-b border-slate-200/90 shadow-[0_10px_24px_-24px_rgba(15,23,42,0.35)]"
+            }`}
             style={{
               left: `${floatingHeaderLayout.left}px`,
               top: `${floatingHeaderLayout.top}px`,
               width: `${floatingHeaderLayout.width}px`,
-              height: `${floatingHeaderLayout.height}px`,
+              height: `${desktopFloatingHeaderHeight}px`,
             }}
           >
             <div
@@ -1585,6 +1660,9 @@ function OneCEntriesJournalTable({
                   </div>
                 );
               })}
+              {isFloatingHeaderDockedToAppHeader ? (
+                <div className="pointer-events-none absolute right-0 top-0 z-30 h-full w-[80px] bg-white/95" />
+              ) : null}
             </div>
           </div>,
           document.body,
@@ -1658,7 +1736,7 @@ function OneCEntriesJournalTable({
           <thead>
             <tr
               ref={desktopHeaderRowRef}
-              className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500"
+              className="h-11 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-500"
             >
               {ONE_C_JOURNAL_HEADERS.map((header, index) => (
                 <th
