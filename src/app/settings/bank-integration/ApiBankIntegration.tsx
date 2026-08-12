@@ -12,6 +12,7 @@ import {
 } from "react";
 import {
   AlertTriangle,
+  CalendarDays,
   CheckCircle2,
   Clock3,
   ExternalLink,
@@ -264,6 +265,50 @@ const createBankRecord = <T,>(value: T): Record<SupportedBankProvider, T> => ({
   zenmoney: value,
 });
 
+function formatDateInputValue(date: Date) {
+  return date.toISOString().slice(0, 10);
+}
+
+function createDefaultInitialImportFrom() {
+  const date = new Date();
+  date.setUTCFullYear(date.getUTCFullYear() - 1);
+
+  return formatDateInputValue(date);
+}
+
+function parseDateInputValue(value: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) {
+    return null;
+  }
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null;
+  }
+
+  return date;
+}
+
+function isFutureDateInputValue(value: string) {
+  const date = parseDateInputValue(value);
+  if (!date) {
+    return false;
+  }
+
+  const today = parseDateInputValue(formatDateInputValue(new Date()));
+
+  return Boolean(today && date > today);
+}
+
 function isSupportedBank(bank: BankConfig): bank is BankConfig & {
   oauthProvider: SupportedBankProvider;
 } {
@@ -376,7 +421,11 @@ function formatDateTime(value: string | null | undefined) {
 }
 
 function formatSyncDuration(seconds: number | null | undefined) {
-  if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds <= 0) {
+  if (
+    typeof seconds !== "number" ||
+    !Number.isFinite(seconds) ||
+    seconds <= 0
+  ) {
     return "меньше минуты";
   }
 
@@ -614,9 +663,7 @@ function BankStatementSyncStatusPanel({
             ) : null}
           </div>
 
-          <p className="mt-1 text-xs leading-5 text-slate-600">
-            {description}
-          </p>
+          <p className="mt-1 text-xs leading-5 text-slate-600">{description}</p>
 
           {job ? (
             <>
@@ -678,7 +725,10 @@ function BankIntegrationCard({
   isDisconnecting,
   isSyncing,
   statementSyncInitialJob,
+  initialImportFrom,
+  maxInitialImportFrom,
   onConnect,
+  onInitialImportFromChange,
   onDisconnectClick,
   onSync,
   onStatementSyncFinished,
@@ -691,7 +741,16 @@ function BankIntegrationCard({
   isDisconnecting: boolean;
   isSyncing: boolean;
   statementSyncInitialJob: BankStatementSyncJob | null;
-  onConnect: (provider: SupportedBankProvider) => void;
+  initialImportFrom: string;
+  maxInitialImportFrom: string;
+  onConnect: (
+    provider: SupportedBankProvider,
+    initialImportFrom: string,
+  ) => void;
+  onInitialImportFromChange: (
+    provider: SupportedBankProvider,
+    value: string,
+  ) => void;
   onDisconnectClick: (provider: SupportedBankProvider) => void;
   onSync: (provider: SupportedBankProvider) => void;
   onStatementSyncFinished: () => void;
@@ -703,10 +762,9 @@ function BankIntegrationCard({
   const hasUsableAccess = Boolean(isConnected && !isExpired);
   const [retryStatementSyncJob, setRetryStatementSyncJob] =
     useState<BankStatementSyncJob | null>(null);
-  const [isRetryingStatementSync, setIsRetryingStatementSync] =
-    useState(false);
+  const [isRetryingStatementSync, setIsRetryingStatementSync] = useState(false);
   const effectiveStatementSyncInitialJob = hasUsableAccess
-    ? retryStatementSyncJob ?? statementSyncInitialJob
+    ? (retryStatementSyncJob ?? statementSyncInitialJob)
     : null;
   const shouldPollStatementSync = Boolean(
     bank.oauthProvider && hasUsableAccess,
@@ -820,9 +878,12 @@ function BankIntegrationCard({
           ? "Загрузка операций"
           : isStatementSyncActive
             ? "Загрузка выписок"
-          : null;
-  const isBusy = Boolean(isLoading || isConnecting || isDisconnecting || isSyncing);
+            : null;
+  const isBusy = Boolean(
+    isLoading || isConnecting || isDisconnecting || isSyncing,
+  );
   const canConnect = Boolean(bank.oauthProvider);
+  const showInitialImportFrom = Boolean(canConnect && !hasUsableAccess);
   const expiredLabel = bank.expiredStatusLabel ?? "Требуется переподключение";
   const statusValue = !canConnect
     ? "Готовим подключение"
@@ -976,11 +1037,35 @@ function BankIntegrationCard({
         </div>
 
         <div className="mt-auto grid gap-2.5">
+          {showInitialImportFrom ? (
+            <label className="grid gap-1.5 rounded-[16px] border border-slate-200 bg-white/90 px-3.5 py-3 shadow-[0_16px_36px_-32px_rgba(15,23,42,0.32)]">
+              <span className="flex items-center gap-2 text-xs font-semibold text-slate-600">
+                <CalendarDays className="h-4 w-4 text-blue-600" />
+                Дата начала загрузки
+              </span>
+              <input
+                type="date"
+                value={initialImportFrom}
+                max={maxInitialImportFrom}
+                disabled={isBusy}
+                onChange={(event) => {
+                  if (bank.oauthProvider) {
+                    onInitialImportFromChange(
+                      bank.oauthProvider,
+                      event.target.value,
+                    );
+                  }
+                }}
+                className="h-10 min-w-0 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-900 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
+              />
+            </label>
+          ) : null}
+
           <Button
             type="button"
             onClick={() => {
               if (bank.oauthProvider) {
-                onConnect(bank.oauthProvider);
+                onConnect(bank.oauthProvider, initialImportFrom);
               }
             }}
             disabled={!canConnect || isBusy}
@@ -1071,6 +1156,10 @@ export default function ApiBankIntegration({
   const [statementSyncInitialJobs, setStatementSyncInitialJobs] = useState<
     Record<SupportedBankProvider, BankStatementSyncJob | null>
   >(createBankRecord<BankStatementSyncJob | null>(null));
+  const [initialImportFromByProvider, setInitialImportFromByProvider] =
+    useState<Record<SupportedBankProvider, string>>(() =>
+      createBankRecord(createDefaultInitialImportFrom()),
+    );
   const [disconnectProvider, setDisconnectProvider] =
     useState<SupportedBankProvider | null>(null);
   const handledOAuthReturnRef = useRef(false);
@@ -1081,6 +1170,17 @@ export default function ApiBankIntegration({
   const disconnectBank = useMemo(
     () => BANKS.find((bank) => bank.id === disconnectProvider) ?? null,
     [disconnectProvider],
+  );
+  const maxInitialImportFrom = formatDateInputValue(new Date());
+
+  const handleInitialImportFromChange = useCallback(
+    (provider: SupportedBankProvider, value: string) => {
+      setInitialImportFromByProvider((current) => ({
+        ...current,
+        [provider]: value,
+      }));
+    },
+    [],
   );
 
   const loadBankStatus = useCallback(
@@ -1202,8 +1302,25 @@ export default function ApiBankIntegration({
     router.replace(nextUrl, { scroll: false });
   }, [loadAllStatuses, router]);
 
-  async function handleConnect(provider: SupportedBankProvider) {
+  async function handleConnect(
+    provider: SupportedBankProvider,
+    initialImportFrom: string,
+  ) {
     if (connectRequestsRef.current.has(provider)) {
+      return;
+    }
+
+    if (!parseDateInputValue(initialImportFrom)) {
+      const message = "Укажите дату начала загрузки из банка.";
+      setErrors((current) => ({ ...current, [provider]: message }));
+      toast.error(message);
+      return;
+    }
+
+    if (isFutureDateInputValue(initialImportFrom)) {
+      const message = "Дата начала загрузки из банка не может быть в будущем.";
+      setErrors((current) => ({ ...current, [provider]: message }));
+      toast.error(message);
       return;
     }
 
@@ -1212,7 +1329,7 @@ export default function ApiBankIntegration({
     setErrors((current) => ({ ...current, [provider]: null }));
 
     try {
-      const payload = await connectBankOAuth(provider);
+      const payload = await connectBankOAuth(provider, initialImportFrom);
       const authUrl = getSafeOAuthRedirectUrl(payload.authUrl);
 
       if (!authUrl) {
@@ -1322,7 +1439,14 @@ export default function ApiBankIntegration({
                 statementSyncInitialJob={
                   provider ? statementSyncInitialJobs[provider] : null
                 }
+                initialImportFrom={
+                  provider
+                    ? initialImportFromByProvider[provider]
+                    : maxInitialImportFrom
+                }
+                maxInitialImportFrom={maxInitialImportFrom}
                 onConnect={handleConnect}
+                onInitialImportFromChange={handleInitialImportFromChange}
                 onDisconnectClick={setDisconnectProvider}
                 onSync={handleSync}
                 onStatementSyncFinished={handleStatementSyncFinished}
@@ -1348,10 +1472,7 @@ export default function ApiBankIntegration({
                 {disconnectBank ? (
                   <BankLogo bank={disconnectBank} />
                 ) : (
-                  <Unplug
-                    aria-hidden
-                    className="h-7 w-7 text-slate-500"
-                  />
+                  <Unplug aria-hidden className="h-7 w-7 text-slate-500" />
                 )}
               </div>
 

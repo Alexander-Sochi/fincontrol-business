@@ -182,6 +182,7 @@ export async function proxyBankOAuthRequest(
   providerParam: string,
   actionParam: string,
   init: RequestInit,
+  query?: Record<string, string>,
 ) {
   const provider = getProvider(providerParam);
   const action = getAction(actionParam);
@@ -194,9 +195,10 @@ export async function proxyBankOAuthRequest(
   }
 
   const bank = BANK_OAUTH_CONFIG[provider];
+  const queryString = query ? new URLSearchParams(query).toString() : "";
 
   return proxyFinapiRequest(
-    `${bank.segment}/${ACTION_SEGMENTS[action]}`,
+    `${bank.segment}/${ACTION_SEGMENTS[action]}${queryString ? `?${queryString}` : ""}`,
     init,
     `Не удалось выполнить действие для ${bank.label}.`,
   );

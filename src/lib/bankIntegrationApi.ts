@@ -207,9 +207,16 @@ export function getBankOAuthStatus(provider: BankOAuthProvider) {
   );
 }
 
-export function connectBankOAuth(provider: BankOAuthProvider) {
+export function connectBankOAuth(
+  provider: BankOAuthProvider,
+  initialImportFrom?: string | null,
+) {
+  const query = initialImportFrom
+    ? `?initialImportFrom=${encodeURIComponent(initialImportFrom)}`
+    : "";
+
   return requestJson<BankOAuthConnectResponse>(
-    `/api/bank-oauth/${provider}/connect`,
+    `/api/bank-oauth/${provider}/connect${query}`,
     { method: "GET", cache: "no-store" },
     "Не удалось начать подключение банка.",
   );

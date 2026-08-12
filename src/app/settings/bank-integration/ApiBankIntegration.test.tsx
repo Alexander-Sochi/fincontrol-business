@@ -19,7 +19,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: mocks.routerReplace, refresh: mocks.routerRefresh }),
+  useRouter: () => ({
+    replace: mocks.routerReplace,
+    refresh: mocks.routerRefresh,
+  }),
 }));
 
 vi.mock("sonner", () => ({
@@ -75,8 +78,7 @@ function createStatementSyncJob(status: "running" | "succeeded" | "failed") {
     operationsLoaded: status === "running" ? 7 : 15,
     attempts: status === "failed" ? 3 : 1,
     maxAttempts: 3,
-    errorMessage:
-      status === "failed" ? "Банк временно не отдал выписку" : null,
+    errorMessage: status === "failed" ? "Банк временно не отдал выписку" : null,
     requestedAt: "2026-07-12T10:00:00Z",
     startedAt: "2026-07-12T10:01:00Z",
     completedAt: status === "running" ? null : "2026-07-12T10:05:00Z",
@@ -102,6 +104,7 @@ function installFetchMock(options: FetchMockOptions = {}) {
           : input instanceof URL
             ? input.toString()
             : input.url;
+      const pathname = url.split("?")[0];
 
       if (url.startsWith("/api/bank-statements/sync/status")) {
         return (
@@ -111,13 +114,13 @@ function installFetchMock(options: FetchMockOptions = {}) {
       }
 
       if (
-        url === "/api/bank-statements/wb-bank/sync/enqueue" &&
+        pathname === "/api/bank-statements/wb-bank/sync/enqueue" &&
         init?.method === "POST"
       ) {
         return options.enqueueResponse ?? jsonResponse({ success: true });
       }
 
-      if (url.endsWith("/status")) {
+      if (pathname.endsWith("/status")) {
         if (url.includes("/raiffeisen/")) {
           return (
             options.raiffeisenStatusResponse ?? jsonResponse(raiffeisenStatus)
@@ -129,7 +132,7 @@ function installFetchMock(options: FetchMockOptions = {}) {
         );
       }
 
-      if (url === "/api/bank-oauth/raiffeisen/connect") {
+      if (pathname === "/api/bank-oauth/raiffeisen/connect") {
         return (
           options.raiffeisenConnectResponse ??
           jsonResponse({
@@ -140,7 +143,7 @@ function installFetchMock(options: FetchMockOptions = {}) {
         );
       }
 
-      if (url === "/api/bank-oauth/wb-bank/connect") {
+      if (pathname === "/api/bank-oauth/wb-bank/connect") {
         return (
           options.connectResponse ??
           jsonResponse({
@@ -151,7 +154,7 @@ function installFetchMock(options: FetchMockOptions = {}) {
       }
 
       if (
-        url === "/api/bank-oauth/wb-bank/disconnect" &&
+        pathname === "/api/bank-oauth/wb-bank/disconnect" &&
         init?.method === "DELETE"
       ) {
         wbStatus = createStatus(false);
@@ -159,7 +162,7 @@ function installFetchMock(options: FetchMockOptions = {}) {
       }
 
       if (
-        url === "/api/bank-oauth/raiffeisen/disconnect" &&
+        pathname === "/api/bank-oauth/raiffeisen/disconnect" &&
         init?.method === "DELETE"
       ) {
         const response =
@@ -169,7 +172,10 @@ function installFetchMock(options: FetchMockOptions = {}) {
         return response;
       }
 
-      if (url === "/api/bank-oauth/wb-bank/sync" && init?.method === "POST") {
+      if (
+        pathname === "/api/bank-oauth/wb-bank/sync" &&
+        init?.method === "POST"
+      ) {
         return (
           options.syncResponse ??
           jsonResponse({
@@ -211,6 +217,18 @@ function getRaiffeisenCard() {
   }
 
   return card;
+}
+
+function getInitialImportDateInput(card: HTMLElement) {
+  const input = card.querySelector<HTMLInputElement>("input[type='date']");
+
+  if (!input) {
+    throw new Error(
+      "РџРѕР»Рµ РґР°С‚С‹ РЅР°С‡Р°Р»Р° Р·Р°РіСЂСѓР·РєРё РЅРµ РЅР°Р№РґРµРЅРѕ",
+    );
+  }
+
+  return input;
 }
 
 beforeEach(() => {
@@ -288,7 +306,9 @@ describe("интеграция WB Банка", () => {
       ).toBeGreaterThan(0);
     });
 
-    expect(within(card).queryByText("Загрузка выписок")).not.toBeInTheDocument();
+    expect(
+      within(card).queryByText("Загрузка выписок"),
+    ).not.toBeInTheDocument();
     expect(
       within(card).getByRole("button", { name: "Обновить подключение" }),
     ).toBeEnabled();
@@ -309,6 +329,9 @@ describe("интеграция WB Банка", () => {
       name: "Подключить",
     });
     await waitFor(() => expect(connectButton).toBeEnabled());
+    fireEvent.change(getInitialImportDateInput(card), {
+      target: { value: "2026-05-01" },
+    });
     fireEvent.click(connectButton);
 
     await waitFor(() => {
@@ -317,11 +340,30 @@ describe("интеграция WB Банка", () => {
       );
     });
     expect(fetchMock).toHaveBeenCalledWith(
-      "/api/bank-oauth/wb-bank/connect",
+      "/api/bank-oauth/wb-bank/connect?initialImportFrom=2026-05-01",
       expect.objectContaining({ method: "GET" }),
     );
   });
 
+  it("does not start OAuth when initial import date is in the future", async () => {
+    const fetchMock = installFetchMock();
+    render(<ApiBankIntegration />);
+
+    const card = getWbCard();
+    const [connectButton] = within(card).getAllByRole("button");
+    await waitFor(() => expect(connectButton).toBeEnabled());
+    fireEvent.change(getInitialImportDateInput(card), {
+      target: { value: "2999-01-01" },
+    });
+    fireEvent.click(connectButton);
+
+    expect(mocks.toastError).toHaveBeenCalledTimes(1);
+    expect(
+      fetchMock.mock.calls.some(([input]) =>
+        String(input).startsWith("/api/bank-oauth/wb-bank/connect"),
+      ),
+    ).toBe(false);
+  });
   it("обрабатывает успешный callback, очищает query и обновляет статус", async () => {
     window.history.replaceState(
       {},
@@ -362,9 +404,9 @@ describe("интеграция WB Банка", () => {
 
     const card = getWbCard();
     await waitFor(() => {
-      expect(within(card).getAllByText("Загрузка выписок").length).toBeGreaterThan(
-        0,
-      );
+      expect(
+        within(card).getAllByText("Загрузка выписок").length,
+      ).toBeGreaterThan(0);
     });
     expect(within(card).getByText("Операций: 7")).toBeInTheDocument();
     expect(within(card).getByText("Осталось: 3 мин.")).toBeInTheDocument();
@@ -468,11 +510,16 @@ describe("интеграция WB Банка", () => {
       name: "Подключить",
     });
     await waitFor(() => expect(connectButton).toBeEnabled());
+    fireEvent.change(getInitialImportDateInput(card), {
+      target: { value: "2026-05-01" },
+    });
     fireEvent.click(connectButton);
     fireEvent.click(connectButton);
 
     const connectCalls = fetchMock.mock.calls.filter(
-      ([input]) => String(input) === "/api/bank-oauth/wb-bank/connect",
+      ([input]) =>
+        String(input) ===
+        "/api/bank-oauth/wb-bank/connect?initialImportFrom=2026-05-01",
     );
     expect(connectCalls).toHaveLength(1);
 
@@ -588,6 +635,9 @@ describe("интеграция Райффайзенбанка", () => {
       name: "Подключить",
     });
     await waitFor(() => expect(connectButton).toBeEnabled());
+    fireEvent.change(getInitialImportDateInput(card), {
+      target: { value: "2026-05-01" },
+    });
     fireEvent.click(connectButton);
 
     await waitFor(() => {
@@ -596,7 +646,7 @@ describe("интеграция Райффайзенбанка", () => {
       );
     });
     expect(fetchMock).toHaveBeenCalledWith(
-      "/api/bank-oauth/raiffeisen/connect",
+      "/api/bank-oauth/raiffeisen/connect?initialImportFrom=2026-05-01",
       expect.objectContaining({ method: "GET" }),
     );
   });
