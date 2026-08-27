@@ -307,6 +307,7 @@ export default function ABCTable({
       <div className="overflow-x-auto">
         <Table
           key={visibleColumnsKey}
+          scrollHint="Листайте ABC по показателям"
           className="table-natural-width min-w-max text-sm"
         >
           <TableHeader>

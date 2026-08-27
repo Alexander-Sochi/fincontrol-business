@@ -282,6 +282,13 @@ export const reportFetchers: Record<WbReportCode, FetchReportFn> = {
     ),
   warehouseReport: (startDate, endDate, options) =>
     fetchWbReportData("warehouseReport", startDate, endDate, options?.signal),
+  sellerWarehouses: (startDate, endDate, options) =>
+    fetchWbReportData(
+      "sellerWarehouses",
+      startDate,
+      endDate,
+      options?.signal,
+    ),
   wbStockHistoryOnDate: () => {
     throw new Error("Отчёт Остатки WB На Дату выгружается готовым Excel-файлом.");
   },

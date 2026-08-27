@@ -298,8 +298,12 @@ export default function DataMonitoringClient() {
           dateFrom,
           dateTo,
         );
+        const { removeExcelBrandingFromBlob } = await import(
+          "@/lib/excelBranding"
+        );
+        const cleanBlob = await removeExcelBrandingFromBlob(file.blob);
 
-        downloadBlob(file.blob, file.fileName);
+        downloadBlob(cleanBlob, file.fileName);
         setLastDownloadedAt(new Date());
         toast.success("Файл готов", { description: file.fileName });
         return;
@@ -344,7 +348,7 @@ export default function DataMonitoringClient() {
           <>
             <ReportPill
               icon={<ShieldCheck className="h-4 w-4" />}
-              label="8 отчетов"
+              label="9 отчетов"
             />
             <ReportPill
               icon={<FileSpreadsheet className="h-4 w-4" />}
@@ -375,8 +379,8 @@ export default function DataMonitoringClient() {
             !shouldLoadAvailablePeriod
               ? "Отчёт собирается из подготовленного snapshot в WildberriesApi."
               : periodError
-              ? periodError
-              : `Записей: ${formatCount(availablePeriod?.countRecords)}`
+                ? periodError
+                : `Записей: ${formatCount(availablePeriod?.countRecords)}`
           }
           icon={<CalendarRange className="h-5 w-5" />}
           tone={periodError ? "rose" : "slate"}
@@ -498,12 +502,12 @@ export default function DataMonitoringClient() {
                 !shouldLoadAvailablePeriod
                   ? "border-slate-200 bg-slate-50/80"
                   : periodLoading
-                  ? "border-blue-200 bg-blue-50/70"
-                  : periodError
-                    ? "border-rose-200 bg-rose-50/70"
-                    : availableFrom && availableTo
-                      ? "border-emerald-200 bg-emerald-50/75"
-                      : "border-amber-200 bg-amber-50/75",
+                    ? "border-blue-200 bg-blue-50/70"
+                    : periodError
+                      ? "border-rose-200 bg-rose-50/70"
+                      : availableFrom && availableTo
+                        ? "border-emerald-200 bg-emerald-50/75"
+                        : "border-amber-200 bg-amber-50/75",
               )}
             >
               {!shouldLoadAvailablePeriod ? (
@@ -512,7 +516,8 @@ export default function DataMonitoringClient() {
                     Подготовленные данные WildberriesApi
                   </div>
                   <div className="text-sm text-slate-600">
-                    Если snapshot за дату ещё не загружен, сервис сразу вернёт понятное сообщение.
+                    Если snapshot за дату ещё не загружен, сервис сразу вернёт
+                    понятное сообщение.
                   </div>
                 </div>
               ) : periodLoading ? (

@@ -50,6 +50,11 @@ export const WB_REPORTS_BY_CODE = {
     description: "Остатки на складах.",
     routeSegment: "WarehouseReport",
   },
+  sellerWarehouses: {
+    label: "Остатки на складах продавца",
+    description: "Остатки товаров на складах продавца.",
+    routeSegment: "SellerWarehouseReport",
+  },
   wbStockHistoryOnDate: {
     label: "Отчёт Остатки WB На Дату",
     description: "Готовый Excel-файл из подготовленного snapshot остатков WB за выбранную дату.",
@@ -77,6 +82,7 @@ export const WB_REPORT_ORDER = [
   "paidStorage",
   "realizedSalesReport",
   "warehouseReport",
+  "sellerWarehouses",
   "wbStockHistoryOnDate",
   "realizedSalesReportDaily",
   "advertisementPeriod",
@@ -105,6 +111,10 @@ export const WB_REPORTS_BY_ROUTE_SEGMENT: Record<
   WarehouseReport: {
     code: "warehouseReport",
     ...WB_REPORTS_BY_CODE.warehouseReport,
+  },
+  SellerWarehouseReport: {
+    code: "sellerWarehouses",
+    ...WB_REPORTS_BY_CODE.sellerWarehouses,
   },
   WbStockHistoryReport: {
     code: "wbStockHistoryOnDate",

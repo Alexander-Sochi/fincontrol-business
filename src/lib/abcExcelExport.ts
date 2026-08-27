@@ -4,12 +4,7 @@ import {
   ABC_COLUMN_LABELS,
   getABCReportTypeLabel,
 } from "@/lib/abcReportConfig";
-import {
-  appendExcelBrandStamp,
-  EXCEL_BRAND_COMPANY,
-  EXCEL_BRAND_STAMP_TEXT,
-  writeBrandedWorkbook,
-} from "@/lib/excelBranding";
+import { writeBrandedWorkbook } from "@/lib/excelBranding";
 import type {
   ABCGeneralTotals,
   ABCReportType,
@@ -451,14 +446,11 @@ export async function exportABCReportToExcel({
         layoutWidth,
       ),
     ),
-    padRow([], layoutWidth),
-    padRow([EXCEL_BRAND_STAMP_TEXT], layoutWidth),
   ];
 
   const worksheet = XLSX.utils.aoa_to_sheet(rows, { sheetStubs: true });
   const lastColumn = layoutWidth - 1;
   const lastDataRow = HEADER_ROW + sortedItems.length;
-  const signatureRow = lastDataRow + 2;
 
   worksheet["!merges"] = [
     { s: { r: TITLE_ROW, c: 0 }, e: { r: TITLE_ROW, c: lastColumn } },
@@ -486,7 +478,6 @@ export async function exportABCReportToExcel({
     if (index === METRIC_LABEL_ROW) return { hpt: 22 };
     if (index === METRIC_VALUE_ROW) return { hpt: 28 };
     if (index === HEADER_ROW) return { hpt: 36 };
-    if (index === signatureRow) return { hpt: 30 };
     return { hpt: 24 };
   });
 
@@ -512,10 +503,6 @@ export async function exportABCReportToExcel({
   applyStyle(worksheet, SUBTITLE_ROW, 0, lastColumn, subtitleStyle);
   applyStyle(worksheet, METRIC_LABEL_ROW, 0, 7, metricLabelStyle);
   applyStyle(worksheet, METRIC_VALUE_ROW, 0, 7, metricValueStyle);
-  appendExcelBrandStamp(worksheet, {
-    rowIndex: signatureRow,
-    width: layoutWidth,
-  });
 
   [0, 2, 4, 6].forEach((column) => {
     getCell(worksheet, META_ROW, column).s = metaLabelStyle;
@@ -563,8 +550,6 @@ export async function exportABCReportToExcel({
   workbook.Props = {
     Title: "ABC-анализ ассортимента",
     Subject: `${getABCReportTypeLabel(filters.reportType)} за период ${periodLabel}`,
-    Author: EXCEL_BRAND_COMPANY,
-    Company: EXCEL_BRAND_COMPANY,
     CreatedDate: new Date(),
   };
 

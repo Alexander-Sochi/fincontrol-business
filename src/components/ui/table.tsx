@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils";
 
 const Table = React.forwardRef<
   HTMLTableElement,
-  React.HTMLAttributes<HTMLTableElement>
->(({ className, style, ...props }, ref) => {
+  React.HTMLAttributes<HTMLTableElement> & { scrollHint?: string }
+>(({ className, scrollHint, style, ...props }, ref) => {
   const topScrollRef = React.useRef<HTMLDivElement>(null);
   const bottomScrollRef = React.useRef<HTMLDivElement>(null);
   const tableRef = React.useRef<HTMLTableElement>(null);
@@ -186,11 +186,19 @@ const Table = React.forwardRef<
     >
       {shouldShowSyncedTopScrollbar ? (
         <div className="mb-2 rounded-[16px] border border-slate-200/80 bg-white/90 px-2 py-1.5 shadow-[0_10px_24px_-22px_rgba(15,23,42,0.35)] backdrop-blur">
-          <div
-            ref={topScrollRef}
-            className="table-top-scroll h-3 overflow-x-auto overflow-y-hidden rounded-full scrollbar-thin"
-          >
-            <div style={{ width: tableWidth, height: 1 }} />
+          <div className="flex items-center gap-3">
+            {scrollHint ? (
+              <div className="hidden shrink-0 items-center gap-1.5 rounded-full border border-blue-100 bg-blue-50/80 px-2.5 py-1 text-[11px] font-medium text-blue-700 sm:inline-flex">
+                <span aria-hidden="true">↔</span>
+                {scrollHint}
+              </div>
+            ) : null}
+            <div
+              ref={topScrollRef}
+              className="table-top-scroll h-3 min-w-0 flex-1 overflow-x-auto overflow-y-hidden rounded-full scrollbar-thin"
+            >
+              <div style={{ width: tableWidth, height: 1 }} />
+            </div>
           </div>
         </div>
       ) : null}

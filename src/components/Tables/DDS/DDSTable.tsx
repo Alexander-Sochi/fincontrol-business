@@ -36,6 +36,7 @@ import Loader from "@/components/LoaderForTables/Loader";
 import AccordionFilters from "@/components/AccordionFilters/AccordionFilters";
 import DDSReportEmptyState from "./DDSReportEmptyState";
 import { getDefaultDDSYearRange, hasDDSReportData } from "./ddsReportHelpers";
+import ReportTableScrollArea from "@/components/Reports/ReportTableScrollArea";
 
 type TreeNodeData = {
   expense: string;
@@ -695,12 +696,12 @@ export default function DDSTable({
                   onClick={() => toggleExpandAll(nodes)}
                   className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-medium text-slate-600 shadow-sm transition hover:border-slate-300 hover:text-slate-900"
                 >
-                <span className="text-[10px] text-slate-400">
-                  {Object.keys(expandedKeys).length === 0 ? "v" : "^"}
-                </span>
-                {Object.keys(expandedKeys).length === 0
-                  ? "Развернуть всё"
-                  : "Свернуть всё"}
+                  <span className="text-[10px] text-slate-400">
+                    {Object.keys(expandedKeys).length === 0 ? "v" : "^"}
+                  </span>
+                  {Object.keys(expandedKeys).length === 0
+                    ? "Развернуть всё"
+                    : "Свернуть всё"}
                 </button>
               ) : null}
             </div>
@@ -727,16 +728,21 @@ export default function DDSTable({
           </div>
         ) : (
           <div className="bg-gradient-to-b from-slate-50 to-white p-2.5 md:p-3">
-            <div className="table-scroll-shell overflow-x-auto rounded-[20px] border border-slate-200/80 bg-white/90 p-1.5 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.3)]">
+            <ReportTableScrollArea
+              minWidth={tableWidth}
+              hint="Листайте ДДС по месяцам"
+              className="border border-slate-200/80 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.3)]"
+              viewportClassName="p-1.5"
+            >
               <TreeTable
                 value={nodes}
                 rowClassName={rowClassName}
                 expandedKeys={expandedKeys}
                 onToggle={(e) => setExpandedKeys(e.value)}
-                scrollable
                 style={treeTableStyle}
                 className="dds-compact-table dds-report-table"
                 tableStyle={{
+                  width: `${tableWidth}px`,
                   minWidth: `${tableWidth}px`,
                   tableLayout: "fixed",
                 }}
@@ -787,7 +793,7 @@ export default function DDSTable({
                   />
                 ))}
               </TreeTable>
-            </div>
+            </ReportTableScrollArea>
           </div>
         )}
       </Card>

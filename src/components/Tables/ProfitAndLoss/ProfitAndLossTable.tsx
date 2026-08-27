@@ -9,6 +9,7 @@ import "../DDS/DDS.css";
 import { formatCurrency } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import EmptyState from "@/components/EmptyState/EmptyState";
+import ReportTableScrollArea from "@/components/Reports/ReportTableScrollArea";
 
 interface ReportColumn {
   field: string;
@@ -235,7 +236,10 @@ export default function ProfitAndLossTable({
   }
 
   return (
-    <div className="table-scroll-shell overflow-x-auto">
+    <ReportTableScrollArea
+      minWidth={tableWidth}
+      hint="Листайте ОПиУ по периодам"
+    >
       <TreeTable
         value={nodes}
         expandedKeys={expandedKeys}
@@ -311,6 +315,6 @@ export default function ProfitAndLossTable({
           );
         })}
       </TreeTable>
-    </div>
+    </ReportTableScrollArea>
   );
 }
