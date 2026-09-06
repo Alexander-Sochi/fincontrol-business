@@ -166,6 +166,10 @@ export default function ProfitAndLossTable({
     const level = getNodeLevel(rowData);
     const hasChildren = !!rowData.children?.length;
     const isExpanded = !!expandedKeys[rowData.key as string];
+    const expenseLabel =
+      rowData.data?.expense === undefined || rowData.data?.expense === null
+        ? ""
+        : String(rowData.data.expense);
 
     const toggle = () => {
       if (!rowData.key) return;
@@ -206,8 +210,12 @@ export default function ProfitAndLossTable({
             )}
           </span>
 
-          <span className="truncate text-[13px] text-slate-600">
-            {rowData.data?.expense}
+          <span
+            className="truncate text-[13px] text-slate-600"
+            title={expenseLabel}
+            aria-label={expenseLabel}
+          >
+            {expenseLabel}
           </span>
         </div>
       </div>
@@ -239,6 +247,7 @@ export default function ProfitAndLossTable({
     <ReportTableScrollArea
       minWidth={tableWidth}
       hint="Листайте ОПиУ по периодам"
+      className="min-w-0"
     >
       <TreeTable
         value={nodes}
