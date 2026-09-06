@@ -1,6 +1,8 @@
 import type {
   OzonIncomeStatement,
   OzonIncomeStatementGroup,
+  OzonIncomeStatementReportRow,
+  OzonIncomeStatementServiceGroup,
   SalesAnalyticsResponse,
 } from "@/types/types";
 
@@ -190,6 +192,17 @@ const pickText = (...values: Array<string | undefined>) => {
   );
 
   return firstFilled?.trim() ?? "";
+};
+
+const pickMaybeText = (...values: Array<string | null | undefined>) =>
+  pickText(...values.map((value) => value ?? undefined));
+
+const pickNumber = (...values: unknown[]) => {
+  const firstDefined = values.find(
+    (value) => value !== undefined && value !== null,
+  );
+
+  return toNumber(firstDefined);
 };
 
 const hasMeaningfulValue = (value: number) => Math.abs(value) > EPSILON;
@@ -833,11 +846,14 @@ const mapOzonIncomeCategories = (
 
   appendCategory(
     categories,
-    createCategory("Продажи Ozon", toNumber(report.sales)),
+    createCategory("Продажи Ozon", pickNumber(report.sales, report.Sales)),
   );
   appendCategory(
     categories,
-    createCategory("Возвраты Ozon", -toNumber(report.returns)),
+    createCategory(
+      "Возвраты Ozon",
+      -pickNumber(report.returns, report.Returns),
+    ),
   );
 
   return reconcileCategoryList(
@@ -853,11 +869,17 @@ const mapOzonDirectExpenseCategories = (report: OzonIncomeStatement) => {
 
   appendCategory(
     commissionChildren,
-    createCategory("Комиссия продаж", toNumber(report.salesCommission)),
+    createCategory(
+      "Комиссия продаж",
+      pickNumber(report.salesCommission, report.SalesCommission),
+    ),
   );
   appendCategory(
     commissionChildren,
-    createCategory("Комиссия возвратов", toNumber(report.returnsCommission)),
+    createCategory(
+      "Комиссия возвратов",
+      pickNumber(report.returnsCommission, report.ReturnsCommission),
+    ),
   );
   appendCategory(
     categories,
@@ -871,11 +893,17 @@ const mapOzonDirectExpenseCategories = (report: OzonIncomeStatement) => {
   const standardFeeChildren: CategoryData[] = [];
   appendCategory(
     standardFeeChildren,
-    createCategory("Тариф продаж", toNumber(report.salesStandartFee)),
+    createCategory(
+      "Тариф продаж",
+      pickNumber(report.salesStandartFee, report.SalesStandartFee),
+    ),
   );
   appendCategory(
     standardFeeChildren,
-    createCategory("Тариф возвратов", toNumber(report.returnsStandartFee)),
+    createCategory(
+      "Тариф возвратов",
+      pickNumber(report.returnsStandartFee, report.ReturnsStandartFee),
+    ),
   );
   appendCategory(
     categories,
@@ -887,34 +915,41 @@ const mapOzonDirectExpenseCategories = (report: OzonIncomeStatement) => {
   );
 
   const costPrice = chooseResolvedAmount(
-    toNumber(report.costPriceRealization),
-    toNumber(report.costPriceTransactions),
+    pickNumber(report.costPriceRealization, report.CostPriceRealization),
+    pickNumber(report.costPriceTransactions, report.CostPriceTransactions),
   );
   appendCategory(categories, createCategory("Себестоимость", costPrice));
 
-  (report.operationTotalsByType ?? []).forEach((operation) => {
-    appendCategory(
-      categories,
-      createCategory(
-        pickText(
-          operation.operationTypeName ?? undefined,
-          operation.operationType ?? undefined,
-        ) || "Операции Ozon",
-        toNumber(operation.totalAmount),
-      ),
-    );
-  });
+  pickArray(report.operationTotalsByType, report.OperationTotalsByType).forEach(
+    (operation) => {
+      appendCategory(
+        categories,
+        createCategory(
+          pickMaybeText(
+            operation.operationTypeName,
+            operation.OperationTypeName,
+          ) ||
+            pickMaybeText(operation.operationType, operation.OperationType) ||
+            "Операции Ozon",
+          pickNumber(operation.totalAmount, operation.TotalAmount),
+        ),
+      );
+    },
+  );
 
   const serviceChildren: CategoryData[] = [];
-  (report.serviceTotalsByType ?? []).forEach((service) => {
-    appendCategory(
-      serviceChildren,
-      createCategory(
-        pickText(service.serviceTypeName ?? undefined) || "Услуга Ozon",
-        toNumber(service.totalAmount),
-      ),
-    );
-  });
+  pickArray(report.serviceTotalsByType, report.ServiceTotalsByType).forEach(
+    (service) => {
+      appendCategory(
+        serviceChildren,
+        createCategory(
+          pickMaybeText(service.serviceTypeName, service.ServiceTypeName) ||
+            "Услуга Ozon",
+          pickNumber(service.totalAmount, service.TotalAmount),
+        ),
+      );
+    },
+  );
   appendCategory(
     categories,
     createCategory(
@@ -927,28 +962,132 @@ const mapOzonDirectExpenseCategories = (report: OzonIncomeStatement) => {
   return categories;
 };
 
-const mapOzonReport = (entry: OzonIncomeStatementGroup): PnLReportData => {
-  const report = entry.report ?? ({} as OzonIncomeStatement);
-  const incomeSum = chooseResolvedAmount(
-    toNumber(report.saledAmount),
-    toNumber(report.sales) - toNumber(report.returns),
+const getOzonReportRowCode = (row: OzonIncomeStatementReportRow) =>
+  pickText(row.code, row.Code);
+
+const getOzonReportRowName = (row: OzonIncomeStatementReportRow) =>
+  pickText(row.name, row.Name);
+
+const getOzonReportRowSortOrder = (row: OzonIncomeStatementReportRow) =>
+  pickNumber(row.sortOrder, row.SortOrder);
+
+const getOzonReportRowAmount = (row: OzonIncomeStatementReportRow) =>
+  pickNumber(row.amount, row.Amount);
+
+const sortOzonReportRows = (rows: OzonIncomeStatementReportRow[]) =>
+  [...rows].sort(
+    (left, right) =>
+      getOzonReportRowSortOrder(left) - getOzonReportRowSortOrder(right),
   );
-  const incomeCategories = mapOzonIncomeCategories(report, incomeSum);
-  const directExpenseCategories = mapOzonDirectExpenseCategories(report);
-  const directExpensesSum = sumCategoryAmounts(directExpenseCategories);
-  const grossProfit = incomeSum - directExpensesSum;
+
+const mapOzonReportRowsToCategories = (
+  rows: OzonIncomeStatementReportRow[],
+  options: {
+    skipCodes?: string[];
+    childrenByName?: Map<string, CategoryData[]>;
+  } = {},
+) => {
+  const skipCodes = new Set(options.skipCodes ?? []);
+  const categories: CategoryData[] = [];
+
+  sortOzonReportRows(rows).forEach((row) => {
+    const code = getOzonReportRowCode(row);
+
+    if (skipCodes.has(code)) {
+      return;
+    }
+
+    const name = getOzonReportRowName(row);
+    const children = options.childrenByName?.get(name) ?? [];
+
+    appendCategory(
+      categories,
+      createCategory(name, getOzonReportRowAmount(row), children),
+    );
+  });
+
+  return categories;
+};
+
+const mapOzonServiceGroupChildren = (
+  serviceGroups: OzonIncomeStatementServiceGroup[],
+) => {
+  const childrenByName = new Map<string, CategoryData[]>();
+
+  serviceGroups.forEach((group) => {
+    const name = pickText(group.name, group.Name);
+    const rows = pickArray(group.rows, group.Rows);
+
+    if (!name || rows.length === 0) {
+      return;
+    }
+
+    childrenByName.set(name, mapOzonReportRowsToCategories(rows));
+  });
+
+  return childrenByName;
+};
+
+const mapOzonReport = (entry: OzonIncomeStatementGroup): PnLReportData => {
+  const report = entry.report ?? entry.Report ?? ({} as OzonIncomeStatement);
+  const revenueRows = pickArray(report.revenueRows, report.RevenueRows);
+  const directExpenseRows = pickArray(
+    report.directExpenseRows,
+    report.DirectExpenseRows,
+  );
+  const hasStructuredRows =
+    revenueRows.length > 0 || directExpenseRows.length > 0;
+  const incomeSum = chooseResolvedAmount(
+    pickNumber(report.actualSales, report.ActualSales),
+    chooseResolvedAmount(
+      pickNumber(report.saledAmount, report.SaledAmount),
+      pickNumber(report.sales, report.Sales) -
+        pickNumber(report.returns, report.Returns),
+    ),
+  );
+  const incomeCategories = hasStructuredRows
+    ? mapOzonReportRowsToCategories(revenueRows)
+    : mapOzonIncomeCategories(report, incomeSum);
+  const serviceGroupChildren = mapOzonServiceGroupChildren(
+    pickArray(report.marketplaceServiceGroups, report.MarketplaceServiceGroups),
+  );
+  const directExpenseCategories = hasStructuredRows
+    ? mapOzonReportRowsToCategories(directExpenseRows, {
+        skipCodes: ["direct_expenses_total"],
+        childrenByName: serviceGroupChildren,
+      })
+    : mapOzonDirectExpenseCategories(report);
+  const directExpensesSum = chooseResolvedAmount(
+    pickNumber(report.directExpensesTotal, report.DirectExpensesTotal),
+    sumCategoryAmounts(directExpenseCategories),
+  );
+  const profitBase = hasStructuredRows
+    ? chooseResolvedAmount(
+        pickNumber(report.sellerAccrualIncome, report.SellerAccrualIncome),
+        incomeSum,
+      )
+    : incomeSum;
+  const grossProfit = profitBase - directExpensesSum;
 
   const otherIncomeCategories: CategoryData[] = [];
-  appendCategory(
-    otherIncomeCategories,
-    createCategory("Бонусы продаж Ozon", toNumber(report.salesBonuses)),
-  );
-
   const otherExpenseCategories: CategoryData[] = [];
-  appendCategory(
-    otherExpenseCategories,
-    createCategory("Бонусы возвратов Ozon", toNumber(report.returnBonuses)),
-  );
+
+  if (!hasStructuredRows) {
+    appendCategory(
+      otherIncomeCategories,
+      createCategory(
+        "Бонусы продаж Ozon",
+        pickNumber(report.salesBonuses, report.SalesBonuses),
+      ),
+    );
+    appendCategory(
+      otherExpenseCategories,
+      createCategory(
+        "Бонусы возвратов Ozon",
+        pickNumber(report.returnBonuses, report.ReturnBonuses),
+      ),
+    );
+  }
 
   const otherIncomeSum = sumCategoryAmounts(otherIncomeCategories);
   const otherExpenseSum = sumCategoryAmounts(otherExpenseCategories);
@@ -1022,8 +1161,9 @@ const unwrapOzonIncomeStatementGroups = (
   }
 
   const record = payload as Record<string, unknown>;
+  const periodStart = record.periodStart ?? record.PeriodStart;
 
-  if (typeof record.periodStart === "string" && record.report) {
+  if (typeof periodStart === "string" && (record.report || record.Report)) {
     return [payload as OzonIncomeStatementGroup];
   }
 
@@ -1185,7 +1325,10 @@ export function normalizeOzonProfitAndLossPayload(
   const entries = unwrapOzonIncomeStatementGroups(payload) ?? [];
   const monthlyReports = entries
     .map((entry) => ({
-      JournalPnLDate: pickText(entry.periodStart).slice(0, 7),
+      JournalPnLDate: pickText(entry.periodStart, entry.PeriodStart).slice(
+        0,
+        7,
+      ),
       JournalPnLReport: mapOzonReport(entry),
     }))
     .filter((entry) => entry.JournalPnLDate.length > 0)

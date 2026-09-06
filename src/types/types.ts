@@ -798,41 +798,140 @@ export type OzonAbcService = {
 };
 
 export type OzonIncomeStatementGroup = {
-  periodStart: string;
-  periodEnd: string;
-  report: OzonIncomeStatement;
+  periodStart?: string;
+  PeriodStart?: string;
+  periodEnd?: string;
+  PeriodEnd?: string;
+  report?: OzonIncomeStatement;
+  Report?: OzonIncomeStatement;
 };
 
 export type OzonIncomeStatement = {
+  revenueRows?: OzonIncomeStatementReportRow[];
+  RevenueRows?: OzonIncomeStatementReportRow[];
+  directExpenseRows?: OzonIncomeStatementReportRow[];
+  DirectExpenseRows?: OzonIncomeStatementReportRow[];
+  marketplaceServiceGroups?: OzonIncomeStatementServiceGroup[];
+  MarketplaceServiceGroups?: OzonIncomeStatementServiceGroup[];
+  checks?: OzonIncomeStatementCheck[];
+  Checks?: OzonIncomeStatementCheck[];
+  priceBeforeDiscounts?: number;
+  PriceBeforeDiscounts?: number;
+  actualSales?: number;
+  ActualSales?: number;
+  marketplaceDiscounts?: number;
+  MarketplaceDiscounts?: number;
+  sellerAccrualIncome?: number;
+  SellerAccrualIncome?: number;
+  ozonCommission?: number;
+  OzonCommission?: number;
+  marketplaceServicesTotal?: number;
+  MarketplaceServicesTotal?: number;
+  directExpensesTotal?: number;
+  DirectExpensesTotal?: number;
   sales: number;
+  Sales?: number;
   salesCommission: number;
+  SalesCommission?: number;
   returns: number;
+  Returns?: number;
   returnsCommission: number;
+  ReturnsCommission?: number;
   returnedAmounts: number;
+  ReturnedAmounts?: number;
   quantityOrdered: number;
+  QuantityOrdered?: number;
   quantityReturned: number;
+  QuantityReturned?: number;
   quantityAccrualsSales: number;
+  QuantityAccrualsSales?: number;
   quantityAccrualsReturns: number;
+  QuantityAccrualsReturns?: number;
   saledAmount: number;
+  SaledAmount?: number;
   salesBonuses: number;
+  SalesBonuses?: number;
   returnBonuses: number;
+  ReturnBonuses?: number;
   salesStandartFee: number;
+  SalesStandartFee?: number;
   returnsStandartFee: number;
+  ReturnsStandartFee?: number;
   costPriceTransactions: number;
+  CostPriceTransactions?: number;
   costPriceRealization: number;
+  CostPriceRealization?: number;
   operationTotalsByType: OzonIncomeStatementOperation[];
+  OperationTotalsByType?: OzonIncomeStatementOperation[];
   serviceTotalsByType: OzonIncomeStatementService[];
+  ServiceTotalsByType?: OzonIncomeStatementService[];
 };
 
 export type OzonIncomeStatementOperation = {
   operationTypeName: string | null;
+  OperationTypeName?: string | null;
   operationType: string | null;
+  OperationType?: string | null;
   totalAmount: number;
+  TotalAmount?: number;
 };
 
 export type OzonIncomeStatementService = {
   serviceTypeName: string | null;
+  ServiceTypeName?: string | null;
   totalAmount: number;
+  TotalAmount?: number;
+};
+
+export type OzonIncomeStatementReportRow = {
+  code?: string;
+  Code?: string;
+  name?: string;
+  Name?: string;
+  section?: string;
+  Section?: string;
+  groupName?: string | null;
+  GroupName?: string | null;
+  sortOrder?: number;
+  SortOrder?: number;
+  level?: number;
+  Level?: number;
+  isTotal?: boolean;
+  IsTotal?: boolean;
+  rawAmount?: number;
+  RawAmount?: number;
+  amount?: number;
+  Amount?: number;
+  percentOfRevenue?: number;
+  PercentOfRevenue?: number;
+};
+
+export type OzonIncomeStatementServiceGroup = {
+  name?: string;
+  Name?: string;
+  sortOrder?: number;
+  SortOrder?: number;
+  amount?: number;
+  Amount?: number;
+  percentOfRevenue?: number;
+  PercentOfRevenue?: number;
+  rows?: OzonIncomeStatementReportRow[];
+  Rows?: OzonIncomeStatementReportRow[];
+};
+
+export type OzonIncomeStatementCheck = {
+  code?: string;
+  Code?: string;
+  name?: string;
+  Name?: string;
+  amount?: number;
+  Amount?: number;
+  expectedAmount?: number | null;
+  ExpectedAmount?: number | null;
+  difference?: number | null;
+  Difference?: number | null;
+  isMatched?: boolean | null;
+  IsMatched?: boolean | null;
 };
 export interface OperationalDetail {
   name: string;
