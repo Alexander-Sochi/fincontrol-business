@@ -6,6 +6,8 @@ import {
 } from "@/lib/tariffAccess";
 
 const protectedPages: string[] = [
+  "/desktop",
+  "/planning",
   "/settings",
   "/data-input",
   "/reports",
@@ -14,6 +16,8 @@ const protectedPages: string[] = [
 ];
 
 const protectedPagesWithExpiredLicense: string[] = [
+  "/desktop",
+  "/planning",
   "/settings/articles",
   "/data-input",
   "/reports",

@@ -40,18 +40,10 @@ export default function SideBar() {
   const isDesktopCollapsed = isCollapsed && !isMobileViewport;
 
   useEffect(() => {
-    if (isPublicShell) {
-      return;
-    }
-
-    if (!width) {
-      return;
-    }
-
-    if (width >= 1200 && !isOpen) {
-      toggleSideBar(true);
-    }
-  }, [isOpen, isPublicShell, toggleSideBar, width]);
+    // Desktop visibility is controlled by CSS. Keep the drawer closed when
+    // navigating or crossing the desktop breakpoint (including rotation).
+    toggleSideBar(false);
+  }, [pathName, isMobileViewport, toggleSideBar]);
 
   useEffect(() => {
     if (isPublicShell) {
@@ -64,11 +56,16 @@ export default function SideBar() {
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") toggleSideBar(false);
+    };
+    document.addEventListener("keydown", handleKeyDown);
 
     return () => {
       document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isMobileViewport, isOpen, isPublicShell]);
+  }, [isMobileViewport, isOpen, isPublicShell, toggleSideBar]);
 
   const handleMenuAction = () => {
     if (isMobileViewport) {
@@ -102,14 +99,15 @@ export default function SideBar() {
   return (
     <>
       <aside
-        className={`fixed inset-y-0 left-0 z-30 flex w-sideBarWidth flex-col gap-1.5 overflow-y-auto overflow-x-hidden bg-gray-900 p-2 pt-3.5 text-white transition-all duration-300 scrollbar-hide ${
+        aria-label="Главное меню"
+        className={`fixed inset-y-0 left-0 z-[70] flex w-sideBarWidth flex-col gap-1.5 overflow-y-auto overflow-x-hidden bg-gray-900 p-2 pt-3.5 text-white transition-all duration-300 scrollbar-hide min-[1200px]:z-30 ${
           isDesktopCollapsed
             ? "min-[1200px]:w-sideBarWidthCollapsed"
             : "min-[1200px]:w-sideBarWidth"
         } ${
           isOpen
             ? "max-[1199px]:translate-x-0"
-            : "max-[1199px]:-translate-x-full"
+            : "max-[1199px]:invisible max-[1199px]:-translate-x-full"
         } max-[1199px]:w-[min(17rem,calc(100vw-1rem))] max-[1199px]:rounded-r-[24px] max-[1199px]:shadow-[0_30px_80px_-40px_rgba(15,23,42,0.75)]`}
       >
         <div
@@ -203,7 +201,7 @@ export default function SideBar() {
 
       {isOpen && isMobileViewport ? (
         <div
-          className="fixed inset-0 z-20 bg-slate-900/35 backdrop-blur-[1px] min-[1200px]:hidden"
+          className="fixed inset-0 z-[60] bg-slate-900/35 backdrop-blur-[1px] min-[1200px]:hidden"
           onClick={() => toggleSideBar(false)}
         />
       ) : null}

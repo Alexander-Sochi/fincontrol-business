@@ -43,8 +43,8 @@ export default function CookieBanner() {
 
   const shellOffsetClass = profileData
     ? isCollapsed
-      ? "lg:left-[calc(var(--sidebar-width-collapsed)+1rem)] lg:right-4 xl:right-5"
-      : "lg:left-[calc(var(--sidebar-width)+1rem)] lg:right-4 xl:right-5"
+      ? "left-0 right-0 min-[1200px]:left-[calc(var(--sidebar-width-collapsed)+1rem)] min-[1200px]:right-4 xl:right-5"
+      : "left-0 right-0 min-[1200px]:left-[calc(var(--sidebar-width)+1rem)] min-[1200px]:right-4 xl:right-5"
     : "left-0 right-0";
 
   return (

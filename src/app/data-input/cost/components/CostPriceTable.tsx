@@ -167,14 +167,14 @@ function CostPriceField({
 }) {
   return (
     <div
-      className={`rounded-[18px] border border-slate-200/80 bg-white/85 p-3 shadow-[0_12px_30px_-24px_rgba(15,23,42,0.35)] ${
+      className={`min-w-0 rounded-[18px] border border-slate-200/80 bg-white/85 p-3 shadow-[0_12px_30px_-24px_rgba(15,23,42,0.35)] ${
         wide ? "md:col-span-2" : ""
       }`}
     >
       <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
         {label}
       </div>
-      <div className="min-h-[32px] text-sm font-medium text-slate-800">
+      <div className="min-h-[32px] min-w-0 text-sm font-medium text-slate-800 [overflow-wrap:anywhere]">
         {children}
       </div>
     </div>
@@ -215,14 +215,14 @@ function CostPriceMobileCards({
             }`}
           >
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3">
-              <label className="flex items-center gap-3">
+              <label className="flex min-w-0 flex-1 items-center gap-3">
                 <Checkbox
                   checked={row.isSelected}
                   onCheckedChange={(checked) =>
                     onSelectionChange(row.guid, Boolean(checked))
                   }
                 />
-                <span className="text-sm font-semibold text-slate-800">
+                <span className="min-w-0 text-sm font-semibold text-slate-800 [overflow-wrap:anywhere]">
                   {row.subjectName || row.wbArticle || "Поставка"}
                 </span>
               </label>

@@ -3,25 +3,27 @@
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
+import { useHorizontalTableScroll } from "@/hooks/useHorizontalTableScroll";
 
 const Table = React.forwardRef<
   HTMLTableElement,
   React.HTMLAttributes<HTMLTableElement> & { scrollHint?: string }
 >(({ className, scrollHint, style, ...props }, ref) => {
-  const topScrollRef = React.useRef<HTMLDivElement>(null);
-  const bottomScrollRef = React.useRef<HTMLDivElement>(null);
   const tableRef = React.useRef<HTMLTableElement>(null);
   const containerRef = React.useRef<HTMLDivElement>(null);
-  const [tableWidth, setTableWidth] = React.useState(0);
-  const [containerWidth, setContainerWidth] = React.useState(0);
-  const [availableHeight, setAvailableHeight] = React.useState<number | null>(null);
-  const [hasHorizontalOverflow, setHasHorizontalOverflow] = React.useState(false);
-  const isScrollingSyncRef = React.useRef(false);
+  const {
+    topScrollRef,
+    viewportRef: bottomScrollRef,
+    scrollWidth: tableWidth,
+    hasOverflow: hasHorizontalOverflow,
+  } = useHorizontalTableScroll(tableRef);
+  const [availableHeight, setAvailableHeight] = React.useState<number | null>(
+    null,
+  );
 
   React.useImperativeHandle(ref, () => tableRef.current!);
 
   const shouldFillHeight = className?.includes("table-fill-height");
-  const shouldPreserveNaturalWidth = className?.includes("table-natural-width");
 
   const calculateAvailableHeight = React.useCallback(() => {
     if (!shouldFillHeight || !containerRef.current) return;
@@ -44,8 +46,10 @@ const Table = React.forwardRef<
 
     window.addEventListener("resize", handleResize);
 
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
     const observer = new MutationObserver(() => {
-      setTimeout(calculateAvailableHeight, 100);
+      clearTimeout(timeoutId);
+      timeoutId = setTimeout(calculateAvailableHeight, 100);
     });
 
     observer.observe(document.body, {
@@ -58,121 +62,9 @@ const Table = React.forwardRef<
     return () => {
       window.removeEventListener("resize", handleResize);
       observer.disconnect();
+      clearTimeout(timeoutId);
     };
   }, [calculateAvailableHeight, shouldFillHeight]);
-
-  const updateSizes = React.useCallback(() => {
-    if (!tableRef.current || !bottomScrollRef.current) return;
-
-    const newTableWidth = tableRef.current.scrollWidth;
-    const newContainerWidth = bottomScrollRef.current.clientWidth;
-
-    setHasHorizontalOverflow(newTableWidth > newContainerWidth + 1);
-
-    if (newTableWidth !== tableWidth) {
-      setTableWidth(newTableWidth);
-    }
-
-    if (newContainerWidth !== containerWidth) {
-      setContainerWidth(newContainerWidth);
-    }
-
-    requestAnimationFrame(() => {
-      const topScroll = topScrollRef.current;
-      const bottomScroll = bottomScrollRef.current;
-
-      if (!topScroll || !bottomScroll) return;
-
-      const topScrollChild = topScroll.firstElementChild as HTMLElement | null;
-      if (topScrollChild) {
-        topScrollChild.style.width = `${newTableWidth}px`;
-      }
-
-      const currentScrollLeft = bottomScroll.scrollLeft;
-      if (currentScrollLeft > 0) {
-        isScrollingSyncRef.current = true;
-        topScroll.scrollLeft = currentScrollLeft;
-        isScrollingSyncRef.current = false;
-      }
-    });
-  }, [containerWidth, tableWidth]);
-
-  React.useEffect(() => {
-    const resizeObserver = new ResizeObserver(() => {
-      requestAnimationFrame(updateSizes);
-    });
-
-    const mutationObserver = new MutationObserver(() => {
-      setTimeout(() => {
-        requestAnimationFrame(updateSizes);
-      }, 0);
-    });
-
-    if (tableRef.current) {
-      resizeObserver.observe(tableRef.current);
-      mutationObserver.observe(tableRef.current, {
-        attributes: true,
-        childList: true,
-        subtree: true,
-        attributeFilter: ["style", "class"],
-      });
-    }
-
-    if (bottomScrollRef.current) {
-      resizeObserver.observe(bottomScrollRef.current);
-    }
-
-    updateSizes();
-
-    return () => {
-      resizeObserver.disconnect();
-      mutationObserver.disconnect();
-    };
-  }, [updateSizes]);
-
-  const shouldShowSyncedTopScrollbar = hasHorizontalOverflow;
-
-  React.useEffect(() => {
-    const topScroll = topScrollRef.current;
-    const bottomScroll = bottomScrollRef.current;
-
-    const handleScroll = (event: Event) => {
-      if (isScrollingSyncRef.current) return;
-
-      const target = event.target as HTMLElement;
-      const currentPosition = target.scrollLeft;
-      const maxScrollLeft = target.scrollWidth - target.clientWidth;
-
-      isScrollingSyncRef.current = true;
-
-      try {
-        if (target === topScroll && bottomScroll) {
-          bottomScroll.scrollLeft = Math.min(Math.max(currentPosition, 0), maxScrollLeft);
-        } else if (target === bottomScroll && topScroll) {
-          topScroll.scrollLeft = Math.min(Math.max(currentPosition, 0), maxScrollLeft);
-        }
-      } finally {
-        requestAnimationFrame(() => {
-          isScrollingSyncRef.current = false;
-        });
-      }
-    };
-
-    topScroll?.addEventListener("scroll", handleScroll, { passive: true });
-    bottomScroll?.addEventListener("scroll", handleScroll, { passive: true });
-
-    return () => {
-      topScroll?.removeEventListener("scroll", handleScroll);
-      bottomScroll?.removeEventListener("scroll", handleScroll);
-    };
-  }, [shouldShowSyncedTopScrollbar]);
-
-  const resolvedMinWidth =
-    shouldPreserveNaturalWidth
-      ? undefined
-      : tableWidth > 0 || containerWidth > 0
-        ? Math.max(tableWidth, containerWidth)
-        : undefined;
 
   return (
     <div
@@ -184,18 +76,20 @@ const Table = React.forwardRef<
           : undefined
       }
     >
-      {shouldShowSyncedTopScrollbar ? (
+      {hasHorizontalOverflow ? (
         <div className="mb-2 rounded-[16px] border border-slate-200/80 bg-white/90 px-2 py-1.5 shadow-[0_10px_24px_-22px_rgba(15,23,42,0.35)] backdrop-blur">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3">
             {scrollHint ? (
-              <div className="hidden shrink-0 items-center gap-1.5 rounded-full border border-blue-100 bg-blue-50/80 px-2.5 py-1 text-[11px] font-medium text-blue-700 sm:inline-flex">
+              <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-blue-100 bg-blue-50/80 px-2.5 py-1 text-[11px] font-medium text-blue-700">
                 <span aria-hidden="true">↔</span>
                 {scrollHint}
               </div>
             ) : null}
             <div
               ref={topScrollRef}
-              className="table-top-scroll h-3 min-w-0 flex-1 overflow-x-auto overflow-y-hidden rounded-full scrollbar-thin"
+              aria-hidden="true"
+              tabIndex={-1}
+              className="table-top-scroll scrollbar-thin h-3 min-w-[60px] flex-1 overflow-x-auto overflow-y-hidden rounded-full"
             >
               <div style={{ width: tableWidth, height: 1 }} />
             </div>
@@ -205,16 +99,21 @@ const Table = React.forwardRef<
 
       <div
         ref={bottomScrollRef}
-        className={`table-scroll-shell w-full max-w-full overflow-x-auto scrollbar-thin ${
+        tabIndex={hasHorizontalOverflow ? 0 : undefined}
+        role={hasHorizontalOverflow ? "region" : undefined}
+        aria-label={
+          hasHorizontalOverflow
+            ? (scrollHint ?? "Таблица с горизонтальной прокруткой")
+            : undefined
+        }
+        className={`table-scroll-shell scrollbar-thin w-full max-w-full overflow-x-auto ${
           shouldFillHeight ? "flex-1 overflow-y-auto" : ""
         }`}
       >
         <table
           ref={tableRef}
           className={cn("min-w-full caption-bottom text-sm", className)}
-          style={
-            resolvedMinWidth ? { ...style, minWidth: resolvedMinWidth } : style
-          }
+          style={style}
           {...props}
         />
       </div>

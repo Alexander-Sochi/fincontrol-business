@@ -518,7 +518,7 @@ export default function TransactionEditModal({
       open={isOpen}
       onOpenChange={(open) => !open && !isSaving && onClose()}
     >
-      <DialogContent className="flex w-[min(96vw,1040px)] max-h-[90vh] max-w-none flex-col gap-0 overflow-hidden rounded-[24px] border border-slate-200/80 bg-[#f5f7fb] p-0 shadow-[0_42px_120px_-42px_rgba(15,23,42,0.4)] max-[1440px]:max-h-[88vh] max-[1366px]:w-[min(96vw,960px)] max-[1366px]:max-h-[86vh] max-[1366px]:rounded-[20px] min-[1920px]:w-[min(92vw,1120px)] min-[1920px]:rounded-[30px]">
+      <DialogContent className="flex w-[min(calc(100%-1rem),1040px)] max-h-[90vh] max-w-none flex-col gap-0 overflow-hidden rounded-[24px] border border-slate-200/80 bg-[#f5f7fb] p-0 shadow-[0_42px_120px_-42px_rgba(15,23,42,0.4)] max-[1440px]:max-h-[88vh] max-[1366px]:w-[min(calc(100%-1rem),960px)] max-[1366px]:max-h-[86vh] max-[1366px]:rounded-[20px] min-[1920px]:w-[min(92vw,1120px)] min-[1920px]:rounded-[30px]">
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[24px] max-[1366px]:rounded-[20px] min-[1920px]:rounded-[30px]">
           <div className="relative shrink-0 border-b border-slate-200/80 bg-[radial-gradient(circle_at_top_right,rgba(6,182,212,0.13),transparent_30%),radial-gradient(circle_at_left,rgba(59,130,246,0.12),transparent_34%),linear-gradient(180deg,#ffffff_0%,#f7fbff_100%)] px-4 py-3 sm:px-4 sm:py-3 max-[1440px]:px-3 max-[1440px]:py-2.5 max-[1366px]:px-3 max-[1366px]:py-2 min-[1920px]:px-6 min-[1920px]:py-5">
             <div className="pointer-events-none absolute inset-0">

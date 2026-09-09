@@ -1,0 +1,2655 @@
+{
+  "date": "2026-09-09",
+  "environment": "Local Edge/Chromium, mocked API responses; not production integration testing",
+  "viewports": [
+    320,
+    390,
+    768,
+    1024,
+    1280,
+    1366,
+    1440
+  ],
+  "scans": [
+    {
+      "path": "/desktop",
+      "width": 320,
+      "viewport": 320,
+      "documentWidth": 320,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/desktop",
+      "width": 390,
+      "viewport": 390,
+      "documentWidth": 375,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/desktop",
+      "width": 768,
+      "viewport": 768,
+      "documentWidth": 753,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/desktop",
+      "width": 1024,
+      "viewport": 1024,
+      "documentWidth": 1009,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/desktop",
+      "width": 1280,
+      "viewport": 1280,
+      "documentWidth": 1265,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/desktop",
+      "width": 1366,
+      "viewport": 1366,
+      "documentWidth": 1351,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/desktop",
+      "width": 1440,
+      "viewport": 1440,
+      "documentWidth": 1425,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/data-input/journal",
+      "width": 320,
+      "viewport": 320,
+      "documentWidth": 320,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/data-input/journal",
+      "width": 390,
+      "viewport": 390,
+      "documentWidth": 375,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/data-input/journal",
+      "width": 768,
+      "viewport": 768,
+      "documentWidth": 753,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/data-input/journal",
+      "width": 1024,
+      "viewport": 1024,
+      "documentWidth": 1009,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/data-input/journal",
+      "width": 1280,
+      "viewport": 1280,
+      "documentWidth": 1265,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/data-input/journal",
+      "width": 1366,
+      "viewport": 1366,
+      "documentWidth": 1351,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/data-input/journal",
+      "width": 1440,
+      "viewport": 1440,
+      "documentWidth": 1425,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/data-input/cost",
+      "width": 320,
+      "viewport": 320,
+      "documentWidth": 320,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/data-input/cost",
+      "width": 390,
+      "viewport": 390,
+      "documentWidth": 375,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/data-input/cost",
+      "width": 768,
+      "viewport": 768,
+      "documentWidth": 753,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/data-input/cost",
+      "width": 1024,
+      "viewport": 1024,
+      "documentWidth": 1009,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/data-input/cost",
+      "width": 1280,
+      "viewport": 1280,
+      "documentWidth": 1265,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/data-input/cost",
+      "width": 1366,
+      "viewport": 1366,
+      "documentWidth": 1351,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/data-input/cost",
+      "width": 1440,
+      "viewport": 1440,
+      "documentWidth": 1425,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/data-input/self-purchase",
+      "width": 320,
+      "viewport": 320,
+      "documentWidth": 320,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/data-input/self-purchase",
+      "width": 390,
+      "viewport": 390,
+      "documentWidth": 375,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/data-input/self-purchase",
+      "width": 768,
+      "viewport": 768,
+      "documentWidth": 753,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/data-input/self-purchase",
+      "width": 1024,
+      "viewport": 1024,
+      "documentWidth": 1009,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/data-input/self-purchase",
+      "width": 1280,
+      "viewport": 1280,
+      "documentWidth": 1265,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/data-input/self-purchase",
+      "width": 1366,
+      "viewport": 1366,
+      "documentWidth": 1351,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/data-input/self-purchase",
+      "width": 1440,
+      "viewport": 1440,
+      "documentWidth": 1425,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/reports/cash-flow",
+      "width": 320,
+      "viewport": 320,
+      "documentWidth": 320,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/reports/cash-flow",
+      "width": 390,
+      "viewport": 390,
+      "documentWidth": 375,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/reports/cash-flow",
+      "width": 768,
+      "viewport": 768,
+      "documentWidth": 753,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/reports/cash-flow",
+      "width": 1024,
+      "viewport": 1024,
+      "documentWidth": 1009,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/reports/cash-flow",
+      "width": 1280,
+      "viewport": 1280,
+      "documentWidth": 1265,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/reports/cash-flow",
+      "width": 1366,
+      "viewport": 1366,
+      "documentWidth": 1351,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/reports/cash-flow",
+      "width": 1440,
+      "viewport": 1440,
+      "documentWidth": 1425,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/reports/profit-and-loss",
+      "width": 320,
+      "viewport": 320,
+      "documentWidth": 320,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [
+        {
+          "width": 268,
+          "scrollWidth": 528
+        }
+      ],
+      "errors": []
+    },
+    {
+      "path": "/reports/profit-and-loss",
+      "width": 390,
+      "viewport": 390,
+      "documentWidth": 375,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [
+        {
+          "width": 323,
+          "scrollWidth": 528
+        }
+      ],
+      "errors": []
+    },
+    {
+      "path": "/reports/profit-and-loss",
+      "width": 768,
+      "viewport": 768,
+      "documentWidth": 753,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [
+        {
+          "width": 689,
+          "scrollWidth": 689
+        }
+      ],
+      "errors": []
+    },
+    {
+      "path": "/reports/profit-and-loss",
+      "width": 1024,
+      "viewport": 1024,
+      "documentWidth": 1009,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [
+        {
+          "width": 949,
+          "scrollWidth": 949
+        }
+      ],
+      "errors": []
+    },
+    {
+      "path": "/reports/profit-and-loss",
+      "width": 1280,
+      "viewport": 1280,
+      "documentWidth": 1265,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [
+        {
+          "width": 1047,
+          "scrollWidth": 1047
+        }
+      ],
+      "errors": []
+    },
+    {
+      "path": "/reports/profit-and-loss",
+      "width": 1366,
+      "viewport": 1366,
+      "documentWidth": 1351,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [
+        {
+          "width": 1130,
+          "scrollWidth": 1130
+        }
+      ],
+      "errors": []
+    },
+    {
+      "path": "/reports/profit-and-loss",
+      "width": 1440,
+      "viewport": 1440,
+      "documentWidth": 1425,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [
+        {
+          "width": 1181,
+          "scrollWidth": 1181
+        }
+      ],
+      "errors": []
+    },
+    {
+      "path": "/reports/abc",
+      "width": 320,
+      "viewport": 320,
+      "documentWidth": 320,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/reports/abc",
+      "width": 390,
+      "viewport": 390,
+      "documentWidth": 375,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/reports/abc",
+      "width": 768,
+      "viewport": 768,
+      "documentWidth": 753,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/reports/abc",
+      "width": 1024,
+      "viewport": 1024,
+      "documentWidth": 1009,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/reports/abc",
+      "width": 1280,
+      "viewport": 1280,
+      "documentWidth": 1265,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/reports/abc",
+      "width": 1366,
+      "viewport": 1366,
+      "documentWidth": 1351,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/reports/abc",
+      "width": 1440,
+      "viewport": 1440,
+      "documentWidth": 1425,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/reports/xyz",
+      "width": 320,
+      "viewport": 320,
+      "documentWidth": 320,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/reports/xyz",
+      "width": 390,
+      "viewport": 390,
+      "documentWidth": 375,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/reports/xyz",
+      "width": 768,
+      "viewport": 768,
+      "documentWidth": 753,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/reports/xyz",
+      "width": 1024,
+      "viewport": 1024,
+      "documentWidth": 1009,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/reports/xyz",
+      "width": 1280,
+      "viewport": 1280,
+      "documentWidth": 1265,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/reports/xyz",
+      "width": 1366,
+      "viewport": 1366,
+      "documentWidth": 1351,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/reports/xyz",
+      "width": 1440,
+      "viewport": 1440,
+      "documentWidth": 1425,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/reports/data-monitoring",
+      "width": 320,
+      "viewport": 320,
+      "documentWidth": 320,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/reports/data-monitoring",
+      "width": 390,
+      "viewport": 390,
+      "documentWidth": 375,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/reports/data-monitoring",
+      "width": 768,
+      "viewport": 768,
+      "documentWidth": 753,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/reports/data-monitoring",
+      "width": 1024,
+      "viewport": 1024,
+      "documentWidth": 1009,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/reports/data-monitoring",
+      "width": 1280,
+      "viewport": 1280,
+      "documentWidth": 1265,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/reports/data-monitoring",
+      "width": 1366,
+      "viewport": 1366,
+      "documentWidth": 1351,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/reports/data-monitoring",
+      "width": 1440,
+      "viewport": 1440,
+      "documentWidth": 1425,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/planning/payment-calendar",
+      "width": 320,
+      "viewport": 320,
+      "documentWidth": 320,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/planning/payment-calendar",
+      "width": 390,
+      "viewport": 390,
+      "documentWidth": 375,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/planning/payment-calendar",
+      "width": 768,
+      "viewport": 768,
+      "documentWidth": 753,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/planning/payment-calendar",
+      "width": 1024,
+      "viewport": 1024,
+      "documentWidth": 1009,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/planning/payment-calendar",
+      "width": 1280,
+      "viewport": 1280,
+      "documentWidth": 1265,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/planning/payment-calendar",
+      "width": 1366,
+      "viewport": 1366,
+      "documentWidth": 1351,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/planning/payment-calendar",
+      "width": 1440,
+      "viewport": 1440,
+      "documentWidth": 1425,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/users",
+      "width": 320,
+      "viewport": 320,
+      "documentWidth": 320,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [
+        {
+          "width": 272,
+          "scrollWidth": 780
+        },
+        {
+          "width": 272,
+          "scrollWidth": 780
+        }
+      ],
+      "errors": []
+    },
+    {
+      "path": "/settings/users",
+      "width": 390,
+      "viewport": 390,
+      "documentWidth": 375,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [
+        {
+          "width": 327,
+          "scrollWidth": 780
+        },
+        {
+          "width": 327,
+          "scrollWidth": 780
+        }
+      ],
+      "errors": []
+    },
+    {
+      "path": "/settings/users",
+      "width": 768,
+      "viewport": 768,
+      "documentWidth": 753,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [
+        {
+          "width": 685,
+          "scrollWidth": 780
+        },
+        {
+          "width": 685,
+          "scrollWidth": 780
+        }
+      ],
+      "errors": []
+    },
+    {
+      "path": "/settings/users",
+      "width": 1024,
+      "viewport": 1024,
+      "documentWidth": 1009,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [
+        {
+          "width": 945,
+          "scrollWidth": 945
+        },
+        {
+          "width": 945,
+          "scrollWidth": 945
+        }
+      ],
+      "errors": []
+    },
+    {
+      "path": "/settings/users",
+      "width": 1280,
+      "viewport": 1280,
+      "documentWidth": 1265,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [
+        {
+          "width": 1044,
+          "scrollWidth": 1044
+        },
+        {
+          "width": 1044,
+          "scrollWidth": 1044
+        }
+      ],
+      "errors": []
+    },
+    {
+      "path": "/settings/users",
+      "width": 1366,
+      "viewport": 1366,
+      "documentWidth": 1351,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [
+        {
+          "width": 1118,
+          "scrollWidth": 1118
+        },
+        {
+          "width": 1118,
+          "scrollWidth": 1118
+        }
+      ],
+      "errors": []
+    },
+    {
+      "path": "/settings/users",
+      "width": 1440,
+      "viewport": 1440,
+      "documentWidth": 1425,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [
+        {
+          "width": 1169,
+          "scrollWidth": 1169
+        },
+        {
+          "width": 1169,
+          "scrollWidth": 1169
+        }
+      ],
+      "errors": []
+    },
+    {
+      "path": "/settings/profile",
+      "width": 320,
+      "viewport": 320,
+      "documentWidth": 320,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/profile",
+      "width": 390,
+      "viewport": 390,
+      "documentWidth": 375,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/profile",
+      "width": 768,
+      "viewport": 768,
+      "documentWidth": 753,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/profile",
+      "width": 1024,
+      "viewport": 1024,
+      "documentWidth": 1009,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/profile",
+      "width": 1280,
+      "viewport": 1280,
+      "documentWidth": 1265,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/profile",
+      "width": 1366,
+      "viewport": 1366,
+      "documentWidth": 1351,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/profile",
+      "width": 1440,
+      "viewport": 1440,
+      "documentWidth": 1425,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/articles",
+      "width": 320,
+      "viewport": 320,
+      "documentWidth": 320,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [
+        {
+          "width": 244,
+          "scrollWidth": 1378
+        },
+        {
+          "width": 244,
+          "scrollWidth": 1474
+        },
+        {
+          "width": 244,
+          "scrollWidth": 600
+        }
+      ],
+      "errors": []
+    },
+    {
+      "path": "/settings/articles",
+      "width": 390,
+      "viewport": 390,
+      "documentWidth": 375,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [
+        {
+          "width": 299,
+          "scrollWidth": 1378
+        },
+        {
+          "width": 299,
+          "scrollWidth": 1474
+        },
+        {
+          "width": 299,
+          "scrollWidth": 600
+        }
+      ],
+      "errors": []
+    },
+    {
+      "path": "/settings/articles",
+      "width": 768,
+      "viewport": 768,
+      "documentWidth": 753,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [
+        {
+          "width": 653,
+          "scrollWidth": 1554
+        },
+        {
+          "width": 653,
+          "scrollWidth": 1691
+        },
+        {
+          "width": 653,
+          "scrollWidth": 700
+        }
+      ],
+      "errors": []
+    },
+    {
+      "path": "/settings/articles",
+      "width": 1024,
+      "viewport": 1024,
+      "documentWidth": 1009,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [
+        {
+          "width": 915,
+          "scrollWidth": 1550
+        },
+        {
+          "width": 915,
+          "scrollWidth": 1682
+        },
+        {
+          "width": 915,
+          "scrollWidth": 915
+        }
+      ],
+      "errors": []
+    },
+    {
+      "path": "/settings/articles",
+      "width": 1280,
+      "viewport": 1280,
+      "documentWidth": 1265,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [
+        {
+          "width": 1014,
+          "scrollWidth": 1550
+        },
+        {
+          "width": 1014,
+          "scrollWidth": 1682
+        },
+        {
+          "width": 1014,
+          "scrollWidth": 1014
+        }
+      ],
+      "errors": []
+    },
+    {
+      "path": "/settings/articles",
+      "width": 1366,
+      "viewport": 1366,
+      "documentWidth": 1351,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [
+        {
+          "width": 1081,
+          "scrollWidth": 1550
+        },
+        {
+          "width": 1081,
+          "scrollWidth": 1682
+        },
+        {
+          "width": 1081,
+          "scrollWidth": 1081
+        }
+      ],
+      "errors": []
+    },
+    {
+      "path": "/settings/articles",
+      "width": 1440,
+      "viewport": 1440,
+      "documentWidth": 1425,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [
+        {
+          "width": 1129,
+          "scrollWidth": 1554
+        },
+        {
+          "width": 1129,
+          "scrollWidth": 1691
+        },
+        {
+          "width": 1129,
+          "scrollWidth": 1129
+        }
+      ],
+      "errors": []
+    },
+    {
+      "path": "/settings/api-keys",
+      "width": 320,
+      "viewport": 320,
+      "documentWidth": 320,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/api-keys",
+      "width": 390,
+      "viewport": 390,
+      "documentWidth": 375,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/api-keys",
+      "width": 768,
+      "viewport": 768,
+      "documentWidth": 753,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/api-keys",
+      "width": 1024,
+      "viewport": 1024,
+      "documentWidth": 1009,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/api-keys",
+      "width": 1280,
+      "viewport": 1280,
+      "documentWidth": 1265,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/api-keys",
+      "width": 1366,
+      "viewport": 1366,
+      "documentWidth": 1351,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/api-keys",
+      "width": 1440,
+      "viewport": 1440,
+      "documentWidth": 1425,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/bank-integration",
+      "width": 320,
+      "viewport": 320,
+      "documentWidth": 320,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/bank-integration",
+      "width": 390,
+      "viewport": 390,
+      "documentWidth": 375,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/bank-integration",
+      "width": 768,
+      "viewport": 768,
+      "documentWidth": 753,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/bank-integration",
+      "width": 1024,
+      "viewport": 1024,
+      "documentWidth": 1009,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/bank-integration",
+      "width": 1280,
+      "viewport": 1280,
+      "documentWidth": 1265,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/bank-integration",
+      "width": 1366,
+      "viewport": 1366,
+      "documentWidth": 1351,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/bank-integration",
+      "width": 1440,
+      "viewport": 1440,
+      "documentWidth": 1425,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/report-settings",
+      "width": 320,
+      "viewport": 320,
+      "documentWidth": 320,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/report-settings",
+      "width": 390,
+      "viewport": 390,
+      "documentWidth": 375,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/report-settings",
+      "width": 768,
+      "viewport": 768,
+      "documentWidth": 753,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/report-settings",
+      "width": 1024,
+      "viewport": 1024,
+      "documentWidth": 1009,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/report-settings",
+      "width": 1280,
+      "viewport": 1280,
+      "documentWidth": 1265,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/report-settings",
+      "width": 1366,
+      "viewport": 1366,
+      "documentWidth": 1351,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/report-settings",
+      "width": 1440,
+      "viewport": 1440,
+      "documentWidth": 1425,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/automation-rules",
+      "width": 320,
+      "viewport": 320,
+      "documentWidth": 320,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/automation-rules",
+      "width": 390,
+      "viewport": 390,
+      "documentWidth": 375,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/automation-rules",
+      "width": 768,
+      "viewport": 768,
+      "documentWidth": 753,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/automation-rules",
+      "width": 1024,
+      "viewport": 1024,
+      "documentWidth": 1009,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/automation-rules",
+      "width": 1280,
+      "viewport": 1280,
+      "documentWidth": 1265,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/automation-rules",
+      "width": 1366,
+      "viewport": 1366,
+      "documentWidth": 1351,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/settings/automation-rules",
+      "width": 1440,
+      "viewport": 1440,
+      "documentWidth": 1425,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/ai-financier",
+      "width": 320,
+      "viewport": 320,
+      "documentWidth": 320,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/ai-financier",
+      "width": 390,
+      "viewport": 390,
+      "documentWidth": 375,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/ai-financier",
+      "width": 768,
+      "viewport": 768,
+      "documentWidth": 753,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/ai-financier",
+      "width": 1024,
+      "viewport": 1024,
+      "documentWidth": 1009,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/ai-financier",
+      "width": 1280,
+      "viewport": 1280,
+      "documentWidth": 1265,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/ai-financier",
+      "width": 1366,
+      "viewport": 1366,
+      "documentWidth": 1351,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/ai-financier",
+      "width": 1440,
+      "viewport": 1440,
+      "documentWidth": 1425,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/knowledge-base",
+      "width": 320,
+      "viewport": 320,
+      "documentWidth": 320,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/knowledge-base",
+      "width": 390,
+      "viewport": 390,
+      "documentWidth": 375,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/knowledge-base",
+      "width": 768,
+      "viewport": 768,
+      "documentWidth": 753,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/knowledge-base",
+      "width": 1024,
+      "viewport": 1024,
+      "documentWidth": 1009,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/knowledge-base",
+      "width": 1280,
+      "viewport": 1280,
+      "documentWidth": 1265,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/knowledge-base",
+      "width": 1366,
+      "viewport": 1366,
+      "documentWidth": 1351,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    },
+    {
+      "path": "/knowledge-base",
+      "width": 1440,
+      "viewport": 1440,
+      "documentWidth": 1425,
+      "overflow": [],
+      "bodyLocked": "",
+      "tableScrollers": [],
+      "errors": []
+    }
+  ],
+  "interactions": [
+    {
+      "name": "menu remains closed at 1366",
+      "pass": true
+    },
+    {
+      "name": "standard scroll at 1366",
+      "pass": true,
+      "detail": {
+        "bottomEnd": true,
+        "topStart": true,
+        "topEnd": true,
+        "overflow": true,
+        "pageOverflow": false
+      }
+    },
+    {
+      "name": "report scroll at 1366",
+      "pass": true,
+      "detail": {
+        "bottomEnd": true,
+        "topStart": true,
+        "topEnd": true,
+        "overflow": true,
+        "pageOverflow": false
+      }
+    },
+    {
+      "name": "menu remains closed at 390",
+      "pass": true
+    },
+    {
+      "name": "standard scroll at 390",
+      "pass": true,
+      "detail": {
+        "bottomEnd": true,
+        "topStart": true,
+        "topEnd": true,
+        "overflow": true,
+        "pageOverflow": false
+      }
+    },
+    {
+      "name": "report scroll at 390",
+      "pass": true,
+      "detail": {
+        "bottomEnd": true,
+        "topStart": true,
+        "topEnd": true,
+        "overflow": true,
+        "pageOverflow": false
+      }
+    },
+    {
+      "name": "menu remains closed at 320",
+      "pass": true
+    },
+    {
+      "name": "standard scroll at 320",
+      "pass": true,
+      "detail": {
+        "bottomEnd": true,
+        "topStart": true,
+        "topEnd": true,
+        "overflow": true,
+        "pageOverflow": false
+      }
+    },
+    {
+      "name": "report scroll at 320",
+      "pass": true,
+      "detail": {
+        "bottomEnd": true,
+        "topStart": true,
+        "topEnd": true,
+        "overflow": true,
+        "pageOverflow": false
+      }
+    },
+    {
+      "name": "menu remains closed at 1024",
+      "pass": true
+    },
+    {
+      "name": "standard scroll at 1024",
+      "pass": true,
+      "detail": {
+        "bottomEnd": true,
+        "topStart": true,
+        "topEnd": true,
+        "overflow": true,
+        "pageOverflow": false
+      }
+    },
+    {
+      "name": "report scroll at 1024",
+      "pass": true,
+      "detail": {
+        "bottomEnd": true,
+        "topStart": true,
+        "topEnd": true,
+        "overflow": true,
+        "pageOverflow": false
+      }
+    },
+    {
+      "name": "menu remains closed at 1440",
+      "pass": true
+    },
+    {
+      "name": "standard scroll at 1440",
+      "pass": true,
+      "detail": {
+        "bottomEnd": true,
+        "topStart": true,
+        "topEnd": true,
+        "overflow": true,
+        "pageOverflow": false
+      }
+    },
+    {
+      "name": "report scroll at 1440",
+      "pass": true,
+      "detail": {
+        "bottomEnd": true,
+        "topStart": true,
+        "topEnd": true,
+        "overflow": true,
+        "pageOverflow": false
+      }
+    },
+    {
+      "name": "wide to short removes both scrollbars",
+      "pass": true
+    },
+    {
+      "name": "short tables shrink after viewport resize",
+      "pass": true
+    },
+    {
+      "name": "long select options fit a phone",
+      "pass": true,
+      "detail": {
+        "left": 10,
+        "right": 314,
+        "width": 304,
+        "viewport": 320,
+        "height": 182
+      }
+    },
+    {
+      "name": "searchable list escapes clipped container and fits viewport",
+      "pass": true,
+      "detail": {
+        "left": 8,
+        "right": 312,
+        "top": 108,
+        "bottom": 491,
+        "width": 320,
+        "height": 568
+      }
+    },
+    {
+      "name": "searchable list selection closes popup",
+      "pass": true
+    },
+    {
+      "name": "drawer opens above header",
+      "pass": true
+    },
+    {
+      "name": "Escape unlocks page",
+      "pass": true
+    },
+    {
+      "name": "navigation closes drawer and unlocks page",
+      "pass": true
+    },
+    {
+      "name": "/data-input/journal long content at 320",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "tables": [
+          {
+            "width": 0,
+            "scrollWidth": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "/data-input/journal long content at 390",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "tables": [
+          {
+            "width": 0,
+            "scrollWidth": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "/data-input/journal long content at 768",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "tables": [
+          {
+            "width": 0,
+            "scrollWidth": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "/data-input/journal long content at 1280",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "tables": [
+          {
+            "width": 0,
+            "scrollWidth": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "/data-input/journal long content at 1366",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "tables": [
+          {
+            "width": 0,
+            "scrollWidth": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "/reports/xyz long content at 320",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "tables": [
+          {
+            "width": 276,
+            "scrollWidth": 6468
+          }
+        ]
+      }
+    },
+    {
+      "name": "/reports/xyz long content at 390",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "tables": [
+          {
+            "width": 331,
+            "scrollWidth": 6468
+          }
+        ]
+      }
+    },
+    {
+      "name": "/reports/xyz long content at 768",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "tables": [
+          {
+            "width": 693,
+            "scrollWidth": 6549
+          }
+        ]
+      }
+    },
+    {
+      "name": "/reports/xyz long content at 1280",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "tables": [
+          {
+            "width": 1051,
+            "scrollWidth": 6182
+          }
+        ]
+      }
+    },
+    {
+      "name": "/reports/xyz long content at 1366",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "tables": [
+          {
+            "width": 1133,
+            "scrollWidth": 6182
+          }
+        ]
+      }
+    },
+    {
+      "name": "no runtime exceptions",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "forms": [
+    {
+      "name": "journal form fits 320",
+      "pass": true,
+      "detail": {
+        "left": 8,
+        "right": 297,
+        "top": 39.765625,
+        "bottom": 528.234375,
+        "w": 320,
+        "h": 568,
+        "client": 287,
+        "scroll": 287
+      }
+    },
+    {
+      "name": "journal form list fits 320",
+      "pass": true,
+      "detail": {
+        "left": 16,
+        "right": 312,
+        "top": 49,
+        "bottom": 344,
+        "w": 320,
+        "h": 568
+      }
+    },
+    {
+      "name": "journal form selected value 320",
+      "pass": true
+    },
+    {
+      "name": "journal form fits 390",
+      "pass": true,
+      "detail": {
+        "left": 8,
+        "right": 367,
+        "top": 39.765625,
+        "bottom": 528.234375,
+        "w": 390,
+        "h": 568,
+        "client": 357,
+        "scroll": 357
+      }
+    },
+    {
+      "name": "journal form list fits 390",
+      "pass": true,
+      "detail": {
+        "left": 8,
+        "right": 374,
+        "top": 89,
+        "bottom": 344,
+        "w": 390,
+        "h": 568
+      }
+    },
+    {
+      "name": "journal form selected value 390",
+      "pass": true
+    },
+    {
+      "name": "journal form fits 1366",
+      "pass": true,
+      "detail": {
+        "left": 195.5,
+        "right": 1155.5,
+        "top": 15,
+        "bottom": 625,
+        "w": 1366,
+        "h": 640,
+        "client": 958,
+        "scroll": 958
+      }
+    },
+    {
+      "name": "journal form list fits 1366",
+      "pass": true,
+      "detail": {
+        "left": 611,
+        "right": 971,
+        "top": 275,
+        "bottom": 514.25,
+        "w": 1366,
+        "h": 640
+      }
+    },
+    {
+      "name": "journal form selected value 1366",
+      "pass": true
+    },
+    {
+      "name": "/login fits 320",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "/login fits 390",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "/login fits 1366",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "/register fits 320",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "/register fits 390",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "/register fits 1366",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "/reset-password fits 320",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "/reset-password fits 390",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "/reset-password fits 1366",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "no form runtime exceptions",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "populatedReports": [
+    {
+      "name": "/data-input/journal populated at 320",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 20,
+        "scrollers": []
+      }
+    },
+    {
+      "name": "/data-input/journal populated at 390",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 20,
+        "scrollers": []
+      }
+    },
+    {
+      "name": "/data-input/journal populated at 768",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 20,
+        "scrollers": []
+      }
+    },
+    {
+      "name": "/data-input/journal populated at 1024",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 20,
+        "scrollers": []
+      }
+    },
+    {
+      "name": "/data-input/journal populated at 1280",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 20,
+        "scrollers": []
+      }
+    },
+    {
+      "name": "/data-input/journal populated at 1366",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 20,
+        "scrollers": []
+      }
+    },
+    {
+      "name": "/data-input/journal populated at 1440",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 20,
+        "scrollers": []
+      }
+    },
+    {
+      "name": "/data-input/journal populated at 1536",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 20,
+        "scrollers": [
+          {
+            "width": 1265,
+            "scrollWidth": 11327
+          }
+        ]
+      }
+    },
+    {
+      "name": "/data-input/journal reaches last column 1536",
+      "pass": true,
+      "detail": {
+        "hasOverflow": true,
+        "end": 10062,
+        "range": 10062,
+        "topEnd": true
+      }
+    },
+    {
+      "name": "/data-input/journal populated at 1920",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 20,
+        "scrollers": [
+          {
+            "width": 1641,
+            "scrollWidth": 12189
+          }
+        ]
+      }
+    },
+    {
+      "name": "/data-input/journal reaches last column 1920",
+      "pass": true,
+      "detail": {
+        "hasOverflow": true,
+        "end": 10548,
+        "range": 10548,
+        "topEnd": true
+      }
+    },
+    {
+      "name": "/data-input/cost populated at 320",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 30,
+        "scrollers": []
+      }
+    },
+    {
+      "name": "/data-input/cost populated at 390",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 30,
+        "scrollers": []
+      }
+    },
+    {
+      "name": "/data-input/cost populated at 768",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 30,
+        "scrollers": []
+      }
+    },
+    {
+      "name": "/data-input/cost populated at 1024",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 30,
+        "scrollers": []
+      }
+    },
+    {
+      "name": "/data-input/cost populated at 1280",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 30,
+        "scrollers": []
+      }
+    },
+    {
+      "name": "/data-input/cost populated at 1366",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 30,
+        "scrollers": []
+      }
+    },
+    {
+      "name": "/data-input/cost populated at 1440",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 30,
+        "scrollers": []
+      }
+    },
+    {
+      "name": "/data-input/cost populated at 1536",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 30,
+        "scrollers": [
+          {
+            "width": 1261,
+            "scrollWidth": 11602
+          }
+        ]
+      }
+    },
+    {
+      "name": "/data-input/cost reaches last column 1536",
+      "pass": true,
+      "detail": {
+        "hasOverflow": true,
+        "end": 10341,
+        "range": 10341,
+        "topEnd": true
+      }
+    },
+    {
+      "name": "/data-input/cost populated at 1920",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 30,
+        "scrollers": [
+          {
+            "width": 1637,
+            "scrollWidth": 11619
+          }
+        ]
+      }
+    },
+    {
+      "name": "/data-input/cost reaches last column 1920",
+      "pass": true,
+      "detail": {
+        "hasOverflow": true,
+        "end": 9982,
+        "range": 9982,
+        "topEnd": true
+      }
+    },
+    {
+      "name": "/data-input/self-purchase populated at 320",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 30,
+        "scrollers": [
+          {
+            "width": 268,
+            "scrollWidth": 9556
+          }
+        ]
+      }
+    },
+    {
+      "name": "/data-input/self-purchase reaches last column 320",
+      "pass": true,
+      "detail": {
+        "hasOverflow": true,
+        "end": 9288,
+        "range": 9288,
+        "topEnd": true
+      }
+    },
+    {
+      "name": "/data-input/self-purchase populated at 390",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 30,
+        "scrollers": [
+          {
+            "width": 323,
+            "scrollWidth": 9556
+          }
+        ]
+      }
+    },
+    {
+      "name": "/data-input/self-purchase reaches last column 390",
+      "pass": true,
+      "detail": {
+        "hasOverflow": true,
+        "end": 9233,
+        "range": 9233,
+        "topEnd": true
+      }
+    },
+    {
+      "name": "/data-input/self-purchase populated at 768",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 30,
+        "scrollers": [
+          {
+            "width": 693,
+            "scrollWidth": 9840
+          }
+        ]
+      }
+    },
+    {
+      "name": "/data-input/self-purchase reaches last column 768",
+      "pass": true,
+      "detail": {
+        "hasOverflow": true,
+        "end": 9147,
+        "range": 9147,
+        "topEnd": true
+      }
+    },
+    {
+      "name": "/data-input/self-purchase populated at 1024",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 30,
+        "scrollers": [
+          {
+            "width": 953,
+            "scrollWidth": 9336
+          }
+        ]
+      }
+    },
+    {
+      "name": "/data-input/self-purchase reaches last column 1024",
+      "pass": true,
+      "detail": {
+        "hasOverflow": true,
+        "end": 8383,
+        "range": 8383,
+        "topEnd": true
+      }
+    },
+    {
+      "name": "/data-input/self-purchase populated at 1280",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 30,
+        "scrollers": [
+          {
+            "width": 1051,
+            "scrollWidth": 9336
+          }
+        ]
+      }
+    },
+    {
+      "name": "/data-input/self-purchase reaches last column 1280",
+      "pass": true,
+      "detail": {
+        "hasOverflow": true,
+        "end": 8285,
+        "range": 8285,
+        "topEnd": true
+      }
+    },
+    {
+      "name": "/data-input/self-purchase populated at 1366",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 30,
+        "scrollers": [
+          {
+            "width": 1133,
+            "scrollWidth": 9336
+          }
+        ]
+      }
+    },
+    {
+      "name": "/data-input/self-purchase reaches last column 1366",
+      "pass": true,
+      "detail": {
+        "hasOverflow": true,
+        "end": 8203,
+        "range": 8203,
+        "topEnd": true
+      }
+    },
+    {
+      "name": "/data-input/self-purchase populated at 1440",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 30,
+        "scrollers": [
+          {
+            "width": 1185,
+            "scrollWidth": 9840
+          }
+        ]
+      }
+    },
+    {
+      "name": "/data-input/self-purchase reaches last column 1440",
+      "pass": true,
+      "detail": {
+        "hasOverflow": true,
+        "end": 8655,
+        "range": 8655,
+        "topEnd": true
+      }
+    },
+    {
+      "name": "/data-input/self-purchase populated at 1536",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 30,
+        "scrollers": [
+          {
+            "width": 1261,
+            "scrollWidth": 9840
+          }
+        ]
+      }
+    },
+    {
+      "name": "/data-input/self-purchase reaches last column 1536",
+      "pass": true,
+      "detail": {
+        "hasOverflow": true,
+        "end": 8579,
+        "range": 8579,
+        "topEnd": true
+      }
+    },
+    {
+      "name": "/data-input/self-purchase populated at 1920",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 30,
+        "scrollers": [
+          {
+            "width": 1637,
+            "scrollWidth": 9840
+          }
+        ]
+      }
+    },
+    {
+      "name": "/data-input/self-purchase reaches last column 1920",
+      "pass": true,
+      "detail": {
+        "hasOverflow": true,
+        "end": 8203,
+        "range": 8203,
+        "topEnd": true
+      }
+    },
+    {
+      "name": "/reports/cash-flow populated at 320",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 6,
+        "scrollers": [
+          {
+            "width": 280,
+            "scrollWidth": 2144
+          }
+        ]
+      }
+    },
+    {
+      "name": "/reports/cash-flow reaches last column 320",
+      "pass": true,
+      "detail": {
+        "hasOverflow": true,
+        "end": 1864,
+        "range": 1864,
+        "topEnd": true
+      }
+    },
+    {
+      "name": "/reports/cash-flow populated at 390",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 6,
+        "scrollers": [
+          {
+            "width": 335,
+            "scrollWidth": 2144
+          }
+        ]
+      }
+    },
+    {
+      "name": "/reports/cash-flow reaches last column 390",
+      "pass": true,
+      "detail": {
+        "hasOverflow": true,
+        "end": 1809,
+        "range": 1809,
+        "topEnd": true
+      }
+    },
+    {
+      "name": "/reports/cash-flow populated at 768",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 6,
+        "scrollers": [
+          {
+            "width": 701,
+            "scrollWidth": 2144
+          }
+        ]
+      }
+    },
+    {
+      "name": "/reports/cash-flow reaches last column 768",
+      "pass": true,
+      "detail": {
+        "hasOverflow": true,
+        "end": 1443,
+        "range": 1443,
+        "topEnd": true
+      }
+    },
+    {
+      "name": "/reports/cash-flow populated at 1024",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 6,
+        "scrollers": [
+          {
+            "width": 960,
+            "scrollWidth": 2143
+          }
+        ]
+      }
+    },
+    {
+      "name": "/reports/cash-flow reaches last column 1024",
+      "pass": true,
+      "detail": {
+        "hasOverflow": true,
+        "end": 1183,
+        "range": 1183,
+        "topEnd": true
+      }
+    },
+    {
+      "name": "/reports/cash-flow populated at 1280",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 6,
+        "scrollers": [
+          {
+            "width": 1059,
+            "scrollWidth": 2143
+          }
+        ]
+      }
+    },
+    {
+      "name": "/reports/cash-flow reaches last column 1280",
+      "pass": true,
+      "detail": {
+        "hasOverflow": true,
+        "end": 1084,
+        "range": 1084,
+        "topEnd": true
+      }
+    },
+    {
+      "name": "/reports/cash-flow populated at 1366",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 6,
+        "scrollers": [
+          {
+            "width": 1141,
+            "scrollWidth": 2143
+          }
+        ]
+      }
+    },
+    {
+      "name": "/reports/cash-flow reaches last column 1366",
+      "pass": true,
+      "detail": {
+        "hasOverflow": true,
+        "end": 1002,
+        "range": 1002,
+        "topEnd": true
+      }
+    },
+    {
+      "name": "/reports/cash-flow populated at 1440",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 6,
+        "scrollers": [
+          {
+            "width": 1193,
+            "scrollWidth": 2144
+          }
+        ]
+      }
+    },
+    {
+      "name": "/reports/cash-flow reaches last column 1440",
+      "pass": true,
+      "detail": {
+        "hasOverflow": true,
+        "end": 951,
+        "range": 951,
+        "topEnd": true
+      }
+    },
+    {
+      "name": "/reports/cash-flow populated at 1536",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 6,
+        "scrollers": [
+          {
+            "width": 1269,
+            "scrollWidth": 2144
+          }
+        ]
+      }
+    },
+    {
+      "name": "/reports/cash-flow reaches last column 1536",
+      "pass": true,
+      "detail": {
+        "hasOverflow": true,
+        "end": 875,
+        "range": 875,
+        "topEnd": true
+      }
+    },
+    {
+      "name": "/reports/cash-flow populated at 1920",
+      "pass": true,
+      "detail": {
+        "clipped": [],
+        "rows": 6,
+        "scrollers": [
+          {
+            "width": 1645,
+            "scrollWidth": 2144
+          }
+        ]
+      }
+    },
+    {
+      "name": "/reports/cash-flow reaches last column 1920",
+      "pass": true,
+      "detail": {
+        "hasOverflow": true,
+        "end": 499,
+        "range": 499,
+        "topEnd": true
+      }
+    },
+    {
+      "name": "no populated report exceptions",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "additionalViewports": [
+    1536,
+    1920
+  ]
+}

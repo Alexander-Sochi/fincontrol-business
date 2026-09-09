@@ -583,9 +583,9 @@ export default function Registration() {
 
                   <Label className="leading-relaxed text-slate-300">
                     Я принимаю{" "}
-                    <PrivacyPolicyPopup className="h-auto px-0 py-0 text-sm text-primary hover:bg-transparent hover:text-primary/80" />{" "}
+                    <PrivacyPolicyPopup className="h-auto max-w-full whitespace-normal text-left px-0 py-0 text-sm text-primary hover:bg-transparent hover:text-primary/80" />{" "}
                     и{" "}
-                    <PersonalDataConsentPopup className="h-auto px-0 py-0 text-sm text-primary hover:bg-transparent hover:text-primary/80" />
+                    <PersonalDataConsentPopup className="h-auto max-w-full whitespace-normal text-left px-0 py-0 text-sm text-primary hover:bg-transparent hover:text-primary/80" />
                   </Label>
                 </div>
               </div>

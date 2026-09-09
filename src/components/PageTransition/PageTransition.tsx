@@ -8,27 +8,22 @@ interface PageTransitionProps {
   children: ReactNode;
 }
 
-export default function PageTransition({
-  children,
-}: PageTransitionProps) {
+export default function PageTransition({ children }: PageTransitionProps) {
   const pathname = usePathname();
   const shouldReduceMotion = useReducedMotion();
 
-  const pageMotion = shouldReduceMotion
-    ? {
-        initial: { opacity: 0 },
-        animate: { opacity: 1 },
-      }
-    : {
-        initial: {
-          opacity: 0,
-          y: 14,
-        },
-        animate: {
-          opacity: 1,
-          y: 0,
-        },
-      };
+  // Keep the initial DOM and styles identical on the server and client.
+  // The media preference is only available in the browser.
+  const pageMotion = {
+    initial: {
+      opacity: 0,
+      y: 14,
+    },
+    animate: {
+      opacity: 1,
+      y: 0,
+    },
+  };
 
   return (
     <div className="relative isolate overflow-x-clip">
@@ -49,27 +44,25 @@ export default function PageTransition({
                 },
               }
         }
-        className="relative w-full origin-top will-change-transform"
+        className="relative w-full origin-top will-change-transform motion-reduce:!transform-none motion-reduce:!opacity-100"
       >
-        {shouldReduceMotion ? null : (
-          <>
-            <motion.div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 z-10 h-20 bg-gradient-to-b from-white/72 via-sky-100/18 to-transparent opacity-0 blur-xl"
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: [0, 0.55, 0], y: [-10, 4, 24] }}
-              transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
-            />
+        <>
+          <motion.div
+            aria-hidden="true"
+            className="from-white/72 via-sky-100/18 pointer-events-none absolute inset-x-0 top-0 z-10 h-20 bg-gradient-to-b to-transparent opacity-0 blur-xl motion-reduce:hidden"
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: [0, 0.55, 0], y: [-10, 4, 24] }}
+            transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+          />
 
-            <motion.div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-px bg-gradient-to-r from-transparent via-sky-300/70 to-transparent"
-              initial={{ opacity: 0, scaleX: 0.72 }}
-              animate={{ opacity: 1, scaleX: 1 }}
-              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-            />
-          </>
-        )}
+          <motion.div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-px bg-gradient-to-r from-transparent via-sky-300/70 to-transparent motion-reduce:hidden"
+            initial={{ opacity: 0, scaleX: 0.72 }}
+            animate={{ opacity: 1, scaleX: 1 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          />
+        </>
 
         {children}
       </motion.div>

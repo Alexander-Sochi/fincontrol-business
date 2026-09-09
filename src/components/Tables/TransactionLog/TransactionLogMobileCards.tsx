@@ -66,14 +66,14 @@ function MobileField({
   return (
     <div
       className={[
-        "rounded-[20px] border border-slate-200/80 bg-white/85 p-2.5 shadow-[0_12px_30px_-24px_rgba(15,23,42,0.35)] xl:rounded-2xl xl:p-3",
+        "min-w-0 rounded-[20px] border border-slate-200/80 bg-white/85 p-2.5 shadow-[0_12px_30px_-24px_rgba(15,23,42,0.35)] xl:rounded-2xl xl:p-3",
         wide ? "md:col-span-2" : "",
       ].join(" ")}
     >
       <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500 xl:text-[11px]">
         {label}
       </div>
-      <div className="min-h-[32px] text-sm font-medium text-slate-800">
+      <div className="min-h-[32px] min-w-0 text-sm font-medium text-slate-800 [overflow-wrap:anywhere]">
         {children}
       </div>
     </div>

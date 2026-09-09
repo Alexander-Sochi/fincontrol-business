@@ -35,6 +35,7 @@ import "./DDS.css";
 import Loader from "@/components/LoaderForTables/Loader";
 import AccordionFilters from "@/components/AccordionFilters/AccordionFilters";
 import DDSReportEmptyState from "./DDSReportEmptyState";
+import DDSReportErrorState from "./DDSReportErrorState";
 import { getDefaultDDSYearRange, hasDDSReportData } from "./ddsReportHelpers";
 import ReportTableScrollArea from "@/components/Reports/ReportTableScrollArea";
 
@@ -401,6 +402,8 @@ export default function DDSTable({
   const defaultDateRange = useMemo(() => getDefaultDDSYearRange(), []);
   const [ddsData, setDDSData] = useState<DDSData | null>(null);
   const [isLoading, setLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState(false);
+  const [retryVersion, setRetryVersion] = useState(0);
   const [additionalData, setAdditionalData] = useState<
     Partial<AdditionalDataTransaction>
   >({});
@@ -418,9 +421,11 @@ export default function DDSTable({
   const [accounts, setAccounts] = useState<AccountData[]>([]);
 
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         setLoading(true);
+        setLoadError(false);
         let resultData;
         const rawAccountsData = await fetchAccountsBalance();
         const accountsData = rawAccountsData.accounts as AccountData[];
@@ -445,6 +450,7 @@ export default function DDSTable({
           resultData = await fetchDDSDataByYear(currentYear);
         }
 
+        if (cancelled) return;
         setDDSData(resultData);
         setAccounts(accountsData);
 
@@ -459,15 +465,22 @@ export default function DDSTable({
           );
         setExpandedKeys(initialExpandedKeys);
       } catch (error) {
+        if (cancelled) return;
+        setDDSData(null);
+        setAccounts([]);
+        setLoadError(true);
         console.error("Failed to fetch DDS data:", error);
         toast.error("Не удалось загрузить данные");
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
-    fetchData();
-  }, [dateRange, filters]);
+    void fetchData();
+    return () => {
+      cancelled = true;
+    };
+  }, [dateRange, filters, retryVersion]);
 
   useEffect(() => {
     const fetchAdditionalData = async () => {
@@ -722,6 +735,10 @@ export default function DDSTable({
               />
             </div>
           </div>
+        ) : loadError ? (
+          <DDSReportErrorState
+            onRetry={() => setRetryVersion((value) => value + 1)}
+          />
         ) : !hasReportData ? (
           <div className="bg-gradient-to-b from-slate-50 to-white p-2.5 md:p-3">
             <DDSReportEmptyState />
