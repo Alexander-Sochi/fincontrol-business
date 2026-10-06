@@ -26,16 +26,21 @@ export async function GET(
       );
     }
 
+    const accountId = req.nextUrl.searchParams.get("accountId");
+    const month = req.nextUrl.searchParams.get("month");
+    const query = new URLSearchParams({ dateTo: dateFrom, dateEnd: dateTo });
+    if (accountId) query.set("accountId", accountId);
+    if (month) query.set("month", month);
+
     const headers = {
       'Authorization': `Bearer ${token}`,
-      'dateTo': dateFrom,
-      'dateEnd': dateTo,
       'Content-Type': 'application/json'
     };
 
 
-    const res = await fetch(`${process.env.URL_BACK}/finapi/DDS/GetDate?dateTo=${dateFrom}&dateEnd=${dateTo}`, {
-      headers: headers
+    const res = await fetch(`${process.env.URL_BACK}/finapi/DDS/GetDate?${query}`, {
+      headers: headers,
+      cache: "no-store",
     });
 
     if (!res.ok) {
@@ -55,4 +60,4 @@ export async function GET(
       { status: 500 }
     );
   }
-} 
+}

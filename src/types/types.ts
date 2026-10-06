@@ -303,6 +303,10 @@ export interface ActivityData {
   totalConsumption: number;
   income: { [key: string]: number } | undefined;
   consumption: { [key: string]: number } | undefined;
+  incomeCount?: Record<string, number>;
+  consumptionCount?: Record<string, number>;
+  unknownCount?: Record<string, number>;
+  unknownAmount?: Record<string, number>;
 }
 
 export interface DDSSection {
@@ -319,6 +323,13 @@ export interface FinancialReport {
 }
 
 export interface DDSData {
+  operating?: ActivityData;
+  investment?: ActivityData;
+  financial?: ActivityData;
+  technicalOperations?: ActivityData;
+  personalIncomeExpenses?: ActivityData;
+  unallocated?: ActivityData;
+  saldo?: Record<string, number>;
   financialReport?: FinancialReport;
 }
 export interface DDSFilters {
@@ -332,6 +343,7 @@ export interface ActivityLabels {
   financial: string;
   technicalOperations: string;
   personalIncomeExpenses: string;
+  unallocated: string;
   endPeriod: string;
 }
 

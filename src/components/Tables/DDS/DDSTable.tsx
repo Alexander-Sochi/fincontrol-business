@@ -16,11 +16,8 @@ import { Card } from "@/components/ui/card";
 import Filters from "./Filters/Filters";
 import {
   fetchDDSDataWithDate,
-  fetchDDSDataByMonth,
-  fetchDDSDataByYear,
-  fetchDDSDataByAccount,
   fetchAccountsData,
-  fetchAccountsBalance,
+  fetchAccountsBalanceWithDate,
 } from "@/lib/dds";
 import DateRangeYearFilter from "@/components/DateRangeYear/DateRangeYearFilter";
 import { toast } from "sonner";
@@ -36,6 +33,8 @@ import Loader from "@/components/LoaderForTables/Loader";
 import AccordionFilters from "@/components/AccordionFilters/AccordionFilters";
 import DDSReportEmptyState from "./DDSReportEmptyState";
 import DDSReportErrorState from "./DDSReportErrorState";
+import DDSUnallocatedSummary from "./DDSUnallocatedSummary";
+import DDSBalanceNotice from "./DDSBalanceNotice";
 import { getDefaultDDSYearRange, hasDDSReportData } from "./ddsReportHelpers";
 import ReportTableScrollArea from "@/components/Reports/ReportTableScrollArea";
 
@@ -61,16 +60,17 @@ interface Category {
 interface AccountData {
   accountId: string;
   accountName: string;
+  balanceStatus?: string;
   netAmount: number;
   totalIncome: number;
   totalExpense: number;
   start: Array<{
     paymentDate: string;
-    paymentAmount: number;
+    paymentAmount: number | null;
   }>;
   end: Array<{
     paymentDate: string;
-    paymentAmount: number;
+    paymentAmount: number | null;
   }>;
 }
 
@@ -96,6 +96,7 @@ const ACTIVITY_LABELS: ActivityLabels = {
   financial: "Финансовая деятельность",
   technicalOperations: "Техническая деятельность",
   personalIncomeExpenses: "Личные доходы/расходы",
+  unallocated: "Неразнесено",
   endPeriod: "Деньги на конец периода",
 };
 
@@ -116,6 +117,13 @@ const createMonthsMap = (data: DDSData): Map<string, Set<number>> => {
       }
       if ("consumption" in activity && activity.consumption) {
         Object.keys(activity.consumption).forEach((month) => {
+          if (!monthsMap.has(month)) {
+            monthsMap.set(month, new Set());
+          }
+        });
+      }
+      if ("unknownCount" in activity && activity.unknownCount) {
+        Object.keys(activity.unknownCount).forEach((month) => {
           if (!monthsMap.has(month)) {
             monthsMap.set(month, new Set());
           }
@@ -339,13 +347,13 @@ const createStartEndPeriodNode = (
       expense: label,
       ...Object.fromEntries(
         months.map((month) => {
-          const sum = children.reduce((acc, child) => {
-            const value = (child.data as Record<string, number | string>)[
-              month
-            ];
-            return acc + (value === "-" ? 0 : Number(value));
-          }, 0);
-          return [month, sum || "-"];
+          const values = children.map(
+            (child) => (child.data as Record<string, number | string>)[month],
+          );
+          if (values.length === 0 || values.some((value) => value === "-")) {
+            return [month, "-"];
+          }
+          return [month, values.reduce<number>((sum, value) => sum + Number(value), 0)];
         }),
       ),
     },
@@ -426,29 +434,18 @@ export default function DDSTable({
       try {
         setLoading(true);
         setLoadError(false);
-        let resultData;
-        const rawAccountsData = await fetchAccountsBalance();
-        const accountsData = rawAccountsData.accounts as AccountData[];
-
-        if (dateRange.dateFrom && dateRange.dateTo) {
-          resultData = await fetchDDSDataWithDate(
-            dateRange.dateFrom.toISOString(),
-            dateRange.dateTo.toISOString(),
-          );
-        } else if (filters.accountId) {
-          resultData = await fetchDDSDataByAccount(filters.accountId);
-        } else if (filters.month) {
-          const monthNumber = String(
-            MONTHS_RU.findIndex(
-              (month) => month.toLowerCase() === filters.month?.toLowerCase(),
-            ) + 1,
-          ).padStart(2, "0");
-          const year = new Date().getFullYear();
-          resultData = await fetchDDSDataByMonth(`${year}-${monthNumber}`);
-        } else {
-          const currentYear = new Date().getFullYear();
-          resultData = await fetchDDSDataByYear(currentYear);
-        }
+        const dateFrom = dateRange.dateFrom ?? defaultDateRange.dateFrom;
+        const dateTo = dateRange.dateTo ?? defaultDateRange.dateTo;
+        const [resultData, rawAccountsData] = await Promise.all([
+          fetchDDSDataWithDate(dateFrom, dateTo, {
+            accountId: filters.accountId,
+            month: filters.month ? Number(filters.month) : null,
+          }),
+          fetchAccountsBalanceWithDate(dateFrom, dateTo, filters.accountId),
+        ]);
+        const accountsData = (rawAccountsData.accounts as AccountData[]).filter(
+          (account) => !filters.accountId || account.accountId === filters.accountId,
+        );
 
         if (cancelled) return;
         setDDSData(resultData);
@@ -480,7 +477,7 @@ export default function DDSTable({
     return () => {
       cancelled = true;
     };
-  }, [dateRange, filters, retryVersion]);
+  }, [dateRange, defaultDateRange, filters, retryVersion]);
 
   useEffect(() => {
     const fetchAdditionalData = async () => {
@@ -500,35 +497,14 @@ export default function DDSTable({
     dateFrom: Date | null,
     dateTo: Date | null,
   ) => {
-    setDateRange({ dateFrom, dateTo });
-    setFilters({
-      accountId: null,
-      month: null,
+    setDateRange({
+      dateFrom: dateFrom ?? defaultDateRange.dateFrom,
+      dateTo: dateTo ?? defaultDateRange.dateTo,
     });
   };
 
   const handleFiltersChange = (newFilters: DDSFilters) => {
-    setDateRange({ dateFrom: null, dateTo: null });
-
-    const changedFilter = Object.entries(newFilters).find(
-      ([key, value]) => value !== filters[key as keyof DDSFilters],
-    );
-
-    if (changedFilter) {
-      const [filterKey, filterValue] = changedFilter;
-
-      if (filterValue !== null) {
-        setFilters({
-          accountId: filterKey === "accountId" ? (filterValue as string) : null,
-          month: filterKey === "month" ? (filterValue as string) : null,
-        });
-      } else {
-        setFilters((prev) => ({
-          ...prev,
-          [filterKey as keyof DDSFilters]: null,
-        }));
-      }
-    }
+    setFilters(newFilters);
   };
 
   const rowClassName = (node: TreeNode) => {
@@ -721,6 +697,10 @@ export default function DDSTable({
           </div>
         </div>
 
+        {!isLoading && !loadError && hasReportData ? (
+          <DDSUnallocatedSummary data={ddsData?.unallocated} months={months} />
+        ) : null}
+        {!isLoading && !loadError ? <DDSBalanceNotice accounts={accounts} /> : null}
         {isLoading ? (
           <div className="bg-gradient-to-b from-slate-50 to-white p-2.5 md:p-3">
             <div className="rounded-[20px] border border-slate-200/80 bg-white/90 p-1.5 shadow-[0_18px_50px_-40px_rgba(15,23,42,0.3)]">

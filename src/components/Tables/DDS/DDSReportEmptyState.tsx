@@ -18,8 +18,8 @@ export default function DDSReportEmptyState() {
         </h3>
 
         <p className="mt-2 text-sm leading-6 text-slate-500">
-          Похоже, за этот год еще нет операций с заполненными статьями ДДС.
-          Укажите статьи в журнале операций, и отчет построится автоматически.
+          За выбранный период нет операций. Проверьте даты и счёт в фильтрах
+          или откройте журнал операций.
         </p>
 
         <div className="mt-5 flex flex-wrap justify-center gap-2">

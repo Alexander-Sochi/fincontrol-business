@@ -66,10 +66,6 @@ export default function Filters({
     },
   });
 
-  const activeFilter = Object.entries(currentFilters).find(
-    ([, value]) => value !== null,
-  )?.[0];
-
   const onSubmit = (data: FilterFormValues) => {
     onFiltersChange({
       accountId: data.accountId === "all" ? null : data.accountId,
@@ -97,7 +93,7 @@ export default function Filters({
           Фильтры
         </div>
         <div className="mt-1.5 text-[12px] leading-5 text-slate-500">
-          Уточните отчет по счету или конкретному месяцу.
+          Уточните отчёт по счёту и месяцу внутри выбранного периода.
         </div>
       </div>
 
@@ -115,7 +111,6 @@ export default function Filters({
                   <Select
                     onValueChange={field.onChange}
                     value={field.value || "all"}
-                    disabled={!!activeFilter && activeFilter !== "accountId"}
                   >
                     <FormControl>
                       <SelectTrigger className="mt-1.5 h-10 rounded-xl border-slate-200 bg-white text-[12px] shadow-sm focus:ring-2 focus:ring-blue-500">
@@ -147,7 +142,6 @@ export default function Filters({
                   <Select
                     onValueChange={field.onChange}
                     value={field.value || "all"}
-                    disabled={!!activeFilter && activeFilter !== "month"}
                   >
                     <FormControl>
                       <SelectTrigger className="mt-1.5 h-10 rounded-xl border-slate-200 bg-white text-[12px] shadow-sm focus:ring-2 focus:ring-blue-500">
@@ -159,7 +153,7 @@ export default function Filters({
                       {MONTHS.map((month) => (
                         <SelectItem
                           key={month.value}
-                          value={month.label.toLowerCase()}
+                          value={month.value}
                         >
                           {month.label}
                         </SelectItem>

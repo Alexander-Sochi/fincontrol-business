@@ -25,6 +25,15 @@ function hasDDSDataEntries(value: unknown): boolean {
   const record = value as Record<string, unknown>;
 
   if (
+    "unknownCount" in record &&
+    record.unknownCount &&
+    typeof record.unknownCount === "object" &&
+    Object.values(record.unknownCount as Record<string, number>).some((count) => count > 0)
+  ) {
+    return true;
+  }
+
+  if (
     "income" in record &&
     record.income &&
     typeof record.income === "object" &&

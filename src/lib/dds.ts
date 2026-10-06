@@ -32,12 +32,20 @@ export const fetchDDSData = async () => {
   }
 };
 
-export const fetchDDSDataWithDate = async (dateFrom: string, dateTo: string) => {
+export const fetchDDSDataWithDate = async (
+  dateFrom: string | Date,
+  dateTo: string | Date,
+  filters: { accountId?: string | null; month?: number | null } = {},
+) => {
   try {
     const formattedDateFrom = formatDateOnly(dateFrom);
     const formattedDateTo = formatDateOnly(dateTo);
+    const query = new URLSearchParams();
+    if (filters.accountId) query.set("accountId", filters.accountId);
+    if (filters.month) query.set("month", String(filters.month));
+    const suffix = query.size ? `?${query.toString()}` : "";
 
-    const res = await fetch(`/api/dds/GetDate/${formattedDateFrom}/${formattedDateTo}`, {
+    const res = await fetch(`/api/dds/GetDate/${formattedDateFrom}/${formattedDateTo}${suffix}`, {
       method: "GET",
       headers: {
         "Content-Type": "application/json",
@@ -163,6 +171,31 @@ export const fetchAccountsBalance = async () => {
   } catch (error) {
     toast.error("Не удалось получить данные о остатках на счетах");
     console.error("fetchAccountsBalance error: ", error);
+    throw error;
+  }
+};
+
+export const fetchAccountsBalanceWithDate = async (
+  dateFrom: string | Date,
+  dateTo: string | Date,
+  accountId?: string | null,
+) => {
+  try {
+    const query = new URLSearchParams({
+      dateFrom: formatDateOnly(dateFrom),
+      dateTo: formatDateOnly(dateTo),
+    });
+    if (accountId) query.set("accountId", accountId);
+    const res = await fetch(`/api/dds/AccountBalance/GetByDateRange?${query}`, {
+      method: "GET",
+    });
+    if (!res.ok) {
+      throw new Error("Не удалось получить остатки по выбранному периоду.");
+    }
+    return await res.json();
+  } catch (error) {
+    toast.error("Не удалось получить остатки по выбранному периоду.");
+    console.error("fetchAccountsBalanceWithDate error: ", error);
     throw error;
   }
 };

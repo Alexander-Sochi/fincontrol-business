@@ -16,6 +16,8 @@ const staticPaths = [
   ".ico",
 ];
 
+const AUTH_REFRESH_STATUSES = new Set([401, 403]);
+
 const originalFetch =
   typeof window !== "undefined" ? window.fetch.bind(window) : fetch;
 
@@ -81,7 +83,7 @@ const customFetch = async (
     isStaticResource ||
     isRefreshRequest ||
     requestInit.skipAuthRefresh ||
-    response.status !== 401
+    !AUTH_REFRESH_STATUSES.has(response.status)
   ) {
     return response;
   }
