@@ -1,3 +1,5 @@
+import { getBankOAuthStatus } from "@/lib/bankIntegrationApi";
+
 export type ReconciliationBank = {
   code: string;
   name: string;
@@ -73,9 +75,15 @@ async function readResponse<T>(response: Response): Promise<T> {
 }
 
 export async function getReconciliationBanks(): Promise<ReconciliationBank[]> {
-  return readResponse<ReconciliationBank[]>(
-    await fetch("/api/bank-reconciliation/banks", { cache: "no-store" }),
-  );
+  // Reconciliation currently supports Tochka. Use the same connection status
+  // shown in bank settings, so another bank's status cannot hide this one.
+  const status = await getBankOAuthStatus("tochka");
+  return [{
+    code: "tochka",
+    name: "Точка Банк",
+    connected: status.connected && status.hasAccessToken,
+    supported: true,
+  }];
 }
 
 export async function getReconciliationAccounts(
