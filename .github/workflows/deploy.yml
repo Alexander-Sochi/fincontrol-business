@@ -50,22 +50,25 @@ jobs:
 
           npm ci --include=dev --no-audit --no-fund
           npm run build
-          npm prune --omit=dev --no-audit --no-fund
 
+          RELEASE_DIR="$RUNNER_TEMP/fincontrol-business-package"
           ARCHIVE_PATH="$RUNNER_TEMP/fincontrol-business-release.tgz"
+          mkdir -p "$RELEASE_DIR/.next"
+          cp -a .next/standalone/. "$RELEASE_DIR/"
+          cp -a .next/static "$RELEASE_DIR/.next/static"
+          cp -a public "$RELEASE_DIR/public"
+          npm pkg set 'scripts.start=node server.js' --prefix "$RELEASE_DIR"
 
           tar \
-            --exclude-vcs \
-            --exclude=coverage \
-            --exclude=.github \
-            --exclude=.next/cache \
             --exclude=.env \
             --exclude=.env.production \
             --exclude=.env.local \
             --exclude='.env*.local' \
+            -C "$RELEASE_DIR" \
             -czf "$ARCHIVE_PATH" .
 
           mv "$ARCHIVE_PATH" release.tgz
+          du -h release.tgz
 
       - name: Configure SSH
         shell: bash

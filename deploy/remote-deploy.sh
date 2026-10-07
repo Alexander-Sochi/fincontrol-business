@@ -59,7 +59,7 @@ trap cleanup EXIT
 echo "Extracting release archive..."
 tar -xzf "$RELEASE_ARCHIVE" -C "$RELEASE_DIR"
 
-if [ ! -f "$RELEASE_DIR/.next/BUILD_ID" ] || [ ! -d "$RELEASE_DIR/node_modules" ]; then
+if [ ! -f "$RELEASE_DIR/server.js" ] || [ ! -f "$RELEASE_DIR/.next/BUILD_ID" ] || [ ! -d "$RELEASE_DIR/node_modules" ]; then
   echo "Release archive is missing the Next.js build or production dependencies." >&2
   exit 1
 fi
