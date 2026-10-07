@@ -1,61 +1,19 @@
-# VPS deploy
+# VPS deployment
 
-This repository contains a GitHub Actions workflow that deploys the app to:
+Pushing to `main` or starting the `Deploy to VPS` workflow manually deploys the app to `185.250.46.251` in `/var/www/fincontrol-business`.
 
-- Host: `185.250.46.251`
-- User: `root`
-- Project directory: `/var/www/fincontrol-business`
+## Server requirements
 
-## One-time server setup
-
-Install the required packages:
-
-```bash
-apt update
-apt install -y nginx rsync curl git
-curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
-apt install -y nodejs
-```
-
-Create the production env file:
-
-```bash
-mkdir -p /var/www/fincontrol-business
-nano /var/www/fincontrol-business/.env.production
-```
-
-Install the `systemd` service:
-
-```bash
-cp /var/www/fincontrol-business/deploy/fincontrol-business.service /etc/systemd/system/fincontrol-business.service
-systemctl daemon-reload
-systemctl enable --now fincontrol-business
-systemctl status fincontrol-business
-```
+- Node.js 20.20.0, npm, PM2, and rsync are installed for `root`.
+- `/var/www/fincontrol-business/.env` contains the production settings. The workflow does not fetch this file from the server, and the deployment script preserves it.
+- PM2 runs the app as `fincontrol-business` using `npm start`.
 
 ## GitHub setup
 
-Add this repository secret:
+Add the repository secret `DEPLOY_SSH_KEY_B64`: the base64-encoded private SSH key that can log in as `root` on the VPS. Its public key must be in `/root/.ssh/authorized_keys`.
 
-- `DEPLOY_SSH_KEY`: private SSH key that can log in to `root@185.250.46.251`
+## Deployment flow
 
-The matching public key must be present in:
+GitHub Actions installs dependencies and builds the Next.js app with the Node.js version in `.nvmrc`. It removes the repository's `.env` before building. The workflow packages the build output and production dependencies, uploads the archive, and runs `deploy/remote-deploy.sh` on the VPS. The script synchronizes the release while preserving `.env`, then restarts and saves the PM2 process.
 
-```bash
-/root/.ssh/authorized_keys
-```
-
-## How deploy works
-
-On every push to `main` or `master`, GitHub Actions:
-
-1. creates a release archive;
-2. uploads it to the server over SSH;
-3. runs `deploy/remote-deploy.sh` on the server;
-4. installs dependencies;
-5. builds the Next.js app;
-6. restarts `fincontrol-business`.
-
-## Important note
-
-The project currently uses Google Fonts in `src/app/layout.tsx`. If the server cannot access `fonts.googleapis.com`, `npm run build` will fail during deployment.
+The build needs access to Google Fonts because `src/app/layout.tsx` uses `next/font/google`.

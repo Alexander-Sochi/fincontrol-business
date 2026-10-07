@@ -30,19 +30,35 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Remove repository environment file
+        shell: bash
+        run: rm -f .env
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
       - name: Build release archive
         shell: bash
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+          NEXT_BUILD_WORKERS: "1"
         run: |
           set -euo pipefail
 
-          ARCHIVE_PATH="/tmp/fincontrol-business-release.tgz"
+          npm ci --include=dev --no-audit --no-fund
+          npm run build
+          npm prune --omit=dev --no-audit --no-fund
+
+          ARCHIVE_PATH="$RUNNER_TEMP/fincontrol-business-release.tgz"
 
           tar \
             --exclude-vcs \
-            --exclude=node_modules \
-            --exclude=.next \
             --exclude=coverage \
             --exclude=.github \
+            --exclude=.next/cache \
             --exclude=.env \
             --exclude=.env.production \
             --exclude=.env.local \

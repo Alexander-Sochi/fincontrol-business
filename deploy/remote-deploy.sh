@@ -59,22 +59,10 @@ trap cleanup EXIT
 echo "Extracting release archive..."
 tar -xzf "$RELEASE_ARCHIVE" -C "$RELEASE_DIR"
 
-echo "Copying environment file..."
-cp "$APP_DIR/.env" "$RELEASE_DIR/.env"
-
-cd "$RELEASE_DIR"
-export NEXT_TELEMETRY_DISABLED="${NEXT_TELEMETRY_DISABLED:-1}"
-
-echo "Installing dependencies..."
-npm ci --include=dev --no-audit --no-fund
-
-echo "Building application..."
-export NODE_ENV=production
-export NEXT_BUILD_WORKERS="${NEXT_BUILD_WORKERS:-1}"
-npm run build
-
-echo "Pruning dev dependencies..."
-npm prune --omit=dev --no-audit --no-fund
+if [ ! -f "$RELEASE_DIR/.next/BUILD_ID" ] || [ ! -d "$RELEASE_DIR/node_modules" ]; then
+  echo "Release archive is missing the Next.js build or production dependencies." >&2
+  exit 1
+fi
 
 echo "Syncing new release to '$APP_DIR'..."
 rsync -a \
