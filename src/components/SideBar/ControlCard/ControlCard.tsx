@@ -72,7 +72,7 @@ const MENU: readonly MenuItem[] = [
   },
   {
     value: "knowledge-base",
-    name: "База знаний",
+    name: "Помощь",
     icon: BookText,
     links: PAGES_KNOWLEDGE,
   },

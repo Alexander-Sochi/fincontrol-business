@@ -134,7 +134,7 @@ const sections = [
 export default function KnowledgeBaseReportsPage() {
   return (
     <KnowledgeBasePage
-      eyebrow="База знаний"
+      eyebrow="Помощь"
       title="Отчеты, которые приводят к решению"
       description="Понятное руководство по ДДС, ОПиУ и аналитическим срезам: как увидеть сигнал, задать правильный контекст и быстро дойти до причины, а не утонуть в красивых цифрах."
       pills={

@@ -14,6 +14,7 @@ export enum PagesPaths {
   "self-purchase" = "self-purchase",
   "WB-financial-reports" = "WB-financial-reports",
   "dds" = "cash-flow",
+  "bank-reconciliation" = "bank-reconciliation",
   "opiu" = "profit-and-loss",
   "abc" = "abc",
   "xyz" = "xyz",
@@ -136,6 +137,10 @@ export const PAGES_REPORTS = [
 ];
 
 export const PAGES_KNOWLEDGE = [
+  {
+    name: "Сверка с банком",
+    path: PagesPaths["bank-reconciliation"],
+  },
   {
     name: "Операции",
     path: PagesPaths["data-input"],

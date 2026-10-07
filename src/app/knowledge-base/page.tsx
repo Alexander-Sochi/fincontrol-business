@@ -4,6 +4,7 @@ import {
   BookOpenText,
   ClipboardList,
   FileSpreadsheet,
+  Landmark,
   PlugZap,
 } from "lucide-react";
 import {
@@ -14,6 +15,15 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 
 const cards = [
+  {
+    href: "/knowledge-base/bank-reconciliation",
+    badge: "Банки",
+    title: "Сверка с банком",
+    description:
+      "Сравните свежую выписку банка с операциями в ФинТандеме и найдите платежи, которые требуют проверки.",
+    icon: Landmark,
+    tone: "blue",
+  },
   {
     href: "/knowledge-base/data-input",
     badge: "Операции",
@@ -47,9 +57,9 @@ export default function KnowledgeBaseIndexPage() {
   return (
     <div className="space-y-6 pb-12 pt-6">
       <ReportHero
-        eyebrow="База знаний"
-        title="Инструкции по работе в платформе"
-        description="Короткие и понятные инструкции по ключевым модулям: операции, отчеты и ежедневная работа с финансовыми данными."
+        eyebrow="Помощь"
+        title="Помощь по работе в ФинТандеме"
+        description="Инструкции и инструменты для проверки операций, работы с отчетами и интеграциями."
         pills={
           <>
             <ReportPill
@@ -58,14 +68,14 @@ export default function KnowledgeBaseIndexPage() {
             />
             <ReportPill
               icon={<ArrowRight className="h-4 w-4" />}
-              label="Быстрый доступ к инструкциям"
+              label="Быстрый доступ к разделам"
               accent="blue"
             />
           </>
         }
       />
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => {
           const Icon = card.icon;
           const palette = {
@@ -110,7 +120,7 @@ export default function KnowledgeBaseIndexPage() {
                 </p>
 
                 <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-4 text-sm font-medium text-slate-600">
-                  <span>Открыть инструкцию</span>
+                  <span>{card.href.endsWith("/bank-reconciliation") ? "Открыть сверку" : "Открыть инструкцию"}</span>
                   <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
                 </div>
               </Card>

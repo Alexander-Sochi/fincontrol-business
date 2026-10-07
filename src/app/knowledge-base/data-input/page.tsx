@@ -134,7 +134,7 @@ const sections = [
 export default function KnowledgeBaseDataInputPage() {
   return (
     <KnowledgeBasePage
-      eyebrow="База знаний"
+      eyebrow="Помощь"
       title="Операционный контур без хаоса"
       description="Не сухая инструкция, а рабочая система: как быстро загружать операции, держать журнал в чистоте и не переносить ошибки дальше в отчеты."
       pills={

@@ -269,7 +269,7 @@ const sections = [
 export default function KnowledgeBaseOneCPage() {
   return (
     <KnowledgeBasePage
-      eyebrow="База знаний"
+      eyebrow="Помощь"
       title="Интеграция с 1С без технической путаницы"
       description="Пошаговая инструкция для обычного пользователя: что попросить у 1С, как подключиться, выбрать организацию и счета, запустить синхронизацию и найти проводки в журнале."
       pills={
