@@ -69,12 +69,12 @@ rsync -a \
   --delete \
   --delete-delay \
   --delay-updates \
-  --exclude '.git' \
-  --exclude '.github' \
-  --exclude '.env' \
-  --exclude '.env.production' \
-  --exclude '.env.local' \
-  --exclude '.env*.local' \
+  --exclude '/.git' \
+  --exclude '/.github' \
+  --exclude '/.env' \
+  --exclude '/.env.production' \
+  --exclude '/.env.local' \
+  --exclude '/.env*.local' \
   "$RELEASE_DIR"/ "$APP_DIR"/
 
 cd "$APP_DIR"
