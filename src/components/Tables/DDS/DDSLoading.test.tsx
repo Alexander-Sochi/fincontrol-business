@@ -217,8 +217,11 @@ for (const Component of [DDSTable, DDSQuarterlyTable]) {
       expect(screen.getByText(/Поступления: 2 на/)).toBeInTheDocument();
       expect(screen.getByText(/Списания: 3 на/)).toBeInTheDocument();
       expect(screen.getByRole("note")).toHaveTextContent(
-        "Остатки требуют сверки с банком: Целевой счёт",
+        "Остатки требуют сверки с банком",
       );
+      expect(screen.getByText("Показать счета: 1")).toBeInTheDocument();
+      fireEvent.click(screen.getByText("Показать счета: 1"));
+      expect(screen.getByRole("note")).toHaveTextContent("Целевой счёт");
     });
 
     it("does not show a partial company balance when one account has no amount", async () => {

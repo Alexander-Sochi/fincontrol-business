@@ -42,6 +42,16 @@ export default function DDSUnallocatedSummary({
       ? null
       : incomeCount + expenseCount + unknownCount;
 
+  if (
+    (totalCount === null || totalCount === 0) &&
+    unknownCount === 0 &&
+    incomeAmount === 0 &&
+    expenseAmount === 0 &&
+    unknownAmount === 0
+  ) {
+    return null;
+  }
+
   return (
     <section
       aria-label="Неразнесённые операции"
